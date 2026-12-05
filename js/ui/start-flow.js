@@ -21,6 +21,7 @@ if(ov.classList.contains('pick'))requestAnimationFrame(placeMapsel);
 const mapGo=document.getElementById('mapgo'),mapBtns=[...document.querySelectorAll('#mapsel button[data-m]')];
 let pickMap=null;
 function selectMap(id){pickMap=id;mapBtns.forEach(b=>b.classList.toggle('on',b.dataset.m===id));mapGo.disabled=!id;menuFocus(id)} // câmera vai ao monitor e IR fica ativo
+function openPick(){charOpen(()=>loadoutOpen(startMap,openPick))} // personagem → loadout (VOLTAR no loadout reabre o personagem) → jogo
 function startMap(){ // IR: o mapa já carregado começa; outro mapa recarrega a página (o jogo carrega 1 mapa por vez)
   if(pickMap===window.MAPA){
     // o pedido de captura do mouse precisa nascer do toque/clique do usuário; a transição roda depois
@@ -34,7 +35,7 @@ ov.addEventListener('click',e=>{
   if(e.target.closest('#startbtn')){placeMapsel();ov.classList.add('pick');selectMap('galpao');return} // INICIAR abre a escolha de mapa (um botão por monitor)
   if(e.target.closest('#mapback')){ov.classList.remove('pick');pickMap=null;mapBtns.forEach(b=>b.classList.remove('on'));mapGo.disabled=true;menuUnfocus();return}
   const mb=e.target.closest('#mapsel button[data-m]');if(mb){selectMap(mb.dataset.m);return}
-  if(e.target.closest('#mapgo')&&pickMap)charOpen(startMap); // IR abre a seleção de personagem; CONFIRMAR inicia
+  if(e.target.closest('#mapgo')&&pickMap)openPick(); // IR abre a seleção de personagem; CONFIRMAR inicia
 });
 {const hp=document.getElementById('help'),hs=v=>hp.classList.toggle('show',v);
   document.getElementById('helpbtn').addEventListener('click',()=>hs(true));

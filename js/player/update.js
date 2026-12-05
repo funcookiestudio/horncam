@@ -45,7 +45,7 @@ function update(dt){
   camera.rotation.x=P.camPitch+Math.sin(P.bobT*2)*.012*amp-P.landKick*.8+wk.p;
   camera.rotation.z=Math.cos(P.bobT)*.02*amp+lagRoll+P.aimTilt+DR+wk.r;
   {const nf=camera.fov+((sprint?86:80)+wk.f-camera.fov)*(1-Math.exp(-dt*6));if(Math.abs(nf-camera.fov)>.002){camera.fov=nf;camera.updateProjectionMatrix()}} // só recalcula a projeção quando o FOV muda de fato
-  weaponUpdate(dt,sprint,sp,amp);sgUpdate(dt);rvUpdate(dt);
+  weaponUpdate(dt,sprint,sp,amp);sgUpdate(dt);rvUpdate(dt);if(typeof pkUpdate==='function')pkUpdate(dt);
   post.uniforms.shake.value=amp+P.landKick*10+W.rk*20+BSH*25;
   {const sm=P.crouch?'CROUCH':sprint?'SPRINT':sp>.5?'WALK':'IDLE';if(sm!==spdLast){spdLast=sm;spdEl.textContent=sm}}
 }

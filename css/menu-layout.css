@@ -75,3 +75,29 @@ body.menu #studio{display:block}
 #charsel .cs-act{display:flex;flex-direction:column;align-items:center;gap:0}
 #charsel .cs-act #cs-ok{font-size:15px;letter-spacing:.34em;padding:10px 12px;opacity:1}
 #charsel .cs-act #cs-ok:hover{text-shadow:0 0 14px rgba(255,255,255,.55)}
+
+/* ===== loadout (js/ui/loadout-select.js) ===== */
+#loadout{position:fixed;inset:0;z-index:61;display:none;flex-direction:column;align-items:center;gap:10px;padding:16px 12px;box-sizing:border-box;background:radial-gradient(ellipse at 50% 30%,#14201f 0%,#05090a 80%);color:var(--fg,#dfe8f2);font-family:"Courier New",monospace;user-select:none;-webkit-user-select:none}
+#loadout.on{display:flex}
+#loadout .lo-top{font-size:clamp(12px,2.2vw,18px);letter-spacing:.4em;padding-left:.4em;opacity:.8}
+#loadout .lo-slots{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+#loadout .lo-slot{min-width:min(220px,42vw);border:1px solid rgba(255,255,255,.22);padding:8px 14px;cursor:pointer;opacity:.6}
+#loadout .lo-slot.full{opacity:1;border-color:rgba(255,255,255,.7);text-shadow:0 0 12px rgba(255,255,255,.35)}
+#loadout .lo-slot i{display:block;font-style:normal;font-size:10px;letter-spacing:.25em;opacity:.7}
+#loadout .lo-slot b{display:block;font-size:15px;letter-spacing:.2em;margin-top:3px}
+#loadout .lo-grid{flex:1;min-height:0;width:min(1100px,100%);overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;align-content:start;padding:2px;-webkit-overflow-scrolling:touch}
+#loadout .lo-load{grid-column:1/-1;text-align:center;font-size:12px;letter-spacing:.3em;opacity:.6;padding:40px 0}
+#loadout .lo-card{position:relative;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.03);padding:6px 8px 8px;cursor:pointer;text-align:center}
+#loadout .lo-card:hover{border-color:rgba(255,255,255,.45)}
+#loadout .lo-card.on{border-color:#dfe8f2;background:rgba(255,255,255,.1)}
+#loadout .lo-card.on::after{content:attr(data-n);position:absolute;top:4px;right:8px;font-size:16px;font-weight:bold}
+#loadout .lo-card img{width:100%;height:auto;display:block;pointer-events:none}
+#loadout .lo-n{font-size:12px;letter-spacing:.2em}
+#loadout .lo-t{font-size:9px;letter-spacing:.15em;opacity:.55;margin:2px 0 5px}
+#loadout .lo-s{display:grid;grid-template-columns:auto 1fr;gap:1px 8px;align-items:center;font-size:8px;letter-spacing:.12em;text-align:left;opacity:.85}
+#loadout .lo-s em{font-style:normal;opacity:.6}
+#loadout .lo-bar{display:flex;gap:2px}#loadout .lo-bar u{width:100%;max-width:18px;height:4px;background:#dfe8f2;display:block}#loadout .lo-bar u.off{background:rgba(255,255,255,.15)}
+#loadout .lo-act{display:flex;flex-direction:column;align-items:center}
+#loadout .lo-act button{background:none;border:0;color:inherit;font:11px "Courier New",monospace;letter-spacing:.25em;padding:7px 8px;cursor:pointer;opacity:.5}
+#loadout .lo-act #lo-ok{font-size:15px;letter-spacing:.34em;padding:10px 12px;opacity:1}
+#loadout .lo-act #lo-ok:disabled{opacity:.25;cursor:default}
