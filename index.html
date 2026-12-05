@@ -105,6 +105,7 @@
     <div class="row" id="pwarow" hidden><span>APP</span><button id="optinstall" type="button">INSTALAR</button></div>
     <p class="hint" id="pwahint" hidden>iPhone/iPad: toque em Compartilhar › Adicionar à Tela de Início.</p>
     <div class="row" id="edrow" hidden><span>CONTROLES</span><button id="opted" type="button">EDITAR LAYOUT</button></div>
+    <div class="row"><span>POSE ARMAS</span><button id="optpose" type="button" onclick="location.href='pose.html'">EDITOR</button></div>
     <div class="row"><span>AJUDA</span><button id="helpbtn" type="button">COMO JOGAR</button></div>
     <div class="opbtns"><button id="optclose" type="button">FECHAR</button><button id="opthome" type="button">INÍCIO</button></div>
   </div>
@@ -193,6 +194,8 @@ if(au)document.getElementById('sub').textContent='FPV · SALA DE AUTÓPSIA'})()<
 <script src="js/player/horror-events.js"></script>
 <script src="js/net/utils.js"></script>
 <script src="js/net/remote-avatars.js"></script>
+<script src="js/weapons/pose-data.js"></script>
+<script src="js/net/rig-pose.js"></script>
 <script src="js/net/remote-skin.js"></script>
 <script src="js/world/destructible-lamps.js"></script>
 <script src="js/rendering/lighting.js"></script>
@@ -204,6 +207,7 @@ if(au)document.getElementById('sub').textContent='FPV · SALA DE AUTÓPSIA'})()<
 <script src="js/weapons/shotgun.js"></script>
 <script src="js/weapons/revolver.js"></script>
 <script src="js/weapons/pack.js"></script>
+<script src="js/player/fp-body.js"></script>
 <script src="js/audio/spatial.js"></script>
 <script src="js/effects/muzzle-smoke.js"></script>
 <script src="js/world/street-lights.js"></script>
