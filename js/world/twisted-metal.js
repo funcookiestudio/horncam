@@ -197,7 +197,6 @@ function voxCollide(){
 function collide(){collide0();voxCollide();NET.push()}
 // Luminárias industriais: somente acesas, apagadas ou uma única lâmpada com falha orgânica no corredor do Galpão 01
 const lamps=[],RL=[];
-const panelMat=new THREE.MeshBasicMaterial({color:0xdfeaff});
 const lampIM=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshBasicMaterial({color:0xdfeaff}),LAMPDEF.length),LAMP_TMP=new THREE.Color();
 {const o=new THREE.Object3D();
   LAMPDEF.forEach((d,i)=>{o.position.set(d.x,d.y,d.z);o.scale.set(d.sx,d.sy,d.sz);o.updateMatrix();lampIM.setMatrixAt(i,o.matrix);lampIM.setColorAt(i,LAMP_TMP.setScalar(1));

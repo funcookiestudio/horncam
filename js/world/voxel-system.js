@@ -1,6 +1,6 @@
 // [HORNCAM] js/world/voxel-system.js
 // ===== MAPA VOXEL: sistema de voxel + destruição da Prévia Estruturas de concreto =====
-const vchunks=[],VS=.05,TOP=H-.2,V3=THREE.Vector3,R2=(a,b)=>a+Math.random()*(b-a);
+const vchunks=[],VS=.05,V3=THREE.Vector3,R2=(a,b)=>a+Math.random()*(b-a);
 const GL=`float h31(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h31(i),h31(i+vec3(1.,0.,0.)),f.x),mix(h31(i+vec3(0.,1.,0.)),h31(i+vec3(1.,1.,0.)),f.x),f.y),mix(mix(h31(i+vec3(0.,0.,1.)),h31(i+vec3(1.,0.,1.)),f.x),mix(h31(i+vec3(0.,1.,1.)),h31(i+vec3(1.,1.,1.)),f.x),f.y),f.z);}
 float ff_(vec3 p){return max(max(fwidth(p.x),fwidth(p.y)),fwidth(p.z));}
@@ -79,9 +79,3 @@ function block(x0,y0,z0,x1,y1,z1,type,mk,tx,ty,tz){
   for(let i=0;i<X.A;i++)for(let j=0;j<Y.A;j++)for(let k=0;k<Z.A;k++)
     mkChunk(new V3(q(X,i),q(Y,j),q(Z,k)),new V3(q(X,i+1),q(Y,j+1),q(Z,k+1)),type,mk)}
 // parede reta com aberturas [a,b,yBaixo,yCima] (porta: 0..2.1, janela: 1..2.2)
-function wall(ax,az,bx,bz,th,type,ops,hh){
-  hh=hh||TOP;ops=ops||[];const xd=Math.abs(bx-ax)>Math.abs(bz-az),u0=xd?Math.min(ax,bx):Math.min(az,bz),u1=xd?Math.max(ax,bx):Math.max(az,bz),c=xd?az:ax,
-    pts=[...new Set([u0,u1,...ops.flatMap(o=>[o[0],o[1]])])].sort((a,b)=>a-b),br=type==='brick',mk=br?(xd?'bx':'bz'):'conc',tl=br?2:3;
-  for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1],m=(a+b)/2,op=ops.find(o=>m>o[0]&&m<o[1]);
-    (op?[[0,op[2]],[op[3],hh]]:[[0,hh]]).forEach(([y0,y1])=>{if(y1-y0<.02)return;
-      if(xd)block(a,y0,c-th/2,b,y1,c+th/2,type,mk,tl,2.5,9);else block(c-th/2,y0,a,c+th/2,y1,b,type,mk,9,2.5,tl)})}}

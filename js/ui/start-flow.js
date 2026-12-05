@@ -13,12 +13,28 @@ function startBoot(){
   // som de iniciar removido
   clearTimeout(bootTm);bootTm=setTimeout(()=>{hudReady=true;bootEl.classList.remove('go');},1150);
 }
+function placeMapsel(){ // a escolha de mapa ocupa o lugar de INICIAR/MULTIPLAYER sem mexer no resto do menu
+  const ms=document.getElementById('mapsel'),h=ov.querySelector('h1'),sb=document.getElementById('startbtn');
+  ms.style.top=sb.offsetTop+'px';ms.style.left=h.offsetLeft+'px';ms.style.width=h.offsetWidth+'px'}
+addEventListener('resize',()=>{if(ov.classList.contains('pick'))placeMapsel()});
+if(ov.classList.contains('pick'))requestAnimationFrame(placeMapsel);
+const mapGo=document.getElementById('mapgo'),mapBtns=[...document.querySelectorAll('#mapsel button[data-m]')];
+let pickMap=null;
+function selectMap(id){pickMap=id;mapBtns.forEach(b=>b.classList.toggle('on',b.dataset.m===id));mapGo.disabled=!id;menuFocus(id)} // câmera vai ao monitor e IR fica ativo
+function startMap(){ // IR: o mapa já carregado começa; outro mapa recarrega a página (o jogo carrega 1 mapa por vez)
+  if(pickMap===window.MAPA){
+    // o pedido de captura do mouse precisa nascer do toque/clique do usuário; a transição roda depois
+    if(!isTouch&&canvas.requestPointerLock)canvas.requestPointerLock();
+    introBegin();return}
+  try{sessionStorage.setItem('iod_pick',pickMap)}catch(x){}
+  try{location.hash=pickMap}catch(x){}location.reload()}
+if(window.IOD_SEL){selectMap(window.IOD_SEL);}
 ov.addEventListener('click',e=>{
-  if(!e.target.closest('#startbtn'))return; // só o botão INICIAR começa o jogo
   if(GS.mode!=='menu')return;
-  // o pedido de captura do mouse precisa nascer do toque/clique do usuário; a transição roda depois
-  if(!isTouch&&canvas.requestPointerLock)canvas.requestPointerLock();
-  introBegin();
+  if(e.target.closest('#startbtn')){placeMapsel();ov.classList.add('pick');selectMap('galpao');return} // INICIAR abre a escolha de mapa (um botão por monitor)
+  if(e.target.closest('#mapback')){ov.classList.remove('pick');pickMap=null;mapBtns.forEach(b=>b.classList.remove('on'));mapGo.disabled=true;menuUnfocus();return}
+  const mb=e.target.closest('#mapsel button[data-m]');if(mb){selectMap(mb.dataset.m);return}
+  if(e.target.closest('#mapgo')&&pickMap)startMap();
 });
 {const hp=document.getElementById('help'),hs=v=>hp.classList.toggle('show',v);
   document.getElementById('helpbtn').addEventListener('click',()=>hs(true));

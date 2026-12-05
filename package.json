@@ -1,0 +1,13 @@
+{
+  "name": "island-of-the-dead",
+  "private": true,
+  "description": "Jogo FPV em Three.js r128, sem build. O package.json existe só para a verificação estática em tools/check.js.",
+  "scripts": {
+    "check": "node tools/check.js",
+    "check:autopsia": "node tools/check.js autopsia"
+  },
+  "devDependencies": {
+    "acorn": "^8.11.0",
+    "acorn-walk": "^8.3.0"
+  }
+}

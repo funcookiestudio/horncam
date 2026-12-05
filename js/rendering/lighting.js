@@ -6,8 +6,7 @@ flash.distance=20;
 flash.shadow.bias=-.0003;flash.shadow.normalBias=.06;flash.shadow.camera.near=.35;flash.shadow.camera.far=22;
 // (PCF suave removido: custava caro em GPU integrada; o tipo continua PCFShadowMap do renderer.js)
 flash.angle=.34;flash.penumbra=.3;flash.color.setHex(0xf0f0d0); // facho fechado, de borda mais dura, levemente amarelado
-let lampRR=0,flashPrev=false,flT=0,flDip=1,flFail=0,flTog=0,flOn=true;
-const occRC=new THREE.Raycaster();
+let flashPrev=false,flT=0,flDip=1,flFail=0,flTog=0,flOn=true;
 function lightTick(dt){
   // sombra da lanterna: só é redesenhada com ela ligada
   const sm=renderer.shadowMap;

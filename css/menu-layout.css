@@ -43,3 +43,16 @@ body.menu #studio{display:block}
 #ov.leaving~#studio{opacity:0;transition:opacity .3s}
 #ov #lstat:empty{display:none}
 @media (max-height:340px){#studio{font-size:8px;bottom:6px}}
+
+/* seleção de mapa: um botão por mapa (cada um é um monitor na sala de TVs) */
+#ov #mapsel{display:none;flex-direction:column;align-items:center;gap:2px;margin-top:14px}
+#ov #mapsel button{background:none;border:0;font:11px "Courier New",monospace;letter-spacing:.3em;padding:6px 4px;color:var(--fg);opacity:.45;cursor:pointer;text-transform:uppercase;pointer-events:auto}
+#ov #mapsel button.on{opacity:1;text-shadow:0 0 12px rgba(255,255,255,.5)}#ov #mapsel button.on::before{content:'\25B8 '}
+#ov #mapsel button:not(.on):hover{opacity:.85}
+@media (max-height:480px) and (min-aspect-ratio:23/20){#ov #mapsel{margin-top:6px}#ov #mapsel button{font-size:12px;padding:3px 4px}}
+#ov #mapsel{position:absolute;margin-top:0}
+#ov.pick #mapsel{display:flex}#ov.pick #startbtn,#ov.pick #lobby{visibility:hidden;pointer-events:none} /* mantém o espaço: nada se desloca ao abrir a escolha de mapa */
+#ov #mapsel #mapback{opacity:.35;margin-top:10px}#ov #mapsel #mapback:hover{opacity:.8}
+#ov #mapsel #mapgo{margin-top:16px;font-size:15px;letter-spacing:.34em;padding:10px 6px 10px calc(6px + .34em);opacity:.2;border:1px solid rgba(255,255,255,.25);cursor:default}
+#ov #mapsel #mapgo:not(:disabled){opacity:1;cursor:pointer;border-color:rgba(255,255,255,.7);text-shadow:0 0 14px rgba(255,255,255,.6);animation:mapgo 1.6s ease-in-out infinite}
+@keyframes mapgo{50%{border-color:rgba(255,255,255,.25)}}

@@ -1,7 +1,7 @@
 // [HORNCAM] js/net/spawn-death.js
 // ---------- spawn / morte ----------
 function spawnAt(s){P.pos.set(s[0],0,s[1]);P.vel.set(0,0,0);P.y=0;P.vy=0;P.onGround=true;P.crouch=false;
-  P.yaw=Math.atan2(s[0],s[1]);P.pitch=0;P.camYaw=P.yaw;P.camPitch=0;}
+  P.yaw=MAP.room?MAP.room.yaw(s):Math.atan2(s[0],s[1]);P.pitch=0;P.camYaw=P.yaw;P.camPitch=0;}
 function pickSpawn(){
   const others=[];for(const id in NET.rem){const r=NET.rem[id];if(r.has&&!r.dead)others.push(r.cur);}
   const far=[];let best=null,bd=-1;

@@ -48,7 +48,7 @@ function blkFlip(wi,ci){const w=BLK_WIN[wi];if(!w||w.t<=0)return;w.flips++;
 // o quadro explode: faíscas, fumaça, dano (40%) e desorientação só para quem mexeu; o quadro queima e não responde por 3 min
 function blkPanelBoom(wi,pos,local){
   const w=BLK_WIN[wi],b=BRKW[wi];w.burn=180;w.bt=0;w.t=0;w.sm=0;
-  try{fbBurn(wi,(w.seed|0)+101,2+((w.seed|0)&1))}catch(e){}   // a explosão queima 2-3 fusíveis: quadro só volta quando todos forem trocados
+  try{MOD.fbBurn(wi,(w.seed|0)+101,2+((w.seed|0)&1))}catch(e){}   // a explosão queima 2-3 fusíveis: quadro só volta quando todos forem trocados
   try{sparkShower(pos,120);blkSparks(pos,120);blkSparks(new V3(pos.x,pos.y+.2,pos.z),80);
     for(let i=0;i<10;i++)puff(pos.clone().add(new V3(R2(-.3,.3),R2(-.3,.3),R2(-.3,.3))),new V3(b.nx*.6,.3,0),R2(.9,1.8),0x2a2b2a,R2(3,5),.55,.4);
     sndAt({x:b.x,z:b.z},()=>{SV=attn(b.x,b.z);nz(.35,.9,4500,1,2,.3,'lowpass');tn(1600,70,.3,.16,'sawtooth');SV=1})}catch(e){}
@@ -57,14 +57,14 @@ function blkPanelBoom(wi,pos,local){
   if(local&&typeof active!=='undefined'&&active&&!PH.dead){
     try{hurt(40);P.vel.x+=b.nx*3.5;post.uniforms.shake.value+=4;interfStart(true,12)}catch(e){}}
 }
-function blkBurned(wi){const w=BLK_WIN[wi];return !!(w&&w.burn>0)}   // dura até os fusíveis queimados serem trocados (fbAnyBad)
+function blkBurned(wi){const w=BLK_WIN[wi];return !!(w&&w.burn>0)}   // dura até os fusíveis queimados serem trocados (MOD.fbAnyBad)
 function blkDry(wi,ci){const b=BRKW[wi];if(b)try{sparkShower(new V3(b.x+b.nx*.25,1.5,b.z),4)}catch(e){}} // tentou usar o quadro queimado: só uma faísca fraca
 function blkWinTick(dt){
   for(const k in BLK_WIN){const w=BLK_WIN[k],wi=+k;
     if(w.burn>0){w.bt+=dt;w.sm-=dt;const b=BRKW[wi];
       if(w.sm<=0&&b){w.sm=w.bt<30?.4:1.6;const p=new V3(b.x+b.nx*.3,1.6,b.z);const dx=p.x-camera.position.x,dz=p.z-camera.position.z;
         if(dx*dx+dz*dz<30*30){try{puff(p,new V3(b.nx*.3,.5,0),R2(.5,1),0x3a3b3a,R2(2,3.5),.35,.5);if(Math.random()<.3)sparkShower(p,5)}catch(e){}}}
-      if(w.bt>2&&!fbAnyBad(wi)&&b){w.burn=0;try{brkBody.setColorAt(b.k,BK_C.setHex(0xffffff));brkBody.instanceColor.needsUpdate=true}catch(e){}for(let ci=0;ci<NCOR;ci++)brkVis(wi,ci)}
+      if(w.bt>2&&!MOD.fbAnyBad(wi)&&b){w.burn=0;try{brkBody.setColorAt(b.k,BK_C.setHex(0xffffff));brkBody.instanceColor.needsUpdate=true}catch(e){}for(let ci=0;ci<NCOR;ci++)brkVis(wi,ci)}
       continue}
     if(w.t<=0)continue;
     w.t-=dt;w.acc-=dt;const end=w.t<=0;
@@ -79,7 +79,7 @@ function blkWinTick(dt){
 function blkEnd(){
   for(const L of lamps)if(L.wi===BLK.wi){L.fxm=undefined;L.boom=false}
   BLK.ph=0;BLK.mx=BLK.sm=1;blkWinStart(BLK.wi,BLK.seed);
-  try{fbBurn(BLK.wi,BLK.seed|0,1+((BLK.seed>>>3)&1))}catch(e){}   // o surto queima 1-2 fusíveis do galpão
+  try{MOD.fbBurn(BLK.wi,BLK.seed|0,1+((BLK.seed>>>3)&1))}catch(e){}   // o surto queima 1-2 fusíveis do galpão
   for(const h of (typeof SLH!=='undefined'?SLH:[]))if(h&&h[0])h[0].material.opacity=.95}
 function blkTick(dt){
   if(!BLK.ph)return;
@@ -117,6 +117,6 @@ function blkAutoTick(now){
   if(now<BLK.next)return;
   const wi=blkPick();if(wi<0||blkBurned(wi)||(typeof INTERF!=='undefined'&&INTERF.ph)){BLK.next=now+30e3;return}
   blkStart(wi,(Math.random()*1e9)|0);BLK.next=now+(8+Math.random()*6)*60e3}
-(function loop(){requestAnimationFrame(loop);let last=loop.t||performance.now();const n=performance.now();loop.t=n;
-  try{if(typeof active!=='undefined'&&active){const dt=Math.min(.1,(n-last)/1000);blkTick(dt);blkWinTick(dt);blkAutoTick(n)}}catch(e){}})();
+onFrame(dt=>{const n=performance.now();
+  try{if(typeof active!=='undefined'&&active){blkTick(dt);blkWinTick(dt);blkAutoTick(n)}}catch(e){}});
 addEventListener('keydown',e=>{if(!e.repeat&&e.code===BLK.key&&typeof active!=='undefined'&&active&&!PH.dead)blkStart(blkPick(),(Math.random()*1e9)|0)});

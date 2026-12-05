@@ -66,13 +66,13 @@ const VOIP={calls:{},ch:{},bound:null,tm:0};
   // volume por distância e balanço estéreo (posição do avatar de quem fala)
   const fv=new THREE.Vector3();
   function space(){
-    requestAnimationFrame(space);if(!nrem()||typeof camera==='undefined')return;
+    if(!nrem()||typeof camera==='undefined')return;
     camera.getWorldDirection(fv);const cp=camera.position,A=ac();if(!A)return;
     for(const id in VOIP.ch){const c=VOIP.ch[id],r=NET.rem[id];let v=.55,pan=0;
       if(r&&r.has){const dx=r.cur.x-cp.x,dz=r.cur.z-cp.z,d=Math.hypot(dx,dz)||1e-3;v=Math.pow(Math.max(0,1-d/45),1.4)*1.6;pan=Math.max(-.9,Math.min(.9,((-fv.z)*dx+fv.x*dz)/d))}
       c.g.gain.setTargetAtTime(r&&r.dead?v*.4:v,A.currentTime,.08);c.pn.pan.setTargetAtTime(pan,A.currentTime,.08)}
   }
-  space();
+  onFrame(space);
   // ----- microfone -----
   async function start(){
     VOICE.err='';

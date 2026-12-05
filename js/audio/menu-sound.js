@@ -16,52 +16,7 @@ function maInit(){
   const dr={frequency:{setTargetAtTime(){}}};   // só o chiado: sem zumbido, apito nem drone
   MA={A,out,sg,bp,dr};
 }
-function maBurst(dur,g,f0,f1,q=.6){const {A,out}=MA,t=A.currentTime;
-  const s=A.createBufferSource();s.buffer=maNoise(A,dur+.1);const f=A.createBiquadFilter();f.type='bandpass';f.Q.value=q;
-  f.frequency.setValueAtTime(f0,t);f.frequency.exponentialRampToValueAtTime(f1,t+dur);
-  const gg=A.createGain();gg.gain.setValueAtTime(g,t);gg.gain.exponentialRampToValueAtTime(.001,t+dur);
-  s.connect(f);f.connect(gg);gg.connect(out);s.start(t);}
-function maTone(type,f0,f1,dur,g,at=0,atk=.01){const {A,out}=MA,t=A.currentTime+at;
-  const o=A.createOscillator(),gg=A.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+dur);
-  gg.gain.setValueAtTime(.0001,t);gg.gain.exponentialRampToValueAtTime(g,t+atk);gg.gain.exponentialRampToValueAtTime(.0001,t+dur);
-  o.connect(gg);gg.connect(out);o.start(t);o.stop(t+dur+.05);}
 function maGlitchTV(){for(const s of TV_SCR)if(Math.random()<.5)s.gl=1;}
-function maEvent(){
-  const {A,out}=MA,t=A.currentTime,r=Math.floor(Math.random()*7);
-  maGlitchTV();
-  if(r===0){ // perda de sinal: estouro de chiado + queda de tom
-    maBurst(.5+Math.random()*.6,.5,6000,500,.4);maTone('square',900,60,.5,.05);
-  }else if(r===1){ // voz fantasma distorcida (transmissão de rádio ao fundo)
-    const o=A.createOscillator(),lfo=A.createOscillator(),lg=A.createGain(),gg=A.createGain(),d=1.2+Math.random()*1.6;
-    o.type='sawtooth';o.frequency.setValueAtTime(95+Math.random()*50,t);o.frequency.linearRampToValueAtTime(70+Math.random()*90,t+d);
-    lfo.frequency.value=5+Math.random()*4;lg.gain.value=9;lfo.connect(lg);lg.connect(o.frequency);
-    const f1=A.createBiquadFilter(),f2=A.createBiquadFilter();f1.type=f2.type='bandpass';f1.Q.value=f2.Q.value=6;
-    f1.frequency.setValueAtTime(600,t);f1.frequency.linearRampToValueAtTime(1100,t+d*.4);f1.frequency.linearRampToValueAtTime(500,t+d);
-    f2.frequency.setValueAtTime(1700,t);f2.frequency.linearRampToValueAtTime(900,t+d*.5);f2.frequency.linearRampToValueAtTime(2100,t+d);
-    const ws=A.createWaveShaper(),cv=new Float32Array(256);for(let i=0;i<256;i++){const x=i/128-1;cv[i]=Math.tanh(x*4);}ws.curve=cv;
-    gg.gain.setValueAtTime(.0001,t);gg.gain.exponentialRampToValueAtTime(.16,t+.2);gg.gain.setValueAtTime(.16,t+d-.3);gg.gain.exponentialRampToValueAtTime(.0001,t+d);
-    o.connect(ws);ws.connect(f1);ws.connect(f2);f1.connect(gg);f2.connect(gg);gg.connect(out);
-    o.start(t);lfo.start(t);o.stop(t+d+.05);lfo.stop(t+d+.05);maBurst(d,.12,3000,1800,1);
-  }else if(r===2){ // bipes de alerta cortados
-    for(let i=0;i<3;i++)maTone('square',1000,980,.11,.05,i*.2,.004);maBurst(.15,.3,4000,1000,.5);
-  }else if(r===3){ // acorde dissonante crescendo
-    const d=3.5+Math.random()*2;[220,233.1,311.1,466.2].forEach((f,i)=>{
-      const o=A.createOscillator(),gg=A.createGain();o.type=i%2?'sine':'triangle';o.frequency.value=f*(1+(Math.random()-.5)*.01);
-      gg.gain.setValueAtTime(.0001,t);gg.gain.exponentialRampToValueAtTime(.045,t+d*.7);gg.gain.exponentialRampToValueAtTime(.0001,t+d);
-      o.connect(gg);gg.connect(out);o.start(t);o.stop(t+d+.05);});
-  }else if(r===4){ // TV desligando: estalo + queda de tensão
-    maTone('sine',140,22,.4,.5);maBurst(.12,.5,9000,3000,.8);maTone('sawtooth',50,50,.35,.08,.05);
-  }else if(r===5){ // surto elétrico (zumbido modulado)
-    const o=A.createOscillator(),gg=A.createGain(),l=A.createOscillator(),lg=A.createGain(),d=.7+Math.random()*.6;
-    o.type='sawtooth';o.frequency.value=100;l.frequency.value=22;lg.gain.value=.05;l.connect(lg);lg.connect(gg.gain);
-    gg.gain.setValueAtTime(.06,t);gg.gain.linearRampToValueAtTime(.0001,t+d);o.connect(gg);gg.connect(out);o.start(t);l.start(t);o.stop(t+d);l.stop(t+d);
-    maBurst(d,.25,2000,8000,.5);
-  }else{ // chiado que sobe e corta de repente
-    const s=A.createBufferSource();s.buffer=maNoise(A,2);const f=A.createBiquadFilter();f.type='lowpass';f.frequency.setValueAtTime(200,t);f.frequency.exponentialRampToValueAtTime(7000,t+1.6);
-    const gg=A.createGain();gg.gain.setValueAtTime(.0001,t);gg.gain.exponentialRampToValueAtTime(.35,t+1.6);gg.gain.setValueAtTime(.0001,t+1.65);
-    s.connect(f);f.connect(gg);gg.connect(out);s.start(t);s.stop(t+1.7);
-  }
-}
 function menuAudioTick(dt,on){
   try{menuMusic(on)}catch(e){}
   if(on&&!MA)maInit();
@@ -102,7 +57,6 @@ function eject(){const s=shells[shi++%shells.length];gun.updateMatrixWorld(true)
 // impactos
 const rc=new THREE.Raycaster();rc.far=60;
 const decals=[],sparks=[];let di=0,sk=0;
-const dcm=new THREE.MeshBasicMaterial({color:0x050505,transparent:true,opacity:.85,polygonOffset:true,polygonOffsetFactor:-4,depthWrite:false}),dcg=new THREE.CircleGeometry(.035,10);
 // marcas de bala removidas: o sistema de destruição já mostra os danos
 const spm=new THREE.MeshBasicMaterial({color:0xffb050}),spg=new THREE.BoxGeometry(.012,.012,.012);
 for(let i=0;i<140;i++){const m=new THREE.Mesh(spg,spm);m.visible=false;scene.add(m);sparks.push({m,v:new THREE.Vector3(),life:0});}
@@ -175,7 +129,6 @@ const dust=new THREE.Points(dgm,new THREE.ShaderMaterial({uniforms:{cp:{value:ne
   transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));
 dust.frustumCulled=false;scene.add(dust);
 // O facho (spot + cone + poeira) segue a direção real da lanterna/cano: ao recuar a arma perto de paredes, a luz gira junto com ela
-const FA_D=new THREE.Vector3();
 const bmg=new THREE.ConeGeometry(4.25,12,28,1,true);bmg.translate(0,-6,0);bmg.rotateX(Math.PI/2);
 const beam=new THREE.Mesh(bmg,new THREE.ShaderMaterial({uniforms:{kf:{value:1}},transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,
   vertexShader:'varying vec3 vn,vv;varying float vy;void main(){vy=clamp(-position.z/12.,0.,1.);vec4 mv=modelViewMatrix*vec4(position,1.);vn=normalMatrix*normal;vv=-mv.xyz;gl_Position=projectionMatrix*mv;}',

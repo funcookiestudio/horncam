@@ -39,7 +39,6 @@ function menuLens(dt,w,h){
 }
 // Lente otimizada: mantém sujeira, flare e ofuscamento, mas limita raycasts caros.
 // As fontes são projetadas a cada quadro; a oclusão é atualizada em orçamento pequeno e escalonado.
-let lensOcCursor=0,lensRemoteOcCursor=0;
 function lensTick(dt){
   const w=Math.max(2,innerWidth*.5|0),h=Math.max(2,innerHeight*.5|0);
   if(lens.width!==w||lens.height!==h){lens.width=w;lens.height=h;}

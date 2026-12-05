@@ -2,6 +2,7 @@
 // ---------- Jogador ----------
 const P={pos:new THREE.Vector3(0,0,87),vel:new THREE.Vector3(),vy:0,y:0,yaw:0,pitch:0,camYaw:0,camPitch:0,
   eye:1.7,bobT:0,bob:0,landKick:0,onGround:true,crouch:false,r:.38};
+if(MAP.room){const s0=SPAWN_LIST[0];P.pos.set(s0[0],0,s0[1]);P.yaw=P.camYaw=MAP.room.yaw(s0)} // mapa da autópsia: começa dentro da sala
 const input={f:0,s:0,sprint:false,jump:false};
 const keys={};
 let active=false;

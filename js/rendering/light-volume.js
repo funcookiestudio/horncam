@@ -40,8 +40,6 @@ function lvRasterChunks(job,tEnd){
       o[i+k*fx+j*fx*fz]=1}
     if((job.ci&31)===0&&performance.now()>tEnd)return false}
   return true}
-function lvOcc(x,y,z){const fs=LV.fs,i=Math.floor((x-LV.x0)/fs),j=Math.floor((y-LV.y0)/fs),k=Math.floor((z-LV.z0)/fs);
-  if(i<0||j<0||k<0||i>=LV.fx||j>=LV.fy||k>=LV.fz)return 0;return LV.occ[i+k*LV.fx+j*LV.fx*LV.fz]}
 // decoração instanciada (prateleiras, empilhadeiras, mesas...) também bloqueia luz: usa as caixas orientadas do registro de colisão da arma (WCB).
 // Só objetos de chão (topo abaixo de 5,8 m e mais altos que 45 cm): estruturas do teto e faixas de tinta não entram.
 function lvCollectDecor(x0,z0,w,d){
@@ -68,7 +66,6 @@ function lvRasterDecor(job,tEnd){
   return true}
 // ---- trabalhos ----
 // completo: reconstrói oclusão e todos os canais. A oclusão é rasterizada aqui (em fatias); o cálculo de luz roda em workers (lv-bake.js)
-function lvLampRows(ids,pick){return ids.map(id=>lamps[id]).filter(pick).map(L=>LVB.lampRow(L))}
 function lvStartFull(wi){
   const w=WH[wi],m=LV.margin,x0=w.x-LV_HALF_X-m,z0=w.z-LV_HALF_Z-m,nx=Math.ceil((2*LV_HALF_X+2*m)/LV.cs),nz=Math.ceil((2*LV_HALF_Z+2*m)/LV.cs),ny=Math.ceil((H+.5)/LV.cs),
     r=LV.cs/LV.fs,fx=nx*r,fy=ny*r,fz=nz*r,N=nx*ny*nz;

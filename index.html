@@ -67,6 +67,7 @@
   <h1>ISLAND OF THE DEAD</h1>
   <p id="sub">FPV · CENTRO LOGÍSTICO</p>
   <b id="startbtn">INICIAR</b>
+  <div id="mapsel"><button type="button" data-m="galpao">GALPÕES</button><button type="button" data-m="autopsia">SALA DE AUTÓPSIA</button><button type="button" id="mapgo" disabled>IR ▸</button><button type="button" id="mapback">‹ VOLTAR</button></div>
   <div id="lobby" class="mp-off">
     <button id="mpbtn" type="button">MULTIPLAYER ▾</button>
     <input id="nm" maxlength="12" placeholder="SEU NOME" autocomplete="off">
@@ -124,21 +125,27 @@
   </div>
 </div>
 
-<!-- Bibliotecas -->
-<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js" onerror="var s=document.createElement('script');s.src='https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';document.head.appendChild(s)"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/MTLLoader.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/OBJLoader.js"></script>
+<script>window.MAPA=(function(){var h=location.hash.slice(1),q=new URLSearchParams(location.search).get('mapa');return (h==='autopsia'||(h!=='galpao'&&q==='autopsia'))?'autopsia':'galpao'})();
+(function(){var au=window.MAPA==='autopsia';
+try{var p=sessionStorage.getItem('iod_pick');if(p){sessionStorage.removeItem('iod_pick');if(p===window.MAPA){window.IOD_SEL=p;document.getElementById('ov').classList.add('pick')}}}catch(x){}
+if(au)document.getElementById('sub').textContent='FPV · SALA DE AUTÓPSIA'})()</script>
+<link rel="preload" as="image" href="assets/menu-bg.jpg">
+<link rel="prefetch" href="js/world/map-autopsy.js">
+<link rel="prefetch" href="js/world/map-warehouse.js">
+<!-- Bibliotecas: three.js r128 fica em js/vendor (sem depender de CDN). PeerJS e os loaders OBJ/MTL carregam sob demanda, também de js/vendor, com CDN como reserva -->
+<script src="js/vendor/three.min.js"></script>
 <!-- Código do jogo (ordem importa: scripts clássicos compartilham o escopo global) -->
 <script src="js/core/bootstrap.js"></script>
 <script src="js/core/game-state.js"></script>
+<script src="js/core/frame-hooks.js"></script>
+<script src="js/core/map-contract.js"></script>
 <script src="js/core/renderer.js"></script>
 <script src="js/core/scene.js"></script>
 <script src="js/ui/menu-scene.js"></script>
 <script src="js/rendering/lv-shader.js"></script>
 <script src="js/world/instancing.js"></script>
 <script src="js/world/voxel-system.js"></script>
-<script src="js/world/map-warehouse.js"></script>
+<script>document.write('<script src="js/world/map-'+(window.MAPA==='autopsia'?'autopsy':'warehouse')+'.js"><\/script>')</script>
 <script src="js/world/spatial-manager.js"></script>
 <script src="js/world/rebar.js"></script>
 <script src="js/effects/debris.js"></script>
@@ -146,6 +153,7 @@
 <script src="js/world/glass.js"></script>
 <script src="js/world/twisted-metal.js"></script>
 <script src="js/world/breaker-panels.js"></script>
+<script src="js/player/flashlight.js"></script>
 <script src="js/world/lamp-registry.js"></script>
 <script src="js/rendering/lv-bake.js"></script>
 <script src="js/rendering/light-volume.js"></script>
@@ -160,6 +168,7 @@
 <script src="js/ui/intro-transition.js"></script>
 <script src="js/ui/touch-input.js"></script>
 <script src="js/player/collision.js"></script>
+<script src="js/weapons/m4a1-model.js"></script>
 <script src="js/weapons/m4a1.js"></script>
 <script src="js/weapons/shot-effects.js"></script>
 <script src="js/audio/menu-sound.js"></script>
@@ -169,6 +178,7 @@
 <script src="js/world/ammo-crates.js"></script>
 <script src="js/rendering/lens.js"></script>
 <script src="js/core/loop.js"></script>
+<script src="js/player/update.js"></script>
 <script src="js/debug/profiler.js"></script>
 <script src="js/player/health-ecg.js"></script>
 <script src="js/player/sanity.js"></script>

@@ -56,7 +56,7 @@ function horrorTick(dt){
   const hb=document.getElementById('opthorror');
   if(hb){const ui=()=>{hb.textContent=OPT.horror?'LIGADO':'DESLIGADO';hb.classList.toggle('on',!OPT.horror)};ui();
     hb.addEventListener('click',()=>{OPT.horror=!OPT.horror;ui();optApply()});document.getElementById('optbtn').addEventListener('click',ui)}}
-function tvGain(){return OPT.tvl*.05} // 100% do controle = o volume que antes era 5% (o ideal)
+ // 100% do controle = o volume que antes era 5% (o ideal)
 // estática das TVs da tela inicial: volume próprio (0 = desligada), independente do volume geral
 {
   const tv=document.getElementById('opttv'),tvv=document.getElementById('opttvv');

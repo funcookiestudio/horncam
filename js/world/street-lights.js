@@ -14,13 +14,13 @@ const SLP=[],SLL=[],SLD=[],SLH=[],SLB=[]; // SLD: lâmpada quebrada; SLH: halos;
      const b=new THREE.Mesh(bg,bm.clone());b.position.set(p.x,p.y-.1,p.z);b.userData.streetLamp=i;scene.add(b);SLB[i]=b;if(typeof hitMeshes!=='undefined')hitMeshes.push(b)})}
   for(let i=0;i<4;i++){const l=new THREE.PointLight(0xffdca0,0,30,1.5);l.position.set(0,-90,0);scene.add(l);SLL.push(l)}
   let acc=1,cur=[-1,-1,-1,-1];
-  const loop=()=>{requestAnimationFrame(loop);
+  onFrame(dt=>{
     const cp=camera.position,inside=typeof LREG!=='undefined'&&LREG.whAt(cp.x,cp.z)>=0;
-    acc+=1/60;if(acc<.2)return;acc=0;
+    acc+=dt;if(acc<.2)return;acc=0;
     const near=SLP.map((p,i)=>[(p.x-cp.x)**2+(p.z-cp.z)**2,i]).filter(a=>!SLD[a[1]]&&a[0]<55*55&&(!inside||a[0]>14*14)).sort((a,b)=>a[0]-b[0]).slice(0,4);
     SLL.forEach((l,k)=>{const n=near[k];if(!n){l.intensity=0;l.userData.b=0;return}
       l.position.copy(SLP[n[1]]);l.userData.b=inside?1.6:2.6;l.intensity=l.userData.b});
-  };loop();
+  });
 })();
 
 // quebrar a lâmpada de um poste: apaga luz e halo, bulbo escurece, faíscas e vidro

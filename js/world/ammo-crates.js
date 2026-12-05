@@ -113,7 +113,7 @@ function ammoHint(t){
   hint.textContent=txt;hint.style.display='block';useBtn.classList.toggle('show',act);
   abUse=act?t.i:-1;
 }
-function useAct(){if(typeof PIL!=='undefined'&&PIL.use>=0){pillTake(PIL.use);return}if(typeof FSP!=='undefined'&&FSP.use>=0){fuseTake(FSP.use);return}if(abUse>=0){takeBox(abUse);return;}if(brkUse){if(brkUse.door){fbDoorUse(brkUse);return}toggleBreaker(brkUse.b.wi,brkUse.i);return;}useDoor();}
+function useAct(){if(typeof PIL!=='undefined'&&PIL.use>=0){MOD.pillTake(PIL.use);return}if(typeof FSP!=='undefined'&&FSP.use>=0){MOD.fuseTake(FSP.use);return}if(abUse>=0){takeBox(abUse);return;}if(brkUse){if(brkUse.door){MOD.fbDoorUse(brkUse);return}toggleBreaker(brkUse.b.wi,brkUse.i);return;}useDoor();}
 function ammoBoxTick(dt){
   const now=performance.now();
   for(const b of ABX){
@@ -137,9 +137,9 @@ function worldTick(dt){const k=1-Math.exp(-dt*4);
   const d=nearDoor();let dd=1e9;
   if(d){const dx=d.cx-P.pos.x,dz=d.cz-P.pos.z,L=Math.hypot(dx,dz)||1;if((vf.x*dx+vf.z*dz)/L>.4)dd=L;}
   const bt=ammoTarget(),bk=breakerTarget();brkUse=null;brkNear=bk&&bk.dist<BH_NEAR&&(!bt||bk.dist<bt.dist)?bk:null;
-  if(bk&&bk.dist<dd&&(!bt||bk.dist<bt.dist)){brkUse=bk;hint.textContent=(isTouch?'USE':'[G]')+' '+(bk.door?fbHint(bk):(SW[bk.b.wi][bk.i]?'DESLIGAR ':'LIGAR ')+(bk.i<7?'CORREDOR '+(bk.i+1):'ESCRITÓRIO'));hint.style.display='block';useBtn.classList.add('show');return}
-  const pt2=typeof pillTarget==='function'?pillTarget():null;if(pt2&&pt2.dist<dd&&(!bt||pt2.dist<bt.dist)&&(!bk||pt2.dist<bk.dist)){pillHint(pt2);brkUse=null;return;}
-  const ft=typeof fuseTarget==='function'?fuseTarget():null;if(ft&&ft.dist<dd&&(!bt||ft.dist<bt.dist)&&(!bk||ft.dist<bk.dist)){fuseHint(ft);brkUse=null;return;}
+  if(bk&&bk.dist<dd&&(!bt||bk.dist<bt.dist)){brkUse=bk;hint.textContent=(isTouch?'USE':'[G]')+' '+(bk.door?MOD.fbHint(bk):(SW[bk.b.wi][bk.i]?'DESLIGAR ':'LIGAR ')+(bk.i<7?'CORREDOR '+(bk.i+1):'ESCRITÓRIO'));hint.style.display='block';useBtn.classList.add('show');return}
+  const pt2=typeof MOD.pillTarget==='function'?MOD.pillTarget():null;if(pt2&&pt2.dist<dd&&(!bt||pt2.dist<bt.dist)&&(!bk||pt2.dist<bk.dist)){MOD.pillHint(pt2);brkUse=null;return;}
+  const ft=typeof MOD.fuseTarget==='function'?MOD.fuseTarget():null;if(ft&&ft.dist<dd&&(!bt||ft.dist<bt.dist)&&(!bk||ft.dist<bk.dist)){MOD.fuseHint(ft);brkUse=null;return;}
   if(bt&&bt.dist<dd){ammoHint(bt);return;}
   if(dd<1e9){hint.textContent=(isTouch?'USE':'[G]')+(d.open?' FECHAR ':' ABRIR ')+(d.gate?'PORTÃO':'PORTA DE EMERGÊNCIA');hint.style.display='block';useBtn.classList.add('show');return;}
   hint.style.display='none';useBtn.classList.remove('show');}

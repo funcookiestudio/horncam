@@ -22,9 +22,17 @@ function netError(e){
     t==='browser-incompatible'?'Navegador sem suporte a WebRTC.':'Falha de rede ('+(t||'erro')+'). Tente de novo.');
   netReset();
 }
+// PeerJS só é baixado quando o jogador cria ou entra numa sala (o modo solo não precisa dele)
+function loadPeer(cb){
+  if(window.Peer){cb(true);return}
+  const urls=['js/vendor/peerjs.min.js','https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js','https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js'];
+  const next=i=>{if(i>=urls.length){cb(false);return}
+    const sc=document.createElement('script');sc.src=urls[i];sc.onload=()=>cb(!!window.Peer);sc.onerror=()=>next(i+1);document.head.appendChild(sc)};
+  next(0);
+}
 function startHost(tries){
   if(NET.busy)return;
-  if(!window.Peer){setStatus('PeerJS não carregou (sem internet?).');return;}
+  if(!window.Peer){NET.busy=true;setStatus('Carregando rede…');loadPeer(ok=>{NET.busy=false;if(ok)startHost(tries);else setStatus('PeerJS não carregou (sem internet?).')});return;}
   NET.name=sanitize($('nm').value);try{localStorage.setItem('horncam_name',NET.name);}catch(e){}
   setBusy(true);setStatus('Criando sala…');
   const code=genCode(),peer=new Peer('hcam-'+code,{debug:0});
@@ -44,7 +52,7 @@ function startHost(tries){
 }
 function joinRoom(){
   if(NET.busy)return;
-  if(!window.Peer){setStatus('PeerJS não carregou (sem internet?).');return;}
+  if(!window.Peer){NET.busy=true;setStatus('Carregando rede…');loadPeer(ok=>{NET.busy=false;if(ok)joinRoom();else setStatus('PeerJS não carregou (sem internet?).')});return;}
   const code=$('rc').value.toUpperCase().replace(/[^A-Z0-9]/g,'');
   if(code.length<4){setStatus('Digite o código da sala (4 caracteres).');return;}
   NET.name=sanitize($('nm').value);try{localStorage.setItem('horncam_name',NET.name);}catch(e){}
@@ -55,10 +63,11 @@ function joinRoom(){
     NET.id=id;
     const c=peer.connect('hcam-'+code,{reliable:true});NET.hc=c;
     to=setTimeout(()=>{if(!NET.on){setStatus('Tempo esgotado. Verifique o código e a rede.');netReset();}},15000);
-    c.on('open',()=>{try{c.send({t:'hi',n:NET.name});}catch(e){}});
+    c.on('open',()=>{try{c.send({t:'hi',n:NET.name,mp:window.MAPA});}catch(e){}});
     c.on('data',m=>{
       if(!m||typeof m!=='object')return;
       if(m.t==='init'){clearTimeout(to);onInit(m,code);}
+      else if(m.t==='badmap'){clearTimeout(to);setStatus('Esta sala está em outro mapa ('+(m.mp==='autopsia'?'sala de autópsia':'galpões')+'). Troque o mapa no menu.');netReset();}
       else if(m.t==='full'){clearTimeout(to);setStatus('Sala cheia (máx. '+MAXP+').');netReset();}
       else if(NET.on)handle(m);
     });

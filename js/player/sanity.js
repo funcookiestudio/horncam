@@ -16,8 +16,8 @@ function sanTick(dt){
   if(PH.dead){SAN.dead=true;sanDraw(dt,SAN.v);sanClear();return}
   if(SAN.dead){SAN.dead=false;SAN.v=100}
   const x=camera.position.x,z=camera.position.z,wi=typeof LREG!=='undefined'?LREG.whAt(x,z):-1;
-  let r=0;SAN.out=wi<0;
-  if(wi>=0){const L=typeof lvSample==='function'?lvSample(x,1.5,z):1;SAN.lit=L;
+  const aut=!!(MAP.room&&MAP.room.inside(x,z));let r=0;SAN.out=wi<0&&!aut;
+  if(wi>=0||aut){const L=aut?(MAP.room.k>.55?SAN_C.lit:MAP.room.k>.2?SAN_C.dim:0):typeof lvSample==='function'?lvSample(x,1.5,z):1;SAN.lit=L;
     if(L>=SAN_C.lit)r=SAN_C.up;else if(L>=SAN_C.dim)r=-(flashOn?SAN_C.dimF:SAN_C.dimD);else r=-(flashOn?SAN_C.darkF:SAN_C.darkD)}
   else{SAN.lit=0;r=-(flashOn?SAN_C.outF:SAN_C.outD)}
   if((typeof BLK!=='undefined'&&BLK.ph>=2)||(typeof INTERF!=='undefined'&&INTERF.ph>=2&&INTERF.ph<=3))r-=SAN_C.event;

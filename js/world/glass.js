@@ -1,8 +1,6 @@
 // [HORNCAM] js/world/glass.js
 // ===== VIDRO EM VOXELS: trincas radiais + anéis, cacos triangulares que caem (leve: 1 pool instanciado, malhas só sob demanda) =====
 const GLP=new Map();
-const GMAT=new THREE.MeshStandardMaterial({color:0xb6dcea,roughness:.05,transparent:true,opacity:.3,depthWrite:false}),
-  GCRK=new THREE.MeshStandardMaterial({color:0xf4fbff,roughness:.35,emissive:0x1c262c,transparent:true,opacity:.8,depthWrite:false});
 // tilintar de vidro: ruído curtíssimo (sem tom, para não lembrar pio de pássaro)
 function gTink(g){nz(.03,g,2800+Math.random()*2600,1.2,5,.05,'bandpass')}
 const GP_N=240,gp=[],_gm=new THREE.Matrix4(),_gz=new THREE.Matrix4().makeScale(0,0,0),_gq=new THREE.Quaternion(),_gZ=new V3(0,0,1),_gA=new V3(),_ge=new THREE.Euler();

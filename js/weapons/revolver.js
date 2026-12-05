@@ -71,7 +71,6 @@ const wpnCur=()=>SG.on?'sg':RVL.on?'rv':'mk4';
 function wpnGo(t){
   if(PH.dead||RVL.sw>=0||SG.sw>=0||wpnCur()===t||W.rl||grenadeMode||grenadeLoading||WA.inspectT>=0)return;
   RVL.sw=0;RVL.to=t;RVL.sd=false;W.trig=false;W.aim=false;SG.rl=false;RVL.rl=false;sfx('rel')}
-function wpnCycle(){wpnGo({mk4:'sg',sg:'rv',rv:'mk4'}[wpnCur()])}
 sgSwitch=function(to){wpnGo(to?'sg':'mk4')};
 function rvApply(on){
   const hs=sgHide();

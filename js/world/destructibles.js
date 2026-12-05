@@ -6,10 +6,6 @@ DM.glass=new THREE.MeshStandardMaterial({color:0xcfe8f2,roughness:.1,transparent
 function dbk(b){if(!b)return 'conc';if(b===1)return 'brick';const k='c'+b;if(!DM[k])DM[k]=new THREE.MeshStandardMaterial({color:b-2,roughness:1,flatShading:true});return k}
 const DMAT={m:{hard:.7,rough:.85,met:0},s:{hard:3,rough:.45,met:.35}};
 function decMat(k,col){const key='d'+k+col;if(!VM[key])VM[key]=new THREE.MeshStandardMaterial({color:col,roughness:DMAT[k].rough,metalness:DMAT[k].met,vertexColors:true});return key}
-function shatter(b,hx,hy,hz){
-  const n=hx<hz?new V3(1,0,0):new V3(0,0,1);
-  for(let i=0;i<32;i++){const pt=new V3(b[0]+R2(-hx,hx),b[1]+R2(-hy,hy),b[2]+R2(-hz,hz));deb1(pt,n.clone().multiplyScalar(Math.random()<.5?1:-1),'glass',R2(.015,.045),R2(1.5,4),0)}
-  nz(.35,.6,5500,2,2.2,.25,'highpass');tn(3200,1800,.15,.08,'triangle')}
 function decConv(k,i,quiet){
   const E=DECK[k],b=E&&E.L[i];if(!b||b.cv)return null;
   if(b.door&&(b.door.a>.02||b.door.broken))return null;      // porta/portão aberto ou em movimento não vira voxel

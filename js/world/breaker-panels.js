@@ -3,7 +3,7 @@
 const NCOR=8,SW=WH.map(()=>{const lit=Math.random()<.55,a=Array.from({length:NCOR},()=>lit&&Math.random()<.3);if(lit&&!a.some(Boolean))a[Math.random()*NCOR|0]=true;return a}), // terror: ~45% dos galpões no escuro; nos demais, só ~30% dos corredores acesos (mín. 1)
   LW=WH.map(()=>Array.from({length:NCOR},()=>[])),BRKW={};
 lamps.forEach(L=>{if(L.wi!==undefined)LW[L.wi][L.cor].push(L)});
-function applyPower(wi,ci,init){const on=SW[wi][ci]&&(typeof fbOk!=='function'||fbOk(wi,ci));   // chave ligada E fusível do corredor bom (fuse-boxes.js)
+function applyPower(wi,ci,init){const on=SW[wi][ci]&&(typeof MOD.fbOk!=='function'||MOD.fbOk(wi,ci));   // chave ligada E fusível do corredor bom (fuse-boxes.js)
   for(const L of LW[wi][ci]){L.off=L.dead||!on;if(on&&!L.dead)L.ont=init?9:-Math.random()*.55;else L.ont=-9}}  // ligar: partida escalonada com piscadas
 const BX_G=new THREE.BoxGeometry(1,1,1),NB=Math.max(1,BRK.length),
   brkBody=new THREE.InstancedMesh(BX_G,new THREE.MeshStandardMaterial({color:0x4b535a,roughness:.55,metalness:.5}),NB),
@@ -72,10 +72,3 @@ function lampTick(dt){
   if(dirty)lampIM.instanceColor.needsUpdate=true;
   // Sem oclusão dinâmica, sem multiplicador de exposição e sem oscilações nas luzes normais.
 }
-
-// lanterna presa ao corpo
-const flash=new THREE.SpotLight(0xfff2d0,0,30,Math.PI/6,.5,1.2);
-flash.position.set(0,0,0); flash.target.position.set(0,0,-1);
-camera.add(flash); camera.add(flash.target);
-let flashOn=false;
-

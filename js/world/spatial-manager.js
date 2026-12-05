@@ -2,19 +2,19 @@
 // ===== GERENCIADOR ESPACIAL: broad-phase para colisão e voxels =====
 // Mantém o estado global intacto; somente reduz as listas examinadas a cada operação.
 const SPATIAL_SIZE=10, spatialSolids=new Map(), spatialVoxels=new Map();
-const spatialKey=(x,z)=>Math.floor(x/SPATIAL_SIZE)+','+Math.floor(z/SPATIAL_SIZE);
+const spCell=(x,z)=>(x+512)*1024+(z+512); // chave numérica da célula (sem criar texto a cada consulta); vale para células de -512 a 511
 function spatialInsert(map,obj,minX,maxX,minZ,maxZ){
   const x0=Math.floor(minX/SPATIAL_SIZE),x1=Math.floor(maxX/SPATIAL_SIZE);
   const z0=Math.floor(minZ/SPATIAL_SIZE),z1=Math.floor(maxZ/SPATIAL_SIZE);
   for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++){
-    const k=x+','+z;let a=map.get(k);if(!a)map.set(k,a=[]);a.push(obj);
+    const k=spCell(x,z);let a=map.get(k);if(!a)map.set(k,a=[]);a.push(obj);
   }
 }
 function spatialQuery(map,minX,maxX,minZ,maxZ){
   const found=new Set(),x0=Math.floor(minX/SPATIAL_SIZE),x1=Math.floor(maxX/SPATIAL_SIZE);
   const z0=Math.floor(minZ/SPATIAL_SIZE),z1=Math.floor(maxZ/SPATIAL_SIZE);
   for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++){
-    const a=map.get(x+','+z);if(a)for(const o of a)found.add(o);
+    const a=map.get(spCell(x,z));if(a)for(const o of a)found.add(o);
   }
   return found;
 }
@@ -22,7 +22,7 @@ for(const b of solids)spatialInsert(spatialSolids,b,b.minX,b.maxX,b.minZ,b.maxZ)
 // A colisão consulta spatialSolids (índice espacial). Sólidos criados DEPOIS deste script (portas, portões, adereços de scenery-doors.js...) e as portas
 // que abrem/fecham mexem no array `solids`: push e splice agora mantêm o índice em dia (antes esses sólidos nunca entravam no índice e não colidiam).
 function spatialRemove(map,b){const x0=Math.floor(b.minX/SPATIAL_SIZE),x1=Math.floor(b.maxX/SPATIAL_SIZE),z0=Math.floor(b.minZ/SPATIAL_SIZE),z1=Math.floor(b.maxZ/SPATIAL_SIZE);
-  for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++){const a=map.get(x+','+z);if(!a)continue;const i=a.indexOf(b);if(i>=0)a.splice(i,1)}}
+  for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++){const a=map.get(spCell(x,z));if(!a)continue;const i=a.indexOf(b);if(i>=0)a.splice(i,1)}}
 {const _push=solids.push,_splice=solids.splice;
  solids.push=function(...a){for(const b of a)spatialInsert(spatialSolids,b,b.minX,b.maxX,b.minZ,b.maxZ);return _push.apply(this,a)};
  solids.splice=function(i,n,...add){const rm=_splice.call(this,i,n);for(const b of rm)spatialRemove(spatialSolids,b);for(const b of add){spatialInsert(spatialSolids,b,b.minX,b.maxX,b.minZ,b.maxZ);_push.call(this,b)}return rm}}

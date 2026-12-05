@@ -35,13 +35,13 @@
       gl_FragColor=vec4(c*a,al);
     }`});
   const q=new THREE.Mesh(new THREE.PlaneGeometry(SZ,SZ),m);q.frustumCulled=false;q.renderOrder=-10;q.visible=false;scene.add(q);
-  let k=0,last=performance.now();
-  const loop=now=>{requestAnimationFrame(loop);const dt=Math.min(.1,(now-last)/1000);last=now;
+  let k=0;
+  onFrame(dt=>{const now=performance.now();
     if(typeof active==='undefined'||!active||typeof camera==='undefined'){q.visible=false;return}
     const cp=camera.position,out=true; // também visível de dentro (janelas, portas e portões): paredes e teto a ocultam pelo teste de profundidade
     k+=((out?1:0)-k)*Math.min(1,dt*1.5);
     q.visible=k>.01;if(!q.visible)return;
     q.position.copy(cp).addScaledVector(D,DIST);q.quaternion.copy(camera.quaternion);
     m.uniforms.t.value=now/1000;m.uniforms.a.value=k*.9;
-  };requestAnimationFrame(loop);
+  });
 })();

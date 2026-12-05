@@ -29,7 +29,7 @@ function breakerHandTick(dt){
   if(ok)bhLast=W.fx?W.fx.bk:brkNear;
   W.bz+=((ok?1:0)-W.bz)*(1-Math.exp(-dt*(ok?7:6)));if(W.bz<.002&&!ok)W.bz=0;
   W.poke=Math.max(0,W.poke-dt/.55);
-  if(W.pend&&W.poke<=.55){const q=W.pend;W.pend=null;if(q.lid)fbDoorAct(q.bk);else breakerDoToggle(q.wi,q.ci);} // meio do gesto: a chave troca
+  if(W.pend&&W.poke<=.55){const q=W.pend;W.pend=null;if(q.lid)MOD.fbDoorAct(q.bk);else breakerDoToggle(q.wi,q.ci);} // meio do gesto: a chave troca
   const on=W.bz>.03&&bhLast;BH.visible=!!on;rh.visible=W.bz<.5;if(!on)return;
   const b=bhLast.b,i=bhLast.i,z=b.z+b.zs*(i-3.5)*BK_PITCH;
   camera.updateMatrixWorld(true);
@@ -41,10 +41,10 @@ function breakerHandTick(dt){
   bhP.copy(bhT).sub(bhTip.clone().applyQuaternion(bhQ));
   if(W.fx){ // TROCAR FUSÍVEL: puxa o queimado -> larga -> pega um novo no bolso da camisa -> encaixa
     const f=W.fx,t=f.t+=dt,k=bhSS(.72,1.12,t)-bhSS(1.5,1.9,t);
-    if(!f.a&&t>.58){f.a=1;fbSet(f.bk.b.wi,f.j,-1,true);bhHeldC(0x000000);try{sndAt({x:b.x,z:b.z},()=>{nz(.03,.4,2600,2,1,.08,'bandpass')})}catch(e){}}
+    if(!f.a&&t>.58){f.a=1;MOD.fbSet(f.bk.b.wi,f.j,-1,true);bhHeldC(0x000000);try{sndAt({x:b.x,z:b.z},()=>{nz(.03,.4,2600,2,1,.08,'bandpass')})}catch(e){}}
     if(!f.b&&t>1.05){f.b=1;bhHeld.visible=false;try{nz(.03,.3,900,1,2,.1)}catch(e){}}
     if(!f.c&&t>1.38){f.c=1;bhHeldC(0xffc860);FSP.have--;FSP.hud();try{nz(.04,.25,1500,1,3,.08)}catch(e){}}
-    if(!f.d&&t>2.02){f.d=1;bhHeld.visible=false;fbInsertDone(f.bk,f.j)}
+    if(!f.d&&t>2.02){f.d=1;bhHeld.visible=false;MOD.fbInsertDone(f.bk,f.j)}
     const near=1-k,pull=bhSS(.42,.58,t)*(1-bhSS(.6,.72,t)),ins=bhSS(1.88,2.0,t)*(1-bhSS(2.02,2.14,t));
     bhP.addScaledVector(bhD,(.045+extra)*near*(bhSS(0,.3,t)));
     bhP.addScaledVector(bhD,-.07*pull+.035*ins);

@@ -3,13 +3,15 @@
 // 1) a interface do menu some; 2) a câmera do menu mergulha na tela "CH 01" (o feed do capacete) com brilho/glitch/ruído;
 // 3) o chiado cobre tudo e a cena do jogo assume: abertura CRT + "sinal voltando" (startBoot) e a câmera "acorda" olhando levemente para baixo.
 // Só visual/áudio: não altera qualidade gráfica nem o desempenho da partida.
-const INTRO={on:false,t:0,Z:1.3,bs:1,bp:new THREE.Vector3(),K:4,cx:349.5,cy:492,scr:4}; // cx,cy = centro da tela CH 01 na imagem (px)
+// (INTRO_TV fica em ui/menu-scene.js) cada mapa tem o seu monitor: cx,cy = centro da tela na imagem (px), w = largura de enquadramento, scr = índice em TV_SCR
+const INTRO={on:false,t:0,Z:1.3,bs:1,bp:new THREE.Vector3(),K:4,cx:349.5,cy:492,scr:4};
 const WAKE={on:false,t:0,D:1.8,p:0,r:0,f:0};
 function introBegin(){
   if(INTRO.on||GS.mode!=='menu')return;
   const hh=Math.tan(20*Math.PI/180)*7;
   INTRO.on=true;INTRO.t=0;INTRO.bs=tvG.scale.x;INTRO.bp.copy(tvG.position);
-  INTRO.K=Math.max(2.4,(2*hh*menuCam.aspect/INTRO.bs)/260); // zoom até a tela CH 01 preencher a imagem
+  const tv=INTRO_TV[selMap||MAP.id]||INTRO_TV.galpao;INTRO.cx=tv.cx;INTRO.cy=tv.cy;INTRO.scr=tv.scr;
+  INTRO.K=Math.max(2.4,(2*hh*menuCam.aspect/INTRO.bs)/tv.w); // zoom até o monitor do mapa escolhido preencher a imagem
   GS.mode='intro';ov.classList.add('leaving');
   // som da transição removido
 }
@@ -22,7 +24,7 @@ function introTick(dt){ // início de cada quadro: avança o relógio e, ao term
   outroTick(dt);
   try{interfTick(dt)}catch(e){}
   if(!INTRO.on)return;
-  INTRO.t+=dt;if(INTRO.t<INTRO.Z)return;
+  INTRO.t+=Math.min(dt,1/30);if(INTRO.t<INTRO.Z)return; // dt limitado: um quadro longo (captura do mouse) não pula a animação
   INTRO.on=false;GS.mode='play';
   fitMenuCam(menuCam.aspect);ov.classList.remove('leaving');
   ov.style.display='none';active=true;
@@ -66,7 +68,7 @@ function outroTick(dt){
     if(OUTRO.t>=OUTRO.A){OUTRO.ph=1;OUTRO.t=0;el.className='go'}
   }else if(OUTRO.ph===1){post.uniforms.sig.value=1;post.uniforms.shake.value=2;
     if(OUTRO.t>=OUTRO.B){OUTRO.ph=2;OUTRO.t=0;
-      GS.mode='menu';ov.style.display='flex';active=false;post.uniforms.sig.value=0;post.uniforms.shake.value=0;
+      GS.mode='menu';ov.classList.remove('pick');try{menuUnfocus(true)}catch(e){}ov.style.display='flex';active=false;post.uniforms.sig.value=0;post.uniforms.shake.value=0;
       el.className='out'}
   }else if(OUTRO.t>=OUTRO.C){OUTRO.on=false;el.className=''}
 }
