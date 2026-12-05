@@ -35,7 +35,8 @@ function startMap(){ // IR: o mapa já carregado começa; outro mapa recarrega a
 if(window.IOD_SEL){selectMap(window.IOD_SEL);}
 ov.addEventListener('click',e=>{
   if(GS.mode!=='menu')return;
-  if(e.target.closest('#startbtn')){placeMapsel();ov.classList.add('pick');selectMap(NET.on?window.MAPA:'galpao');return} // INICIAR abre a escolha de mapa (um botão por monitor)
+  if(e.target.closest('#startbtn')){flOpen('solo');return}
+  if(e.target.closest('#mpbtn')){flOpen('mp');return} // INICIAR abre a escolha de mapa (um botão por monitor)
   if(e.target.closest('#mapback')){ov.classList.remove('pick');pickMap=null;mapBtns.forEach(b=>b.classList.remove('on'));mapGo.disabled=true;menuUnfocus();return}
   const mb=e.target.closest('#mapsel button[data-m]');if(mb){selectMap(mb.dataset.m);return}
   if(e.target.closest('#mapgo')&&pickMap)openPick(); // IR abre a seleção de personagem; CONFIRMAR inicia

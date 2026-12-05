@@ -23,6 +23,7 @@
 <link rel="stylesheet" href="css/menu-layout.css">
 <link rel="stylesheet" href="css/lobby.css">
 <link rel="stylesheet" href="css/overlays.css">
+<link rel="stylesheet" href="css/flow.css">
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -66,10 +67,10 @@
 <div id="ov">
   <h1>ISLAND OF THE DEAD</h1>
   <p id="sub">FPV · CENTRO LOGÍSTICO</p>
-  <b id="startbtn">INICIAR</b>
+  <b id="startbtn">JOGAR SOLO</b>
   <div id="mapsel"><button type="button" data-m="galpao">GALPÕES</button><button type="button" data-m="autopsia">SALA DE AUTÓPSIA</button><button type="button" id="mapgo" disabled>IR ▸</button><button type="button" id="mapback">‹ VOLTAR</button></div>
   <div id="lobby" class="mp-off">
-    <button id="mpbtn" type="button">MULTIPLAYER ▾</button>
+    <button id="mpbtn" type="button">MULTIPLAYER</button>
     <input id="nm" maxlength="12" placeholder="SEU NOME" autocomplete="off">
     <div class="lr" id="lr1"><button id="mkroom">CRIAR SALA</button></div>
     <div class="lr" id="lr2"><input id="rc" maxlength="4" placeholder="CÓDIGO" autocomplete="off" autocapitalize="characters"><button id="joinroom">ENTRAR</button></div>
@@ -79,6 +80,7 @@
     <div id="lst"></div>
   </div>
 </div>
+<div id="flow"></div>
 <div id="studio">FUN🍪COOKIE STUDIO</div>
 <div id="opt">
   <div class="box">
@@ -198,6 +200,7 @@ if(au)document.getElementById('sub').textContent='FPV · SALA DE AUTÓPSIA'})()<
 <script src="js/net/network.js"></script>
 <script src="js/net/spawn-death.js"></script>
 <script src="js/ui/lobby.js"></script>
+<script src="js/ui/flow.js"></script>
 <script src="js/weapons/shotgun.js"></script>
 <script src="js/weapons/revolver.js"></script>
 <script src="js/weapons/pack.js"></script>

@@ -27,7 +27,7 @@ NET.send=function(m){
 };
 function sendState(){
   NET.send({t:'st',x:+P.pos.x.toFixed(2),y:+P.y.toFixed(2),z:+P.pos.z.toFixed(2),yw:+P.yaw.toFixed(3),pt:+P.pitch.toFixed(3),
-    c:P.crouch?1:0,fl:flashOn?1:0,dd:PH.dead?1:0,ch:window.IOD_CHAR});
+    c:P.crouch?1:0,fl:flashOn?1:0,dd:PH.dead?1:0,ch:window.IOD_CHAR,wk:(typeof PK!=='undefined'&&PK.on&&!PH.dead)?PK.key:'',rl:(typeof PK!=='undefined'&&PK.on&&PK.rl)?1:0});
 }
 // mensagens vindas de qualquer jogador (já com m.f = id de quem enviou)
 function handle(m){try{if(netValid(m))handleMsg(m)}catch(e){netWarn(e)}} // uma mensagem ruim não derruba as seguintes

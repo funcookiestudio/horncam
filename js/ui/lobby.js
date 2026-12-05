@@ -89,12 +89,7 @@ try{const sv=localStorage.getItem('horncam_name');if(sv)$('nm').value=sv;}catch(
 addEventListener('pagehide',()=>{try{NET.peer&&NET.peer.destroy();}catch(e){}});
 
 
-// menu limpo: o bloco de sala só abre ao tocar em MULTIPLAYER (ou quando já conectado)
-{const mb=$('mpbtn'),lb=$('lobby');if(mb)mb.addEventListener('click',()=>{const off=lb.classList.toggle('mp-off');mb.textContent=off?'MULTIPLAYER ▾':'MULTIPLAYER ▴'})}
-
 // nome do jogador no bloco do canto (máx. 7 caracteres): acompanha o campo de nome
 function setPname(){const v=($('nm').value||'').replace(/[^\w \-À-ÿ]/g,'').trim();$('pname').textContent=(v||'PLAYER').toUpperCase().slice(0,7)}
 $('nm').addEventListener('input',setPname);setPname();
 
-// recarregado para trocar ao mapa da sala: entra de novo sozinho
-try{const jc=sessionStorage.getItem('iod_join');if(jc){sessionStorage.removeItem('iod_join');$('rc').value=jc;setTimeout(joinRoom,400)}}catch(e){}
