@@ -22,10 +22,10 @@ function hxVoices(A){
 // vulto parado à frente (sanidade < 40): fica visível ~1,6 s; ao se aproximar ou olhar fixo some com um golpe de som e tremor
 function hxStare(A){
   if(!DRD.fig||SAN.v>=40||HX.sOn)return;
-  if(!HX.stare){HX.stare=new THREE.Mesh(new THREE.PlaneGeometry(1.1,2.7),new THREE.MeshBasicMaterial({map:DRD.fig.material.map,transparent:true,opacity:0,depthWrite:false,fog:false}));
-    HX.stare.frustumCulled=false;HX.stare.renderOrder=5;scene.add(HX.stare)}
+  if(!HX.stare){HX.stare=vultoNew();HX.stare.frustumCulled=false;scene.add(HX.stare)}
+  vultoRoll(HX.stare);
   const d=new THREE.Vector3();camera.getWorldDirection(d);const yaw=Math.atan2(d.x,d.z)+(Math.random()-.5)*.5,dist=6+Math.random()*4;
-  HX.stare.position.set(camera.position.x+Math.sin(yaw)*dist,1.35,camera.position.z+Math.cos(yaw)*dist);HX.sAge=0;HX.sOn=true;HX.stare.visible=true}
+  HX.stare.position.set(camera.position.x+Math.sin(yaw)*dist,0,camera.position.z+Math.cos(yaw)*dist);HX.sAge=0;HX.sOn=true;HX.stare.visible=true}
 function hxVanish(A){
   HX.sOn=false;HX.stare.visible=false;HX.stare.material.opacity=0;
   post.uniforms.shake.value+=1.4;post.uniforms.sig.value=Math.max(post.uniforms.sig.value,.5);
@@ -50,7 +50,7 @@ function hxTick(dt){
   const A=AC;
   if(HX.flick>0){HX.flick-=dt;const base=typeof OPT!=='undefined'?(OPT.dark||0):0;post.uniforms.dk.value=HX.flick>0&&Math.random()<.45?base+1.6:base}
   if(HX.sOn&&HX.stare){
-    HX.sAge+=dt;const c=camera.position,p=HX.stare.position,d=HXV;camera.getWorldDirection(d);
+    vultoStep(HX.stare,dt);HX.sAge+=dt;const c=camera.position,p=HX.stare.position,d=HXV;camera.getWorldDirection(d);
     HX.stare.rotation.y=Math.atan2(c.x-p.x,c.z-p.z);
     const dx=p.x-c.x,dz=p.z-c.z,dl=Math.hypot(dx,dz)||1,look=(d.x*dx+d.z*dz)/(Math.hypot(d.x,d.z)||1)/dl;
     HX.stare.material.opacity=Math.min(1,HX.sAge/.5)*(.5+.4*hxLo());

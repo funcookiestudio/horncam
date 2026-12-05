@@ -66,15 +66,18 @@ function csSel(i){
 const CS_ROT=(()=>{const r=[],seen=new Set();for(let a=0;a<4;a++)for(let b=0;b<4;b++)for(let c=0;c<4;c++){const m=new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(a*Math.PI/2,b*Math.PI/2,c*Math.PI/2));const k=m.elements.map(x=>Math.round(x)).join();if(!seen.has(k)){seen.add(k);r.push(m)}}return r})();
 function csFix(o){
   if(o.userData.fixed)return;o.userData.fixed=1;o.updateMatrixWorld(true);
-  o.traverse(m=>{if(!m.isSkinnedMesh)return;const g=m.geometry,pa=g.attributes.position,si=g.attributes.skinIndex,sw=g.attributes.skinWeight,bones=m.skeleton.bones;
-    const bp=bones.map(b=>b.getWorldPosition(new THREE.Vector3())),n=pa.count,st=Math.max(1,Math.floor(n/400)),idx=[],dom=[];
-    for(let i=0;i<n;i+=st){let bi=0,bw=-1;for(let k=0;k<4;k++){const w=sw.array[i*4+k];if(w>bw){bw=w;bi=si.array[i*4+k]}}idx.push(i);dom.push(bi)}
-    const v=new THREE.Vector3(),cb=new THREE.Vector3();idx.forEach((_,j)=>cb.add(bp[dom[j]]));cb.multiplyScalar(1/idx.length);
-    let best=null,bs=1e9;
-    for(const R of CS_ROT){const pts=idx.map(i=>v.fromBufferAttribute(pa,i).applyMatrix4(R).clone());const cv=new THREE.Vector3();pts.forEach(q=>cv.add(q));cv.multiplyScalar(1/pts.length);
-      const t=cb.clone().sub(cv);let sc=0;pts.forEach((q,j)=>sc+=q.add(t).distanceTo(bp[dom[j]]));sc/=pts.length;if(sc<bs){bs=sc;best=R.clone().setPosition(t)}}
-    g.applyMatrix4(best);g.computeBoundingSphere();
-    m.skeleton.calculateInverses();m.bind(m.skeleton,new THREE.Matrix4());m.frustumCulled=false})}
+  // a rotação é calculada UMA vez a partir da malha maior (corpo) e aplicada a todas (cabelo, óculos…), senão as peças pequenas casam errado com o esqueleto
+  let body=null;o.traverse(m=>{if(m.isSkinnedMesh&&(!body||m.geometry.attributes.position.count>body.geometry.attributes.position.count))body=m});
+  if(!body)return;
+  const m=body,g=m.geometry,pa=g.attributes.position,si=g.attributes.skinIndex,sw=g.attributes.skinWeight,bones=m.skeleton.bones;
+  const bp=bones.map(b=>b.getWorldPosition(new THREE.Vector3())),n=pa.count,st=Math.max(1,Math.floor(n/400)),idx=[],dom=[];
+  for(let i=0;i<n;i+=st){let bi=0,bw=-1;for(let k=0;k<4;k++){const w=sw.array[i*4+k];if(w>bw){bw=w;bi=si.array[i*4+k]}}idx.push(i);dom.push(bi)}
+  const v=new THREE.Vector3(),cb=new THREE.Vector3();idx.forEach((_,j)=>cb.add(bp[dom[j]]));cb.multiplyScalar(1/idx.length);
+  let best=null,bs=1e9;
+  for(const R of CS_ROT){const pts=idx.map(i=>v.fromBufferAttribute(pa,i).applyMatrix4(R).clone());const cv=new THREE.Vector3();pts.forEach(q=>cv.add(q));cv.multiplyScalar(1/pts.length);
+    const t=cb.clone().sub(cv);let sc=0;pts.forEach((q,j)=>sc+=q.add(t).distanceTo(bp[dom[j]]));sc/=pts.length;if(sc<bs){bs=sc;best=R.clone().setPosition(t)}}
+  o.traverse(k=>{if(!k.isSkinnedMesh)return;k.geometry.applyMatrix4(best);k.geometry.computeBoundingSphere();
+    k.skeleton.calculateInverses();k.bind(k.skeleton,new THREE.Matrix4());k.frustumCulled=false})}
 function csTick(t){
   if(!CS.el.classList.contains('on'))return;CS.raf=requestAnimationFrame(csTick);
   const dt=Math.min(.05,(t-CS.t0)/1000);CS.t0=t;

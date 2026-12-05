@@ -4,12 +4,7 @@ const DRV=new THREE.Vector3();
 const DRD={fog:1,fig:null,t:0,next:25,ang:0,dist:0,age:0,show:false};
 function drInit(){
   if(DRD.fig||typeof scene==='undefined')return;
-  const c=document.createElement('canvas');c.width=64;c.height=160;const x=c.getContext('2d');
-  // silhueta alta e torta: cabeça pequena, ombros caídos, braços longos (preto com borda desfocada)
-  x.fillStyle='#000';x.filter='blur(2px)';x.beginPath();x.ellipse(32,22,8,10,0,0,7);x.fill();
-  x.beginPath();x.moveTo(18,36);x.quadraticCurveTo(32,30,46,36);x.lineTo(52,110);x.lineTo(46,150);x.lineTo(36,150);x.lineTo(32,100);x.lineTo(28,150);x.lineTo(18,150);x.lineTo(12,110);x.closePath();x.fill();
-  const tx=new THREE.CanvasTexture(c);
-  const m=new THREE.Mesh(new THREE.PlaneGeometry(.9,2.25),new THREE.MeshBasicMaterial({map:tx,transparent:true,opacity:0,depthWrite:false,fog:false}));
+  const m=vultoNew();
   m.visible=false;m.frustumCulled=false;m.renderOrder=5;scene.add(m);DRD.fig=m}
 function dreadTick(dt){
   if(typeof SAN==='undefined'||typeof camera==='undefined')return;
@@ -22,10 +17,10 @@ function dreadTick(dt){
   if(!on||lo<.2){f.visible=false;DRD.show=false;return}
   const d=DRV;camera.getWorldDirection(d);const yaw=Math.atan2(d.x,d.z);
   if(!DRD.show){DRD.next-=dt;if(DRD.next<=0){
-    DRD.show=true;DRD.age=0;DRD.ang=(Math.random()<.5?-1:1)*(.9+Math.random()*.4);DRD.dist=11+Math.random()*10;
+    DRD.show=true;DRD.age=0;vultoRoll(f);DRD.ang=(Math.random()<.5?-1:1)*(.9+Math.random()*.4);DRD.dist=11+Math.random()*10;
     DRD.next=(45-lo*30)*(.7+Math.random()*.6)}return}
-  DRD.age+=dt;const a=yaw+DRD.ang;   // fixo no mundo na direção em que apareceu
-  f.position.set(camera.position.x+Math.sin(a)*DRD.dist,1.12,camera.position.z+Math.cos(a)*DRD.dist);
+  vultoStep(f,dt);DRD.age+=dt;const a=yaw+DRD.ang;   // fixo no mundo na direção em que apareceu
+  f.position.set(camera.position.x+Math.sin(a)*DRD.dist,0,camera.position.z+Math.cos(a)*DRD.dist);
   f.rotation.y=Math.atan2(camera.position.x-f.position.x,camera.position.z-f.position.z);
   // some se o jogador vira para ele (no canto do olho, nunca de frente)
   const dx=f.position.x-camera.position.x,dz=f.position.z-camera.position.z,dl=Math.hypot(dx,dz)||1;
