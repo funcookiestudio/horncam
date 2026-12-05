@@ -34,7 +34,7 @@ ov.addEventListener('click',e=>{
   if(e.target.closest('#startbtn')){placeMapsel();ov.classList.add('pick');selectMap('galpao');return} // INICIAR abre a escolha de mapa (um botão por monitor)
   if(e.target.closest('#mapback')){ov.classList.remove('pick');pickMap=null;mapBtns.forEach(b=>b.classList.remove('on'));mapGo.disabled=true;menuUnfocus();return}
   const mb=e.target.closest('#mapsel button[data-m]');if(mb){selectMap(mb.dataset.m);return}
-  if(e.target.closest('#mapgo')&&pickMap)startMap();
+  if(e.target.closest('#mapgo')&&pickMap)charOpen(startMap); // IR abre a seleção de personagem; CONFIRMAR inicia
 });
 {const hp=document.getElementById('help'),hs=v=>hp.classList.toggle('show',v);
   document.getElementById('helpbtn').addEventListener('click',()=>hs(true));
