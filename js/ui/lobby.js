@@ -12,7 +12,7 @@ function lobbyConnected(){
   $('lr1').style.display=$('lr2').style.display='none';$('lobby').classList.remove('mp-off');$('mpbtn').textContent='MULTIPLAYER ▴';
   const rc=$('roomcode');rc.style.display='block';rc.textContent=NET.code;
   rc.onclick=()=>{try{navigator.clipboard.writeText(NET.code);setStatus('Código copiado.');}catch(e){}};
-  setStatus(NET.host?'Sala criada! Passe o código (toque para copiar) e clique em INICIAR.':'Conectado! Clique em INICIAR.');
+  setStatus(NET.host?'Sala criada em '+(window.MAPA==='autopsia'?'SALA DE AUTÓPSIA':'GALPÕES')+'! Passe o código (toque para copiar) e clique em INICIAR.':'Conectado! Clique em INICIAR.');
   setPname();setBusy(false);refreshUI();
 }
 function netError(e){
@@ -67,7 +67,8 @@ function joinRoom(){
     c.on('data',m=>{
       if(!m||typeof m!=='object')return;
       if(m.t==='init'){clearTimeout(to);onInit(m,code);}
-      else if(m.t==='badmap'){clearTimeout(to);setStatus('Esta sala está em outro mapa ('+(m.mp==='autopsia'?'sala de autópsia':'galpões')+'). Troque o mapa no menu.');netReset();}
+      else if(m.t==='badmap'){clearTimeout(to);setStatus('Esta sala está em outro mapa ('+(m.mp==='autopsia'?'sala de autópsia':'galpões')+'). Trocando de mapa…');netReset();
+        if(m.mp==='autopsia'||m.mp==='galpao'){try{sessionStorage.setItem('iod_join',code);sessionStorage.setItem('iod_pick',m.mp);location.hash=m.mp}catch(e){}setTimeout(()=>location.reload(),600)}}
       else if(m.t==='full'){clearTimeout(to);setStatus('Sala cheia (máx. '+MAXP+').');netReset();}
       else if(NET.on)handle(m);
     });
@@ -94,3 +95,6 @@ addEventListener('pagehide',()=>{try{NET.peer&&NET.peer.destroy();}catch(e){}});
 // nome do jogador no bloco do canto (máx. 7 caracteres): acompanha o campo de nome
 function setPname(){const v=($('nm').value||'').replace(/[^\w \-À-ÿ]/g,'').trim();$('pname').textContent=(v||'PLAYER').toUpperCase().slice(0,7)}
 $('nm').addEventListener('input',setPname);setPname();
+
+// recarregado para trocar ao mapa da sala: entra de novo sozinho
+try{const jc=sessionStorage.getItem('iod_join');if(jc){sessionStorage.removeItem('iod_join');$('rc').value=jc;setTimeout(joinRoom,400)}}catch(e){}

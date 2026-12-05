@@ -20,7 +20,10 @@ addEventListener('resize',()=>{if(ov.classList.contains('pick'))placeMapsel()});
 if(ov.classList.contains('pick'))requestAnimationFrame(placeMapsel);
 const mapGo=document.getElementById('mapgo'),mapBtns=[...document.querySelectorAll('#mapsel button[data-m]')];
 let pickMap=null;
-function selectMap(id){pickMap=id;mapBtns.forEach(b=>b.classList.toggle('on',b.dataset.m===id));mapGo.disabled=!id;menuFocus(id)} // câmera vai ao monitor e IR fica ativo
+function selectMap(id){
+  // em sala (multiplayer) o mapa é o da sala: trocar recarregaria a página e derrubaria a conexão
+  if(id&&typeof NET!=='undefined'&&NET.on&&id!==window.MAPA){id=window.MAPA;try{setStatus('Você está numa sala de '+(id==='autopsia'?'SALA DE AUTÓPSIA':'GALPÕES')+'. Para jogar outro mapa, saia da sala (recarregue a página) e crie a sala nesse mapa.')}catch(x){}}
+  pickMap=id;mapBtns.forEach(b=>b.classList.toggle('on',b.dataset.m===id));mapGo.disabled=!id;menuFocus(id)} // câmera vai ao monitor e IR fica ativo
 function openPick(){charOpen(()=>loadoutOpen(startMap,openPick))} // personagem → loadout (VOLTAR no loadout reabre o personagem) → jogo
 function startMap(){ // IR: o mapa já carregado começa; outro mapa recarrega a página (o jogo carrega 1 mapa por vez)
   if(pickMap===window.MAPA){
@@ -32,7 +35,7 @@ function startMap(){ // IR: o mapa já carregado começa; outro mapa recarrega a
 if(window.IOD_SEL){selectMap(window.IOD_SEL);}
 ov.addEventListener('click',e=>{
   if(GS.mode!=='menu')return;
-  if(e.target.closest('#startbtn')){placeMapsel();ov.classList.add('pick');selectMap('galpao');return} // INICIAR abre a escolha de mapa (um botão por monitor)
+  if(e.target.closest('#startbtn')){placeMapsel();ov.classList.add('pick');selectMap(NET.on?window.MAPA:'galpao');return} // INICIAR abre a escolha de mapa (um botão por monitor)
   if(e.target.closest('#mapback')){ov.classList.remove('pick');pickMap=null;mapBtns.forEach(b=>b.classList.remove('on'));mapGo.disabled=true;menuUnfocus();return}
   const mb=e.target.closest('#mapsel button[data-m]');if(mb){selectMap(mb.dataset.m);return}
   if(e.target.closest('#mapgo')&&pickMap)openPick(); // IR abre a seleção de personagem; CONFIRMAR inicia
