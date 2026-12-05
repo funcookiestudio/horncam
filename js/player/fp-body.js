@@ -20,6 +20,7 @@ function fbLoad(f){
     FB.mx=mx;FB.act={i:mx.clipAction(ci),w:mx.clipAction(cw),r:mx.clipAction(cr)};
     for(const k in FB.act){FB.act[k].play();FB.act[k].weight=k==='i'?1:0}
     mx.update(0);g.updateMatrixWorld(true);if(FB.head)FB.hh=Math.max(.8,FB.head.getWorldPosition(FB_V).y);
+    FB.warm=0;fbWarm()
   }).catch(e=>{console.warn('fp-body',e);FB.busy=null})}
 // capacete na cabeça (calota + suporte da câmera no lado direito): a câmera do jogo fica na lateral dele
 const FB_HELM=new THREE.Group();
@@ -30,6 +31,17 @@ const FB_HELM=new THREE.Group();
   const cam=new THREE.Mesh(new THREE.BoxGeometry(.03,.03,.05),gy);cam.position.set(.15,.0,-.06);
   FB_HELM.add(dome,rim,arm,cam);FB_HELM.traverse(m=>{if(m.isMesh){m.castShadow=true;m.frustumCulled=false}});FB_HELM.visible=false;scene.add(FB_HELM)}
 const FB_HQ=new THREE.Quaternion(),FB_HE=new THREE.Euler();
+// Pré-aquecimento: o programa de shader do corpo/capacete (MeshStandard com 15 luzes) só era compilado no 1º quadro da partida = trava na transição.
+// Agora compila durante a tela de loadout (as duas variantes de luzes, como em shader-warmup.js) e sobe as texturas para a GPU.
+function fbWarm(){
+  if(!FB.g||FB.warm)return;FB.warm=1;
+  setTimeout(()=>{try{
+    camera.updateMatrixWorld(true);const on=fl.visible;
+    renderer.compile(scene,camera);fl.visible=!on;renderer.compile(scene,camera);fl.visible=on;
+    if(renderer.initTexture)FB.g.traverse(o=>{if(o.isMesh&&o.material&&o.material.map)renderer.initTexture(o.material.map)});
+  }catch(e){console.warn('fbWarm',e)}},500)}
+// carrega o corpo assim que o personagem é confirmado (tela de loadout), em vez de na 1ª tela da partida
+{const _lo=loadoutOpen;loadoutOpen=function(){try{if(window.IOD_CHAR)fbLoad(window.IOD_CHAR)}catch(e){}return _lo.apply(this,arguments)}}
 function fbBend(bone,ang){
   if(!bone||!ang)return;bone.getWorldQuaternion(FB_Q[0]);FB_Q[1].setFromAxisAngle(FB_AX,ang);FB_Q[0].premultiply(FB_Q[1]);
   bone.parent.getWorldQuaternion(FB_Q[2]).invert();bone.quaternion.copy(FB_Q[2].multiply(FB_Q[0]));bone.updateWorldMatrix(true,true)}

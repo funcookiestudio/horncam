@@ -20,11 +20,12 @@ function csGLB(f){const L=new THREE.GLTFLoader();
 function csBuild(){
   if(CS.el)return;
   const el=CS.el=document.createElement('div');el.id='charsel';
-  el.innerHTML='<div class="cs-top">ESCOLHA SEU PERSONAGEM</div><div class="cs-main"><button type="button" class="cs-arr" data-d="-1">‹</button><div class="cs-view"><canvas></canvas><div class="cs-load">CARREGANDO…</div></div><button type="button" class="cs-arr" data-d="1">›</button></div>'+
-    '<div class="cs-name"></div><div class="cs-list"></div><div class="cs-act"><button type="button" id="cs-ok">CONFIRMAR</button><button type="button" id="cs-back">‹ VOLTAR</button></div>';
+  el.innerHTML='<div class="cs-head"><div class="cs-id"><div class="cs-sub">ESCOLHA SEU PERSONAGEM</div><div class="cs-name"></div></div><div class="cs-cnt"></div><button type="button" id="cs-back">‹ VOLTAR</button></div>'+
+    '<div class="cs-main"><button type="button" class="cs-arr" data-d="-1">‹</button><div class="cs-view"><canvas></canvas><div class="cs-load">CARREGANDO…</div></div><button type="button" class="cs-arr" data-d="1">›</button></div>'+
+    '<div class="cs-list"></div><div class="cs-act"><button type="button" id="cs-ok">CONFIRMAR</button></div>';
   document.body.appendChild(el);
   const list=el.querySelector('.cs-list');
-  CHARS.forEach((c,i)=>{const b=document.createElement('button');b.type='button';b.textContent=c.n;b.dataset.i=i;list.appendChild(b)});
+  CHARS.forEach((c,i)=>{const b=document.createElement('button');b.type='button';b.setAttribute('aria-label',c.n);b.dataset.i=i;list.appendChild(b)});
   el.addEventListener('click',e=>{
     const a=e.target.closest('.cs-arr');if(a){csSel((CS.idx+ +a.dataset.d+CHARS.length)%CHARS.length);return}
     const b=e.target.closest('.cs-list button');if(b){csSel(+b.dataset.i);return}
@@ -49,7 +50,7 @@ function csSize(){const v=CS.el.querySelector('.cs-view'),w=v.clientWidth,h=v.cl
 function csSel(i){
   CS.idx=i;const c=CHARS[i],tok=++CS.tok;
   CS.el.querySelectorAll('.cs-list button').forEach((b,j)=>b.classList.toggle('on',j===i));
-  CS.el.querySelector('.cs-name').textContent=c.n;
+  CS.el.querySelector('.cs-name').textContent=c.n;CS.el.querySelector('.cs-cnt').textContent=(i+1)+' / '+CHARS.length;
   if(CS.cur){CS.sc.remove(CS.cur);CS.cur=null;CS.mx=null}
   const ld=CS.el.querySelector('.cs-load');ld.style.display='block';
   const show=g=>{if(tok!==CS.tok)return;const o=g.scene;o.rotation.y=0;

@@ -101,3 +101,57 @@ body.menu #studio{display:block}
 #loadout .lo-act button{background:none;border:0;color:inherit;font:11px "Courier New",monospace;letter-spacing:.25em;padding:7px 8px;cursor:pointer;opacity:.5}
 #loadout .lo-act #lo-ok{font-size:15px;letter-spacing:.34em;padding:10px 12px;opacity:1}
 #loadout .lo-act #lo-ok:disabled{opacity:.25;cursor:default}
+
+/* ===== layout organizado: seleção de personagem e loadout (celular e telas baixas) ===== */
+#charsel{padding:calc(12px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));gap:8px}
+#charsel .cs-head{width:100%;display:flex;align-items:flex-start;gap:14px}
+#charsel .cs-id{flex:1;min-width:0;text-align:left}
+#charsel .cs-sub{font-size:10px;letter-spacing:.32em;opacity:.5}
+#charsel .cs-name{font-size:clamp(18px,4.2vw,30px);letter-spacing:.2em;padding:0;margin-top:4px;text-transform:uppercase;text-shadow:0 0 16px rgba(255,255,255,.35)}
+#charsel .cs-cnt{font-size:11px;letter-spacing:.2em;opacity:.5;padding-top:2px}
+#charsel #cs-back{background:none;border:1px solid rgba(255,255,255,.22);color:inherit;font:11px "Courier New",monospace;letter-spacing:.22em;padding:8px 12px;cursor:pointer;opacity:.75}
+#charsel .cs-main{margin-bottom:0;width:100%;max-width:none}
+#charsel .cs-list{gap:8px;padding:2px 0}
+#charsel .cs-list button{width:9px;height:9px;padding:0;border-radius:50%;background:rgba(255,255,255,.22);opacity:1;font-size:0;letter-spacing:0;position:relative}
+#charsel .cs-list button::after{content:"";position:absolute;inset:-9px}
+#charsel .cs-list button.on{background:#dfe8f2;box-shadow:0 0 10px rgba(255,255,255,.6);text-shadow:none}
+#charsel .cs-act{width:100%;align-items:center}
+#charsel .cs-act #cs-ok{width:min(360px,100%);border:1px solid rgba(255,255,255,.7);padding:12px 12px 12px calc(12px + .34em);background:rgba(255,255,255,.06)}
+@media (max-height:520px){
+  #charsel{gap:4px;padding-top:calc(8px + env(safe-area-inset-top));padding-bottom:calc(8px + env(safe-area-inset-bottom))}
+  #charsel .cs-name{font-size:20px;margin-top:2px}
+  #charsel .cs-act{position:absolute;right:calc(16px + env(safe-area-inset-right));bottom:calc(10px + env(safe-area-inset-bottom));width:auto}
+  #charsel .cs-act #cs-ok{width:auto;padding:10px 22px 10px calc(22px + .34em)}
+  #charsel .cs-list{position:absolute;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom));pointer-events:auto}
+}
+
+#loadout{padding:calc(10px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));gap:8px}
+#loadout .lo-card{padding:6px 6px 8px}
+#loadout .lo-card img{height:clamp(56px,9vw,120px);object-fit:contain;max-width:100%}
+#loadout .lo-n{font-size:12px}
+#loadout .lo-t{font-size:10px}
+#loadout .lo-s{font-size:9px;gap:2px 6px}
+#loadout .lo-bar u{height:5px}
+@media (max-width:900px),(max-height:520px){
+  #loadout{display:none;grid-template-columns:auto 1fr auto;grid-template-areas:"top slots act" "grid grid grid";grid-template-rows:auto minmax(0,1fr);align-items:center;column-gap:12px;row-gap:8px}
+  #loadout.on{display:grid}
+  #loadout .lo-top{grid-area:top;font-size:11px;letter-spacing:.25em;padding:0;line-height:1.5;text-align:left}
+  #loadout .lo-slots{grid-area:slots;gap:8px;flex-wrap:nowrap;justify-content:center}
+  #loadout .lo-slot{min-width:0;flex:1;max-width:210px;padding:5px 10px}
+  #loadout .lo-slot i{font-size:9px;letter-spacing:.15em}
+  #loadout .lo-slot b{font-size:12px;letter-spacing:.1em;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #loadout .lo-act{grid-area:act;flex-direction:row-reverse;gap:6px}
+  #loadout .lo-act button{padding:8px 10px;font-size:10px;letter-spacing:.18em}
+  #loadout .lo-act #lo-ok{font-size:12px;letter-spacing:.2em;padding:9px 14px;border:1px solid rgba(255,255,255,.6)}
+  #loadout .lo-act #lo-ok:disabled{border-color:rgba(255,255,255,.15)}
+  #loadout .lo-grid{grid-area:grid;align-self:stretch;min-height:0;width:100%;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+  #loadout .lo-card img{height:clamp(46px,12vh,84px)}
+  #loadout .lo-n{font-size:11px;letter-spacing:.12em}
+  #loadout .lo-t{margin:1px 0 4px;letter-spacing:.08em}
+}
+@media (max-width:560px) and (min-height:521px){
+  #loadout .lo-top{grid-column:1/-1;grid-row:1;text-align:center}
+  #loadout{grid-template-columns:1fr;grid-template-areas:"top" "slots" "grid" "act";grid-template-rows:auto auto minmax(0,1fr) auto}
+  #loadout .lo-act{flex-direction:column;align-items:stretch}
+  #loadout .lo-grid{grid-template-columns:repeat(2,1fr)}
+}
