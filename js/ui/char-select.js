@@ -78,6 +78,8 @@ function csFix(o){
     const t=cb.clone().sub(cv);let sc=0;pts.forEach((q,j)=>sc+=q.add(t).distanceTo(bp[dom[j]]));sc/=pts.length;if(sc<bs){bs=sc;best=R.clone().setPosition(t)}}
   o.traverse(k=>{if(!k.isSkinnedMesh)return;k.geometry.applyMatrix4(best);k.geometry.computeBoundingSphere();
     k.skeleton.calculateInverses();k.bind(k.skeleton,new THREE.Matrix4());k.frustumCulled=false})}
+// altura real do personagem (Box3.setFromObject erra em malha com esqueleto: usa a geometria já corrigida por csFix)
+function csBox(o){const b=new THREE.Box3();o.traverse(m=>{if(m.isSkinnedMesh){m.geometry.computeBoundingBox();b.union(m.geometry.boundingBox)}});return b}
 function csTick(t){
   if(!CS.el.classList.contains('on'))return;CS.raf=requestAnimationFrame(csTick);
   const dt=Math.min(.05,(t-CS.t0)/1000);CS.t0=t;
