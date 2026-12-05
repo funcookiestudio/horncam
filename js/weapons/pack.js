@@ -128,6 +128,6 @@ function pkUpdate(dt){
   sgLH(lhv||fore,rx*PK.rp,rz*PK.rp);
   if(PK.rl){gun.rotation.z+=-.3*PK.rp;gun.rotation.x+=.18*PK.rp;gun.position.x+=.02*PK.rp;gun.position.y+=.04*PK.rp}
   // mira: leva a linha de mira para a altura da mira da MK4
-  pkPivot.position.y=PK_GRIP.y+(.0725-(PK_GRIP.y+I.topY*.95))*W.ads;
+  pkPivot.position.y=PK_GRIP.y+(d.oy||0)*(1-W.ads)+(.0725-(PK_GRIP.y+I.topY*.95))*W.ads;
   if(dn>0){gun.position.y-=.30*dn;gun.rotation.x-=.55*dn}
   pkAmmo()}

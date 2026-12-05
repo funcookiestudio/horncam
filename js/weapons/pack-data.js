@@ -26,7 +26,7 @@ const PK_DEFS=[
   {k:'AA12',n:'AA-12',m:'AA12',mg:'AA12_Magazine_Out',L:.95,cap:20,res:60,rate:.18,auto:true,rk:.07,t:'shotgun',pel:8,d:4,r:3,c:3},
   {k:'M249',n:'M249',m:'M249',mg:'M249_Magazine',ex:['M249_Top'],L:1.0,cap:100,res:300,rate:.075,auto:true,rk:.02,t:'lmg',pel:1,d:3,r:4,c:5},
   {k:'M60',n:'M60',m:'M60',mg:'M60_Magazine',ex:['M60_Top'],L:1.1,cap:100,res:300,rate:.1,auto:true,rk:.03,t:'lmg',pel:1,d:4,r:3,c:5},
-  {k:'Minigun',n:'MINIGUN',m:'Minigun',mg:null,ex:['Minigun_Front'],L:.95,cap:300,res:900,rate:.032,auto:true,rk:.012,t:'minigun',pel:1,d:2,r:5,c:5},
+  {k:'Minigun',n:'MINIGUN',m:'Minigun',mg:null,ex:['Minigun_Front'],L:.5,oy:.09,cap:300,res:900,rate:.032,auto:true,rk:.012,t:'minigun',pel:1,d:2,r:5,c:5},
   {k:'L115',n:'L115 AWP',m:'L115_Awp',mg:'L115_Awp_Magazine',L:1.2,cap:5,res:30,rate:1.1,auto:false,rk:.14,t:'sniper',pel:1,d:5,r:1,c:3},
   {k:'Barrett',n:'BARRETT M82',m:'Barett',mg:'Barett_Magazine',L:1.3,cap:10,res:40,rate:.9,auto:false,rk:.2,t:'sniper',pel:1,d:5,r:1,c:3},
   {k:'VSS',n:'VSS VINTOREZ',m:'VSS_Sniper',mg:'VSS_Sniper_Magazine',L:.9,cap:20,res:80,rate:.12,auto:false,rk:.03,t:'sniper',pel:1,d:3,r:3,c:5}
