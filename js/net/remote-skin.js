@@ -6,7 +6,7 @@ function rsSet(r,f){
   csLoader().then(()=>csGLB(f)).then(gl=>{
     if(r.skinBusy!==f)return;r.skinF=f;
     if(r.skin){r.bodyG.remove(r.skin)}
-    const o=gl.scene;csFix(o);o.updateMatrixWorld(true);
+    const o=gl.scene;csFix(o);o.updateMatrixWorld(true);r.skinO=o;cpApply(o,cpUnpack(r.cuS));
     o.traverse(m=>{if(m.isMesh){m.frustumCulled=false;m.castShadow=true}});
     const b=csBox(o),h=(b.max.y-b.min.y)||1,s=(f==='little_boy_B'?1.2:f==='elder_Female_A'?1.62:1.78)/h;
     const w=new THREE.Group();w.add(o);w.scale.setScalar(s);w.position.y=-b.min.y*s;w.rotation.y=Math.PI;   // o GLB olha para +Z e o avatar para -Z
@@ -48,6 +48,6 @@ function rsArms(r,dt){
   r.kick=Math.max(0,(r.kick||0)-dt*9);if(r.mzT>.045)r.kick=1;
   r.rlp=(r.rlp||0)+(((r.rl)?1:0)-(r.rlp||0))*Math.min(1,dt*8);
   rigHold(r.g,r.rg,bn,pkPoseFor(r.wkB,r.rgT,r.rgI),r.rgI,r.rgT,r.kick,r.rlp)}
-{const _as=applyState;applyState=function(r,m){_as(r,m);if(m.ch)rsSet(r,m.ch);
+{const _as=applyState;applyState=function(r,m){_as(r,m);if(typeof m.cu==='string'&&r.cuS!==m.cu){r.cuS=m.cu;if(r.skinO)cpApply(r.skinO,cpUnpack(m.cu))}if(m.ch)rsSet(r,m.ch);
   const k=typeof m.wk==='string'&&m.wk&&typeof PK_BY!=='undefined'&&PK_BY[m.wk]?m.wk:'';rsGun(r,k);r.rl=!!m.rl}}
 {const _an=animRemote;animRemote=function(r,dt){_an(r,dt);rsUpdate(r,dt)}}

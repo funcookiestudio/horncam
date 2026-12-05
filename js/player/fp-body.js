@@ -8,7 +8,7 @@ function fbLoad(f){
   if(FB.f===f||FB.busy===f||typeof CHARS==='undefined'||!CHARS.some(c=>c.f===f))return;FB.busy=f;
   csLoader().then(()=>csGLB(f)).then(gl=>{
     if(FB.busy!==f)return;FB.f=f;if(FB.g)scene.remove(FB.g);
-    const o=gl.scene;csFix(o);o.updateMatrixWorld(true);
+    const o=gl.scene;csFix(o);o.updateMatrixWorld(true);cpApply(o,window.IOD_CUST||cpGet(f));
     o.traverse(m=>{if(m.isMesh){m.frustumCulled=false;m.castShadow=true;m.receiveShadow=false}});
     const b=csBox(o),h=(b.max.y-b.min.y)||1,s=(f==='little_boy_B'?1.2:f==='elder_Female_A'?1.62:1.78)/h;
     const w=new THREE.Group();w.add(o);w.scale.setScalar(s);w.position.y=-b.min.y*s;w.rotation.y=Math.PI;

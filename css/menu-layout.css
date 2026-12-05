@@ -155,3 +155,24 @@ body.menu #studio{display:block}
   #loadout .lo-act{flex-direction:column;align-items:stretch}
   #loadout .lo-grid{grid-template-columns:repeat(2,1fr)}
 }
+
+/* ===== cores do personagem (js/ui/char-paint.js) ===== */
+#charsel .cs-role{font-size:10px;letter-spacing:.3em;opacity:.55;margin-top:3px}
+#charsel .cs-cust{width:100%;max-width:460px;display:flex;flex-direction:column;gap:8px;align-items:center}
+#charsel .cs-tabs{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 4px}
+#charsel .cs-tabs button{background:none;border:0;border-bottom:2px solid transparent;color:inherit;font:10px "Courier New",monospace;letter-spacing:.16em;padding:6px 6px;cursor:pointer;opacity:.55;display:flex;align-items:center;gap:5px}
+#charsel .cs-tabs button.on{opacity:1;border-bottom-color:#dfe8f2}
+#charsel .cs-tabs i{width:8px;height:8px;border-radius:50%;border:1px solid rgba(255,255,255,.5);display:inline-block}
+#charsel .cs-sw{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+#charsel .cs-sw button{width:30px;height:30px;border-radius:50%;border:2px solid rgba(255,255,255,.2);padding:0;cursor:pointer;color:inherit;font:8px "Courier New",monospace}
+#charsel .cs-sw button.orig{background:none;letter-spacing:0}
+#charsel .cs-sw button.on{border-color:#fff;box-shadow:0 0 10px rgba(255,255,255,.6)}
+@media (max-height:520px){
+  #charsel.on{display:grid;grid-template-columns:minmax(0,1fr) minmax(200px,36%);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"head head" "main cust" "list act";column-gap:14px;align-items:center;justify-items:center}
+  #charsel .cs-head{grid-area:head}#charsel .cs-main{grid-area:main;height:100%}
+  #charsel .cs-cust{grid-area:cust;max-width:none;justify-self:stretch;align-self:center}
+  #charsel .cs-sw button{width:28px;height:28px}
+  #charsel .cs-list{grid-area:list;position:static}
+  #charsel .cs-act{grid-area:act;position:static;width:100%}
+  #charsel .cs-act #cs-ok{width:100%;padding:9px 8px 9px calc(8px + .3em);letter-spacing:.28em;font-size:13px}
+}

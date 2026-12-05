@@ -2,12 +2,13 @@
 // Modelos GLB em assets/chars (CityPeople). Preview 3D próprio (renderer separado, só vive enquanto a tela está aberta).
 // A escolha fica em window.IOD_CHAR (arquivo) e sessionStorage 'iod_char' (sobrevive ao reload de troca de mapa).
 const CHARS=[
-  {f:'casual_Male_G',n:'HOMEM G',s:'m'},{f:'casual_Male_K',n:'HOMEM K',s:'m'},{f:'casual_Female_G',n:'MULHER G',s:'f'},{f:'casual_Female_K',n:'MULHER K',s:'f'},
-  {f:'Doctor_Male_B',n:'MÉDICO',s:'m'},{f:'police_Female_A',n:'POLICIAL',s:'f'},{f:'elder_Female_A',n:'IDOSA',s:'f'},{f:'little_boy_B',n:'GAROTO',s:'m'},
-  {f:'worker_Male_constructor_B',n:'OPERÁRIO',s:'m'},{f:'tradesperson_man',n:'ENCANADOR',s:'m'}
+  {f:'casual_Male_G',n:'GREG',r:'CIVIL',s:'m'},{f:'casual_Male_K',n:'KYLE',r:'CIVIL',s:'m'},{f:'casual_Female_G',n:'GRACE',r:'CIVIL',s:'f'},{f:'casual_Female_K',n:'KELLY',r:'CIVIL',s:'f'},
+  {f:'Doctor_Male_B',n:'DR. MILLER',r:'MÉDICO',s:'m'},{f:'police_Female_A',n:'OFFICER DAVIS',r:'POLICIAL',s:'f'},{f:'elder_Female_A',n:'MRS. CARTER',r:'APOSENTADA',s:'f'},{f:'little_boy_B',n:'BILLY',r:'GAROTO',s:'m'},
+  {f:'worker_Male_constructor_B',n:'TOM WALKER',r:'OPERÁRIO',s:'m'},{f:'tradesperson_man',n:'JOE',r:'ENCANADOR',s:'m'}
 ];
-window.IOD_CHAR=null;try{window.IOD_CHAR=sessionStorage.getItem('iod_char')}catch(e){}
+window.IOD_CUST=null;window.IOD_CHAR=null;try{window.IOD_CHAR=sessionStorage.getItem('iod_char')}catch(e){}
 if(!CHARS.some(c=>c.f===window.IOD_CHAR))window.IOD_CHAR=CHARS[0].f;
+window.IOD_CUST=cpGet(window.IOD_CHAR);
 const CS={el:null,rd:null,sc:null,cam:null,mx:null,cur:null,idx:0,raf:0,t0:0,cache:{},cb:null,ld:null,spin:0,drag:null,tok:0};
 function csLoader(){
   if(CS.ld)return CS.ld;
@@ -20,16 +21,18 @@ function csGLB(f){const L=new THREE.GLTFLoader();
 function csBuild(){
   if(CS.el)return;
   const el=CS.el=document.createElement('div');el.id='charsel';
-  el.innerHTML='<div class="cs-head"><div class="cs-id"><div class="cs-sub">ESCOLHA SEU PERSONAGEM</div><div class="cs-name"></div></div><div class="cs-cnt"></div><button type="button" id="cs-back">‹ VOLTAR</button></div>'+
+  el.innerHTML='<div class="cs-head"><div class="cs-id"><div class="cs-sub">ESCOLHA SEU PERSONAGEM</div><div class="cs-name"></div><div class="cs-role"></div></div><div class="cs-cnt"></div><button type="button" id="cs-back">‹ VOLTAR</button></div>'+
     '<div class="cs-main"><button type="button" class="cs-arr" data-d="-1">‹</button><div class="cs-view"><canvas></canvas><div class="cs-load">CARREGANDO…</div></div><button type="button" class="cs-arr" data-d="1">›</button></div>'+
-    '<div class="cs-list"></div><div class="cs-act"><button type="button" id="cs-ok">CONFIRMAR</button></div>';
+    '<div class="cs-cust"><div class="cs-tabs"></div><div class="cs-sw"></div></div><div class="cs-list"></div><div class="cs-act"><button type="button" id="cs-ok">CONFIRMAR</button></div>';
   document.body.appendChild(el);
   const list=el.querySelector('.cs-list');
   CHARS.forEach((c,i)=>{const b=document.createElement('button');b.type='button';b.setAttribute('aria-label',c.n);b.dataset.i=i;list.appendChild(b)});
   el.addEventListener('click',e=>{
     const a=e.target.closest('.cs-arr');if(a){csSel((CS.idx+ +a.dataset.d+CHARS.length)%CHARS.length);return}
     const b=e.target.closest('.cs-list button');if(b){csSel(+b.dataset.i);return}
-    if(e.target.closest('#cs-ok')){const f=CHARS[CS.idx].f;window.IOD_CHAR=f;try{sessionStorage.setItem('iod_char',f)}catch(x){}const cb=CS.cb;csClose();if(cb)cb();return}
+    const tb=e.target.closest('.cs-tabs button');if(tb){CS.tab=tb.dataset.p;csCust();return}
+    const sw=e.target.closest('.cs-sw button');if(sw){const p=CS.tab||'pele',f=CHARS[CS.idx].f;if(sw.dataset.c)CS.cust[p]=sw.dataset.c;else delete CS.cust[p];cpSave(f,CS.cust);if(CS.cur)cpApply(CS.cur.children[0],CS.cust);csCust();return}
+    if(e.target.closest('#cs-ok')){const f=CHARS[CS.idx].f;window.IOD_CHAR=f;window.IOD_CUST=Object.assign({},cpGet(f));try{sessionStorage.setItem('iod_char',f)}catch(x){}const cb=CS.cb;csClose();if(cb)cb();return}
     if(e.target.closest('#cs-back'))csClose()});
   const cv=el.querySelector('canvas');
   cv.addEventListener('pointerdown',e=>{CS.drag=e.clientX;cv.setPointerCapture(e.pointerId)});
@@ -47,14 +50,18 @@ function csBuild(){
   const fl=new THREE.Mesh(new THREE.CircleGeometry(.9,40),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.35}));fl.rotation.x=-Math.PI/2;fl.position.y=.005;sc.add(fl);
   CS.cam=new THREE.PerspectiveCamera(30,1,.1,30);CS.cam.position.set(0,.9,5.6);CS.cam.lookAt(0,.84,0)}
 function csSize(){const v=CS.el.querySelector('.cs-view'),w=v.clientWidth,h=v.clientHeight;if(!w||!h)return;CS.rd.setSize(w,h,false);CS.cam.aspect=w/h;CS.cam.updateProjectionMatrix()}
+function csCust(){
+  const el=CS.el;if(!el)return;CS.tab=CS.tab||'pele';const cu=CS.cust||{};
+  el.querySelector('.cs-tabs').innerHTML=CP_PARTS.map(p=>'<button type="button" data-p="'+p+'"'+(p===CS.tab?' class="on"':'')+'>'+CP_LABEL[p]+(cu[p]?'<i style="background:'+cu[p]+'"></i>':'')+'</button>').join('');
+  el.querySelector('.cs-sw').innerHTML='<button type="button" class="orig'+(cu[CS.tab]?'':' on')+'" data-c="" aria-label="original">ORIG.</button>'+CP_COLORS[CS.tab].map(c=>'<button type="button" style="background:'+c+'"'+(cu[CS.tab]===c?' class="on"':'')+' data-c="'+c+'" aria-label="'+c+'"></button>').join('')}
 function csSel(i){
   CS.idx=i;const c=CHARS[i],tok=++CS.tok;
   CS.el.querySelectorAll('.cs-list button').forEach((b,j)=>b.classList.toggle('on',j===i));
-  CS.el.querySelector('.cs-name').textContent=c.n;CS.el.querySelector('.cs-cnt').textContent=(i+1)+' / '+CHARS.length;
+  CS.el.querySelector('.cs-name').textContent=c.n;CS.el.querySelector('.cs-role').textContent=c.r||'';CS.cust=cpGet(c.f);csCust();CS.el.querySelector('.cs-cnt').textContent=(i+1)+' / '+CHARS.length;
   if(CS.cur){CS.sc.remove(CS.cur);CS.cur=null;CS.mx=null}
   const ld=CS.el.querySelector('.cs-load');ld.style.display='block';
   const show=g=>{if(tok!==CS.tok)return;const o=g.scene;o.rotation.y=0;
-    csFix(o);
+    csFix(o);cpApply(o,CS.cust);
     const pv=new THREE.Group();pv.add(o);
     CS.sc.add(pv);CS.cur=pv;
     const clip=g.animations.find(a=>/^idle_/.test(a.name))||g.animations[0];
