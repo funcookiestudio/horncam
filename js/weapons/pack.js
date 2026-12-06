@@ -127,5 +127,8 @@ function pkUpdate(dt){
   if(PK.rl){gun.rotation.z+=-.3*PK.rp;gun.rotation.x+=.18*PK.rp;gun.position.x+=.02*PK.rp;gun.position.y+=.04*PK.rp}
   // mira: leva a linha de mira para a altura da mira da MK4
   pkPivot.position.y=PK_GRIP.y+(d.oy||0)*(1-W.ads)+(.0725-(PK_GRIP.y+I.topY*.95))*W.ads;
+  // pose do editor (pose.html) na 1ª pessoa: o quanto a posição da arma no corpo (p) foi mexida em relação à pose padrão do tipo desloca a arma na tela (some ao mirar)
+  if(PK._pk!==PK.key){PK._pk=PK.key;const po=pkPoseFor(PK.key,d.t,I).p,pb=pkPoseBase(d.t,I).p;PK._dp=[po[0]-pb[0],po[1]-pb[1],po[2]-pb[2]]}
+  {const k1=1-W.ads;gun.position.x+=PK._dp[0]*k1;gun.position.y+=PK._dp[1]*k1;gun.position.z+=PK._dp[2]*k1}
   if(dn>0){gun.position.y-=.30*dn;gun.rotation.x-=.55*dn}
   pkAmmo()}

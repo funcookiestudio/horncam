@@ -116,6 +116,8 @@ function loop(){requestAnimationFrame(loop);const dt=Math.min(.05,clk.getDelta()
   if(ED.mx&&ED.anim)ED.mx.update(dt);
   if(ED.rg&&ED.bn&&ED.pose){ED.kick=Math.max(0,ED.kick-dt*9);ED.rlp+=((ED.rl?1:0)-ED.rlp)*Math.min(1,dt*8);
     rigHold(ED.g,ED.rg,ED.bn,ED.pose,ED.I,ED.T,ED.kick,ED.rlp);
+    {let e=document.getElementById('ms');if(!e){e=document.createElement('div');e.id='ms';e.style.cssText='position:fixed;left:10px;top:10px;padding:6px 9px;background:#111819e0;border:1px solid #38494b;letter-spacing:.1em;pointer-events:none';document.body.appendChild(e)}
+      const c=v=>v>.02?'#ff6a5a':'#8fdc9f',f=v=>(v*100).toFixed(1)+' cm';e.innerHTML='ALCANCE DAS MÃOS (erro até o ponto da pose)<br>direita <b style="color:'+c(RS_MISS[0])+'">'+f(RS_MISS[0])+'</b> · esquerda <b style="color:'+c(RS_MISS[1])+'">'+f(RS_MISS[1])+'</b><br><span style="opacity:.6">acima de 2 cm o braço não alcança: a mão não prende na arma (aproxime a arma do corpo ou a mão)</span>'}
     if(ED.mk.visible){const P=ED.pose,w=ED.bn.handR.getWorldPosition(new THREE.Vector3()),l=ED.bn.handL.getWorldPosition(new THREE.Vector3());ED.mk.children[0].position.copy(w);ED.mk.children[1].position.copy(l);ED.mk.children[2].position.copy(ED.bn.forearmR.getWorldPosition(new THREE.Vector3()));ED.mk.children[3].position.copy(ED.bn.forearmL.getWorldPosition(new THREE.Vector3()))}}
   skelUpdate();placeCam();rd.render(sc,cam)}
 panel();mkMarkers();size();loadChar(ED.char);loop();

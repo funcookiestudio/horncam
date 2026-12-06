@@ -45,6 +45,7 @@ function fbWarm(){
 function fbBend(bone,ang){
   if(!bone||!ang)return;bone.getWorldQuaternion(FB_Q[0]);FB_Q[1].setFromAxisAngle(FB_AX,ang);FB_Q[0].premultiply(FB_Q[1]);
   bone.parent.getWorldQuaternion(FB_Q[2]).invert();bone.quaternion.copy(FB_Q[2].multiply(FB_Q[0]));bone.updateWorldMatrix(true,true)}
+const FB_QQ=new THREE.Quaternion(),FB_E=new THREE.Euler(),FB_M=[new THREE.Matrix4(),new THREE.Matrix4(),new THREE.Matrix4()],FB_V3=new THREE.Vector3(),FB_V4=new THREE.Vector3();
 const FB_PROC=()=>[rh,lh,upperArmBone,foreArmBone,elbowJoint];
 onFrame(dt=>{
   const play=GS.mode==='play'&&active&&typeof pkHas==='function'&&pkHas();
@@ -73,6 +74,13 @@ onFrame(dt=>{
   // braços por IK até a arma
   camera.updateMatrixWorld(true);
   const p=PK.p,I=p.info,T=PK.d.t,P0=pkPoseFor(PK.key,T,I),Pf=Object.assign({},P0,{rc:[.99]});
+  // minigun: a arma fica presa ao corpo exatamente como no editor de pose (ombro + p/r da pose); o enquadramento da arma vira o do corpo
+  if(T==='minigun'&&gun.parent){
+    g.updateMatrixWorld(true);pkPivot.updateMatrix();
+    FB_E.set(P0.r[0],P0.r[1],P0.r[2]);FB_M[0].compose(FB_V3.set(P0.p[0],1.36+P0.p[1],P0.p[2]),FB_QQ.setFromEuler(FB_E),FB_V4.set(1,1,1));
+    FB_M[1].multiplyMatrices(g.matrixWorld,FB_M[0]).multiply(FB_M[2].copy(pkPivot.matrix).invert()); // mundo da arma
+    gun.parent.updateMatrixWorld(true);FB_M[1].premultiply(FB_M[2].copy(gun.parent.matrixWorld).invert());
+    FB_M[1].decompose(gun.position,gun.quaternion,gun.scale);gun.updateMatrixWorld(true)}
   const fp=FB.fp;fp.w=0;fp.tl=null;
   if(PK.rl&&PK.lhv&&PK.rp>.01){fp.tl=gun.localToWorld(PK.lhv.clone());fp.w=PK.rp}
   rigHold(g,p.grp,FB.bn,Pf,I,T,0,0,fp)});

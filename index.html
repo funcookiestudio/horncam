@@ -65,7 +65,7 @@
   <h1>ISLAND OF THE DEAD</h1>
   <p id="sub">FPV · CENTRO LOGÍSTICO</p>
   <b id="startbtn">JOGAR SOLO</b>
-  <div id="mapsel"><button type="button" data-m="galpao">GALPÕES</button><button type="button" data-m="autopsia">SALA DE AUTÓPSIA</button><button type="button" id="mapgo" disabled>IR ▸</button><button type="button" id="mapback">‹ VOLTAR</button></div>
+  <div id="mapsel"><button type="button" data-m="galpao">GALPÕES</button><button type="button" data-m="sanatorio">SANATÓRIO</button><button type="button" id="mapgo" disabled>IR ▸</button><button type="button" id="mapback">‹ VOLTAR</button></div>
   <div id="lobby" class="mp-off">
     <button id="mpbtn" type="button">MULTIPLAYER</button>
     <input id="nm" maxlength="12" placeholder="SEU NOME" autocomplete="off">
@@ -125,12 +125,13 @@
   </div>
 </div>
 
-<script>window.MAPA=(function(){var h=location.hash.slice(1),q=new URLSearchParams(location.search).get('mapa');return (h==='autopsia'||(h!=='galpao'&&q==='autopsia'))?'autopsia':'galpao'})();
+<script>window.MAPA=(function(){var h=location.hash.slice(1),q=new URLSearchParams(location.search).get('mapa');return (h==='sanatorio'||(h!=='galpao'&&h!=='autopsia'&&q==='sanatorio'))?'sanatorio':(h==='autopsia'||(h!=='galpao'&&q==='autopsia'))?'autopsia':'galpao'})();
 (function(){var au=window.MAPA==='autopsia';
 try{var p=sessionStorage.getItem('iod_pick');if(p){sessionStorage.removeItem('iod_pick');if(p===window.MAPA){window.IOD_SEL=p;document.getElementById('ov').classList.add('pick')}}}catch(x){}
-if(au)document.getElementById('sub').textContent='FPV · SALA DE AUTÓPSIA'})()</script>
+if(au)document.getElementById('sub').textContent='FPV · SALA DE AUTÓPSIA';if(window.MAPA==='sanatorio')document.getElementById('sub').textContent='FPV · SANATÓRIO BLACKRIDGE'})()</script>
 <link rel="preload" as="image" href="assets/menu-bg.jpg">
 <link rel="prefetch" href="js/world/map-autopsy.js">
+<link rel="prefetch" href="js/world/map-sanatorio.js">
 <link rel="prefetch" href="js/world/map-warehouse.js">
 <!-- Bibliotecas: three.js r128 fica em js/vendor (sem depender de CDN). PeerJS e os loaders OBJ/MTL carregam sob demanda, também de js/vendor, com CDN como reserva -->
 <script src="js/vendor/three.min.js"></script>
@@ -145,7 +146,7 @@ if(au)document.getElementById('sub').textContent='FPV · SALA DE AUTÓPSIA'})()<
 <script src="js/rendering/lv-shader.js"></script>
 <script src="js/world/instancing.js"></script>
 <script src="js/world/voxel-system.js"></script>
-<script>document.write('<script src="js/world/map-'+(window.MAPA==='autopsia'?'autopsy':'warehouse')+'.js"><\/script>')</script>
+<script>document.write('<script src="js/world/map-'+(window.MAPA==='autopsia'?'autopsy':window.MAPA==='sanatorio'?'sanatorio':'warehouse')+'.js"><\/script>')</script>
 <script src="js/world/spatial-manager.js"></script>
 <script src="js/world/rebar.js"></script>
 <script src="js/effects/debris.js"></script>

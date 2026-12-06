@@ -19,7 +19,9 @@ function update(dt){
   // pulo/gravidade
   if(jump&&P.onGround&&!P.crouch){P.vy=5.2;P.onGround=false;}
   P.vy-=15*dt; P.y+=P.vy*dt;
-  if(P.y<=0){ if(!P.onGround&&P.vy<-3) P.landKick=Math.min(.12,-P.vy*.014); P.y=0;P.vy=0;P.onGround=true; }
+  const gy=MAP.groundAt?MAP.groundAt(P.pos.x,P.pos.z,P.y):0; // mapas com andares/escada (sanatório); nos demais é 0
+  if(P.y<=gy){ if(!P.onGround&&P.vy<-3) P.landKick=Math.min(.12,-P.vy*.014); P.y=gy;P.vy=0;P.onGround=true; }
+  else if(P.onGround){ if(P.y-gy<.45&&P.vy<=0){P.y=gy;P.vy=0}else P.onGround=false }
   const sp=Math.hypot(P.vel.x,P.vel.z);
   // altura (câmera no peito)
   const targetEye=PH.dead?.35:P.crouch?1.2:1.7; P.eye+=(targetEye-P.eye)*(1-Math.exp(-dt*10));

@@ -9,6 +9,7 @@ function rsRot(bone,from,to){
 function rsTwist(fore,hand,ang){
   if(!ang)return;fore.getWorldPosition(RS_A);hand.getWorldPosition(RS_B);RS_B.sub(RS_A).normalize();
   RS_QT.setFromAxisAngle(RS_B,ang);fore.getWorldQuaternion(RS_QH).premultiply(RS_QT);fore.parent.getWorldQuaternion(RS_QG).invert();fore.quaternion.copy(RS_QG.multiply(RS_QH));fore.updateWorldMatrix(true,true)}
+const RS_MISS=[0,0],RS_MV=new THREE.Vector3();
 function rsIK(top,mid,end,T,pole,bm,sw){
   const S=top.getWorldPosition(RS_V[0]).clone(),E=mid.getWorldPosition(RS_V[1]).clone(),W=end.getWorldPosition(RS_V[2]).clone();
   const l1=S.distanceTo(E),l2=E.distanceTo(W),dv=T.clone().sub(S),dl=dv.length()||1e-3,d=Math.min(l1+l2-.002,(bm||.93)*(l1+l2),dl),dir=dv.divideScalar(dl);
@@ -47,6 +48,7 @@ function rigHold(g,rg,bn,P,I,T,kick,rlp,fp){
   const pol=(sx,e)=>g.localToWorld(new THREE.Vector3(sx*e[0],e[1],e[2])),bm=P.rc[0];
   const sw=P.sw||[0,0];rsIK(bn.upperarmR,bn.forearmR,bn.handR,TR,pol(1,P.el),bm,-sw[0]);rsIK(bn.upperarmL,bn.forearmL,bn.handL,TL,pol(-1,P.ell),bm,sw[1]);
   rsTwist(bn.forearmR,bn.handR,P.tw[0]);rsTwist(bn.forearmL,bn.handL,P.tw[1]);
+  RS_MISS[0]=bn.handR.getWorldPosition(RS_MV).distanceTo(TR);RS_MISS[1]=bn.handL.getWorldPosition(RS_MV).distanceTo(TL); // quanto cada mão ficou longe do ponto da pose (braço curto demais)
   if(P.rh[6])rsHand(bn.handR,bn.forearmR,rg,P.rh[3],P.rh[4],P.rh[5],1);
   if(P.lh[6])rsHand(bn.handL,bn.forearmL,rg,P.lh[3],P.lh[4],P.lh[5],1);
   // dedos: [polegar, demais] em rad (negativo fecha)

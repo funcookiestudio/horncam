@@ -21,7 +21,7 @@ function cadBuild(o){
   const d=o.userData.cp;if(d)d.pairs.forEach(p=>{if(p.part>=2){const T=[1,3,5].map(k=>parseInt(CAD.skin.substr(k,2),16));d.cx.fillStyle='rgb('+T.join(',')+')';d.cx.fillRect(p.slot.c*16,p.slot.r*16,16,16)}});
   if(d)d.tex.needsUpdate=true}
 function cadInit(){
-  if(!MAP.room||CAD.g||typeof csGLB!=='function')return;
+  if(!MAP.room||MAP.room.nocad||CAD.g||typeof csGLB!=='function')return;
   csLoader().then(()=>csGLB('casual_Female_K')).then(g=>{
     const o=g.scene;csFix(o);cadBuild(o);
     o.traverse(k=>{if(k.isMesh){k.castShadow=false;k.frustumCulled=false}});

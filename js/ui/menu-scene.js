@@ -89,18 +89,29 @@ const autCam=(()=>{const c=document.createElement('canvas');c.width=370;c.height
   g.fillStyle='#5b6664';g.fillRect(200,226,8,40);g.fillRect(312,226,8,40);
   g.fillStyle='rgba(0,0,0,.18)';for(let y=0;y<280;y+=3)g.fillRect(0,y,370,1);
   const t=new THREE.CanvasTexture(c);t.minFilter=t.magFilter=THREE.LinearFilter;t.generateMipmaps=false;return t})();
+// imagem própria da câmera do SANATÓRIO (desenhada aqui, original): fachada de noite, janelas acesas, cerca e portão
+const snCam=(()=>{const c=document.createElement('canvas');c.width=370;c.height=280;const g=c.getContext('2d');
+  const sk=g.createLinearGradient(0,0,0,150);sk.addColorStop(0,'#0b1117');sk.addColorStop(1,'#1c2a30');g.fillStyle=sk;g.fillRect(0,0,370,280);
+  g.fillStyle='#10160f';g.fillRect(0,196,370,84); // gramado
+  g.fillStyle='#262b2e';g.beginPath();g.moveTo(40,110);g.lineTo(150,110);g.lineTo(150,84);g.lineTo(220,84);g.lineTo(220,110);g.lineTo(330,110);g.lineTo(330,196);g.lineTo(40,196);g.fill(); // corpo do prédio
+  g.fillStyle='#14181b';g.beginPath();g.moveTo(150,84);g.lineTo(185,56);g.lineTo(220,84);g.fill();g.beginPath();g.moveTo(34,112);g.lineTo(100,92);g.lineTo(150,112);g.fill();g.beginPath();g.moveTo(220,112);g.lineTo(270,92);g.lineTo(336,112);g.fill(); // telhados
+  for(let i=0;i<10;i++)for(let j=0;j<2;j++){const x=52+i*27,y=122+j*36,on=((i*7+j*3)%5)<2;g.fillStyle=on?'#d9b36a':'#0d1114';g.fillRect(x,y,12,18)}
+  g.fillStyle='#d9b36a';g.fillRect(179,166,12,26); // porta iluminada
+  g.strokeStyle='#07090a';g.lineWidth=2;for(let x=10;x<360;x+=9){g.beginPath();g.moveTo(x,200);g.lineTo(x,226);g.stroke()}g.beginPath();g.moveTo(0,206);g.lineTo(370,206);g.moveTo(0,222);g.lineTo(370,222);g.stroke();
+  g.fillStyle='rgba(0,0,0,.18)';for(let y=0;y<280;y+=3)g.fillRect(0,y,370,1);
+  const t=new THREE.CanvasTexture(c);t.minFilter=t.magFilter=THREE.LinearFilter;t.generateMipmaps=false;return t})();
 // o monitor da sala de autópsia mostra a mesma imagem da câmera do tripé da sala (assets/cam-feed.jpg); o desenho acima fica até a foto carregar
 {const im=new Image();im.onload=()=>{const c=autCam.image,g=c.getContext('2d');g.save();g.translate(0,c.height);g.scale(1,-1);g.drawImage(im,150,0,960,720,0,0,c.width,c.height);g.restore();autCam.needsUpdate=true};im.src='assets/cam-feed.jpg'}
 const TV_SCR=[ // m: 0 = câmera, 1 = chiado de pontos, 2 = chiado em linhas, 3 = NO SIGNAL
   {m:1,q:[244,101,353,102,352,188,246,183],r:[110,86],fps:22,b:.9,j:.2},
-  {m:0,q:[433,123,615,138,618,263,437,259],r:[185,140],b:1,j:.05,ph:.3,map:'autopsia'},   // monitor da SALA DE AUTÓPSIA (antes CH 02)
+  {m:0,q:[433,123,615,138,618,263,437,259],r:[185,140],b:1,j:.05,ph:.3,map:null},   // monitor da SALA DE AUTÓPSIA (antes CH 02)
   {m:3,q:[241,224,410,224,410,331,241,331],r:[170,107],b:1,j:.03,ph:.5},   // NO SIGNAL
-  {m:0,q:[577,290,712,291,712,376,579,377],r:[135,86],b:1,j:.06,ph:.7},    // CH 03
+  {m:0,q:[577,290,712,291,712,376,579,377],r:[135,86],b:1,j:.06,ph:.7,map:'sanatorio'},    // monitor do SANATÓRIO (antes CH 03)
   {m:0,q:[201,393,494,386,496,578,207,611],r:[293,215],b:1,j:.04,ph:.1,map:'galpao'},   // monitor dos GALPÕES (antes CH 01)
   {m:2,q:[583,433,766,426,768,562,586,577],r:[184,145],fps:26,b:.9,j:.2}   // linhas estouradas
 ];
 for(const s of TV_SCR){
-  s.mt=new THREE.ShaderMaterial({uniforms:{uBg:{value:bgTex},uFace:{value:faceT},uOwn:{value:autCam},uUseOwn:{value:s.map==='autopsia'?1:0},uT:{value:0},uMode:{value:s.m},uLv:{value:1},uGl:{value:0},uPh:{value:s.ph||0},uScare:{value:0},uFps:{value:s.fps||25},uRes:{value:new THREE.Vector2(s.r[0],s.r[1])}},
+  s.mt=new THREE.ShaderMaterial({uniforms:{uBg:{value:bgTex},uFace:{value:faceT},uOwn:{value:s.map==='sanatorio'?snCam:autCam},uUseOwn:{value:s.map==='autopsia'||s.map==='sanatorio'?1:0},uT:{value:0},uMode:{value:s.m},uLv:{value:1},uGl:{value:0},uPh:{value:s.ph||0},uScare:{value:0},uFps:{value:s.fps||25},uRes:{value:new THREE.Vector2(s.r[0],s.r[1])}},
     vertexShader:tvVS,fragmentShader:tvFS,transparent:true,depthTest:false,depthWrite:false,side:THREE.DoubleSide});
   tvQuad(s.q,s.mt);s.gl=0;s.lv=1;}
 function radTex(sz,stops){const c=document.createElement('canvas');c.width=c.height=sz;const g=c.getContext('2d'),r=g.createRadialGradient(sz/2,sz/2,0,sz/2,sz/2,sz/2);
@@ -119,7 +130,7 @@ const redG=tvPlane(glowT,480,160,1500,900,0xff2010,THREE.AdditiveBlending,6);
 const TV_REC=[[481.7,405,18,0],[702.7,301.3,13,.5]].map(([x,y,s,ph])=>({mt:tvPlane(dotT,x,y,s,s,0xffffff,THREE.NormalBlending,7),ph}));
 const TV_LED=[[354,200],[410.5,340.5],[714,389],[505.7,617.4],[768.5,575.7],[580,101]].map(([x,y],i)=>({mt:tvPlane(dotT,x,y,9,9,0xffffff,THREE.AdditiveBlending,7),i}));
 // nomes dos mapas sobre os monitores (cobrem o 'CH 0x' da imagem): x,y = canto esquerdo/centro vertical em px da imagem
-const TV_TAG={galpao:'GALPÕES',autopsia:'SALA DE AUTÓPSIA'};
+const TV_TAG={galpao:'GALPÕES',autopsia:'SALA DE AUTÓPSIA',sanatorio:'SANATÓRIO'};
 function tvLabel(txt,x,y,fs,w,h){
   const c=document.createElement('canvas');c.width=w*3;c.height=h*3;const g=c.getContext('2d');
   g.fillStyle='rgba(6,10,14,.82)';g.fillRect(0,0,c.width,c.height);
@@ -129,10 +140,10 @@ function tvLabel(txt,x,y,fs,w,h){
   const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),mt);m.position.set(x+w/2,-y,0);m.renderOrder=4;tvIn.add(m);return mt}
 const TV_LBL=[
   {scr:4,mt:tvLabel(TV_TAG.galpao,208,414,19,112,26)},
-  {scr:1,mt:tvLabel(TV_TAG.autopsia,440,138,13,134,17)},
-  {scr:3,mt:tvLabel('',574,301,10,34,13)} // cobre o 'CH 03' (sem mapa)
+  {scr:1,mt:tvLabel('',440,138,13,134,17)},
+  {scr:3,mt:tvLabel(TV_TAG.sanatorio,574,301,9,76,13)} // cobre o 'CH 03'
 ];
-const INTRO_TV={galpao:{cx:349.5,cy:492,w:260,scr:4},autopsia:{cx:525,cy:193,w:165,scr:1}}; // centro, largura de enquadramento e índice da tela de cada mapa
+const INTRO_TV={galpao:{cx:349.5,cy:492,w:260,scr:4},autopsia:{cx:525,cy:193,w:165,scr:1},sanatorio:{cx:645,cy:333,w:150,scr:3}}; // centro, largura de enquadramento e índice da tela de cada mapa
 // foco do menu: ao escolher um mapa a câmera desliza até o monitor dele (suave, independente do FPS); MBASE = pose base da imagem inteira
 let selMap=null;const MBASE={s:1,x:0,y:0},FOC={e:0,tgt:0,cx:0,cy:0,w:260,tx:0,ty:0,tw:260};
 function menuFocus(id){const tv=INTRO_TV[id];if(!tv)return;selMap=id;

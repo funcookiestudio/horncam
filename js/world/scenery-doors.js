@@ -131,4 +131,4 @@ const hint=document.createElement('div');hint.style.cssText='position:fixed;left
 const useBtn=document.getElementById('btn-use');
 useBtn.addEventListener('pointerdown',e=>{e.preventDefault();useAct();});
 // portas duplas de mapas fechados (sala de autópsia): folhas criadas em map-autopsy.js entram no mesmo sistema (tecla G, rede, colisão)
-if(MAP.room&&MAP.room.leaves){const ds=MAP.room.leaves.map(L=>({g:L.g,sw:L.sw,hx:L.hx,hz:L.hz,cx:L.cx,cz:L.cz,open:false,a:0,sol:L.sol,sOn:true}));ds[0].pair=ds[1];ds[1].pair=ds[0];for(const d of ds)doors.push(d)}
+if(MAP.room&&MAP.room.leaves){const ds=MAP.room.leaves.map(L=>({g:L.g,sw:L.sw,hx:L.hx,hz:L.hz,cx:L.cx,cz:L.cz,open:false,a:0,sol:L.sol,sOn:true}));MAP.room.leaves.forEach((L,i)=>{const j=L.pi!==undefined?L.pi:(i^1);if(ds[j])ds[i].pair=ds[j]});for(const d of ds)doors.push(d)}

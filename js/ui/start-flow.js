@@ -22,7 +22,7 @@ const mapGo=document.getElementById('mapgo'),mapBtns=[...document.querySelectorA
 let pickMap=null;
 function selectMap(id){
   // em sala (multiplayer) o mapa é o da sala: trocar recarregaria a página e derrubaria a conexão
-  if(id&&typeof NET!=='undefined'&&NET.on&&id!==window.MAPA){id=window.MAPA;try{setStatus('Você está numa sala de '+(id==='autopsia'?'SALA DE AUTÓPSIA':'GALPÕES')+'. Para jogar outro mapa, saia da sala (recarregue a página) e crie a sala nesse mapa.')}catch(x){}}
+  if(id&&typeof NET!=='undefined'&&NET.on&&id!==window.MAPA){id=window.MAPA;try{setStatus('Você está numa sala de '+(typeof flMapName==='function'?flMapName(id):'GALPÕES')+'. Para jogar outro mapa, saia da sala (recarregue a página) e crie a sala nesse mapa.')}catch(x){}}
   pickMap=id;mapBtns.forEach(b=>b.classList.toggle('on',b.dataset.m===id));mapGo.disabled=!id;menuFocus(id)} // câmera vai ao monitor e IR fica ativo
 function openPick(){charOpen(()=>loadoutOpen(startMap,openPick))} // personagem → loadout (VOLTAR no loadout reabre o personagem) → jogo
 function startMap(){ // IR: o mapa já carregado começa; outro mapa recarrega a página (o jogo carrega 1 mapa por vez)

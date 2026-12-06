@@ -27,7 +27,7 @@ let VOX_DEFER=true;const VPEND=[],VBATCH=[];
 function mkChunk(mn,mx,type,mk,vs_){const V_=vs_||VS;
   const n=[Math.max(1,Math.round((mx.x-mn.x)/V_)),Math.max(1,Math.round((mx.y-mn.y)/V_)),Math.max(1,Math.round((mx.z-mn.z)/V_))];
   mx=new V3(mn.x+n[0]*V_,mn.y+n[1]*V_,mn.z+n[2]*V_);
-  const c={min:mn,max:mx,n,vs:V_,type,mk,el:CUR_EL,hard:mk==='floor'?2.5:1,a:null,fr:null,mesh:null,ib:null,ii:-1};
+  const c={min:mn,max:mx,n,vs:V_,type,mk,el:CUR_EL,hard:(mk==='floor'||mk==='tile')?2.5:1,a:null,fr:null,mesh:null,ib:null,ii:-1};
   if(VOX_DEFER){VPEND.push(c);vchunks.push(c);return c} // intacto: vira instância de um lote (ver finalizeVox)
   const sz=mx.clone().sub(mn);
   const g=new THREE.BoxGeometry(sz.x,sz.y,sz.z);g.setAttribute('color',new THREE.BufferAttribute(new Float32Array(72).fill(1),3));

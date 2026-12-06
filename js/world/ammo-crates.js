@@ -113,7 +113,7 @@ function ammoHint(t){
   hint.textContent=txt;hint.style.display='block';useBtn.classList.toggle('show',act);
   abUse=act?t.i:-1;
 }
-function useAct(){if(typeof MORG!=='undefined'&&MORG.use>=0){MORG.toggle(MORG.use);return}if(typeof PIL!=='undefined'&&PIL.use>=0){MOD.pillTake(PIL.use);return}if(typeof FSP!=='undefined'&&FSP.use>=0){MOD.fuseTake(FSP.use);return}if(abUse>=0){takeBox(abUse);return;}if(brkUse){if(brkUse.door){MOD.fbDoorUse(brkUse);return}toggleBreaker(brkUse.b.wi,brkUse.i);return;}useDoor();}
+function useAct(){if(typeof MAP!=='undefined'&&MAP.room&&MAP.room.use&&MAP.room.use())return;if(typeof MORG!=='undefined'&&MORG.use>=0){MORG.toggle(MORG.use);return}if(typeof PIL!=='undefined'&&PIL.use>=0){MOD.pillTake(PIL.use);return}if(typeof FSP!=='undefined'&&FSP.use>=0){MOD.fuseTake(FSP.use);return}if(abUse>=0){takeBox(abUse);return;}if(brkUse){if(brkUse.door){MOD.fbDoorUse(brkUse);return}toggleBreaker(brkUse.b.wi,brkUse.i);return;}useDoor();}
 function ammoBoxTick(dt){
   const now=performance.now();
   for(const b of ABX){

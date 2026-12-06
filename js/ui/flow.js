@@ -3,7 +3,7 @@
 // MULTIPLAYER: criar sala (mapa → código e jogadores) ou entrar (código) → personagem → armas → jogo
 // O jogo carrega 1 mapa por vez: trocar de mapa recarrega a página e o fluxo continua sozinho (sessionStorage 'iod_resume').
 const FL={el:document.getElementById('flow'),step:'',mode:'solo',map:null,stat:null,tm:0,code:''};
-const FL_MAPS=[{id:'galpao',n:'GALPÕES',d:'O centro logístico. Corredores, prateleiras e galpões grandes.'},{id:'autopsia',n:'SALA DE AUTÓPSIA',d:'Necrotério e corredor estreito. Pouca luz, espaço apertado.'}];
+const FL_MAPS=[{id:'galpao',n:'GALPÕES',d:'O centro logístico. Corredores, prateleiras e galpões grandes.'},{id:'sanatorio',n:'SANATÓRIO',d:'Hospício abandonado de dois andares. Paredes destrutíveis, portas, escada e janelas.'}];
 const flClk=(el,fn)=>{el.onclick=fn};
 const flMapName=id=>(FL_MAPS.find(m=>m.id===id)||{}).n||id;
 const flNm=()=>document.getElementById('nm');
