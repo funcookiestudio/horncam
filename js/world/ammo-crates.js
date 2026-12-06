@@ -89,11 +89,11 @@ function abOpen(i,mine,cd,quiet){
   cd=Math.max(0,Math.min(AB_CD,+cd||0));b.until=performance.now()+cd*1000;b.pend=0;
   if(quiet){b.ang=cd>0?1:0;abApply(b);return;}
   abSnd(b,mine);
-  if(mine&&!PH.dead){const g=Math.min(AB_MAX,W.res+AB_GIVE)-W.res;const eg=3-blastAmmo;if(g>0)W.res+=g;if(eg>0)blastAmmo=3;if(g>0||eg>0){updAmmo();feed((g>0?'+'+g+' MUNIÇÃO':'')+(g>0&&eg>0?' · ':'')+(eg>0?' +'+eg+' CARGAS EXPLOSIVAS':'') );}}
+  if(mine&&!PH.dead){const g=Math.min(AB_MAX,W.res+AB_GIVE)-W.res;if(g>0){W.res+=g;updAmmo();feed('+'+g+' MUNIÇÃO')}}
 }
 function takeBox(i){if(typeof sanAdd==='function')sanAdd(3);
   const b=ABX[i];if(!b||PH.dead||abLeft(b)>0)return;
-  if(W.res>=AB_MAX&&blastAmmo>=3){feed('RESERVAS CHEIAS');return;}
+  if(W.res>=AB_MAX){feed('RESERVAS CHEIAS');return;}
   if(!NET.on||NET.host){abOpen(i,true,AB_CD);NET.send({t:'ab',i,w:NET.id,c:AB_CD});} // solo/anfitrião decide na hora
   else{if(b.pend>performance.now())return;b.pend=performance.now()+1000;NET.send({t:'abq',i});} // cliente pede ao anfitrião (evita 2 pegarem juntos)
 }
@@ -108,7 +108,7 @@ function ammoTarget(){
 function ammoHint(t){
   const b=ABX[t.i],left=abLeft(b);let txt,act=false;
   if(left>0)txt='CAIXA VAZIA · MUNIÇÃO EM '+abFmt(left);
-  else if(W.res>=AB_MAX&&blastAmmo>=3)txt='RESERVAS CHEIAS';
+  else if(W.res>=AB_MAX)txt='RESERVAS CHEIAS';
   else{txt=(isTouch?'USE':'[G]')+' PEGAR MUNIÇÃO';act=true;}
   hint.textContent=txt;hint.style.display='block';useBtn.classList.toggle('show',act);
   abUse=act?t.i:-1;

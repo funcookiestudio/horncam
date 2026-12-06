@@ -1,7 +1,7 @@
 // [HORNCAM] js/ui/touch-controls.js
 // ===== editor de layout dos botões (arrastar, redimensionar, salvar) =====
 (function(){
-  const T=document.getElementById('touch'),KEY='horncam_layout_v1',btns=[...T.querySelectorAll('.btn')];
+  const T=document.getElementById('touch'),KEY='horncam_layout_v2',btns=[...T.querySelectorAll('.btn')];
   btns.forEach(b=>b.dataset.k=b.dataset.a||b.id);
   const def={};btns.forEach(b=>def[b.dataset.k]={x:b.style.getPropertyValue('--x'),y:b.style.getPropertyValue('--y'),sz:''});
   const num=v=>parseFloat(v)||0,gv=(b,n)=>b.style.getPropertyValue(n);

@@ -1,25 +1,29 @@
-// [HORNCAM] js/weapons/pack.js — armas do pack (Weapons.fbx) no mesmo rig da MK4: loadout de 2 armas (teclas 6 e 7, ou roda do mouse), tiro, coice, recarga animada
-// Dados e modelos em pack-data.js; a escolha vem da tela de loadout (window.IOD_LOADOUT). Com loadout, as teclas 4 e 5 (Winchester/Revólver) ficam desativadas.
+// [HORNCAM] js/weapons/pack.js — armas do pack (Weapons.fbx): loadout de 2 armas (teclas 1 e 2, ou roda do mouse / botão ARMA), tiro, coice, recarga animada
+// Dados e modelos em pack-data.js; a escolha vem da tela de loadout (window.IOD_LOADOUT). Não existem mais armas antigas: só estas 2 + lanterna.
 //  · tiro: cadência, rajada/semi, coice, clarão no cano, 1 projétil (escopetas: 8-9 chumbos em leque); Minigun exige girar os canos (segurar o gatilho)
 //  · recarga (R): o carregador sai, a mão esquerda busca outro no colete e encaixa; armas sem carregador separado (escopeta, Garand, Minigun) usam uma recarga inclinada
 //  · troca: a arma desce e a outra sobe
 var PK={on:false,slot:0,key:null,d:null,p:null,pack:null,ready:false,ammo:{},rl:false,rt:0,rT:2,rA:false,sw:-1,swTo:0,swd:false,store:null,vis:[],fl0:null,init:false,spin:0,rp:0,hudS:''};
+function pkLH(v,rx,rz){
+  lh.position.copy(v);lh.rotation.set(rx||0,0,rz||0);fg.rotation.set(0,0,0);
+  const wr=v.clone().add(new THREE.Vector3(-.04,-.012,.085)),el=armShoulder.clone().lerp(wr,.53);el.x-=.025;el.y-=.028;el.z+=.012;
+  poseArmBone(upperArmBone,armShoulder,el);poseArmBone(foreArmBone,el,wr);elbowJoint.position.copy(el)}
+const wpnCur=()=>PK.key||0;
 const pkPivot=new THREE.Group();pkPivot.visible=false;gun.add(pkPivot);
 const PK_GRIP=new THREE.Vector3(0,-.12,.085); // base da empunhadura no espaço da arma (a mão direita fica em (0,-.075,.075))
 const PK_POUCH=new THREE.Vector3(-.15,-.2,.1);
 const pkHas=()=>Array.isArray(window.IOD_LOADOUT)&&window.IOD_LOADOUT.length===2;
 if(pkHas())pkLoad().then(pk=>{PK.pack=pk;PK.ready=true}).catch(e=>console.error('pack',e));
-const _pk0={shoot,reload,toggleMode,toggleSight,toggleLauncher,beginGrenadeMode,eject};
+const _pk0={eject};
 const pkT0=hs=>hs;
-const pkHide=()=>[...sgHide(),sgPivot,rvPivot].filter(Boolean);
 function pkAmmo(){const d=PK.d;if(!PK.on||!d)return;const t=d.n+' '+W.mag+'/'+W.res+' | '+(d.auto?(W.auto?'AUTO':'SEMI'):'SEMI')+' | LUZ '+(flashOn?'ON':'OFF');if(PK.hudS!==t){PK.hudS=t;ammoEl.textContent=t}}
 function sfxPK(d){
   if(d.t==='shotgun'){nz(.42,1,1800,.7,2.4,.6);nz(.12,.9,5200,.8,3,.3);tn(120,30,.28,1);nz(.9,.5,500,.8,1.6,.8);return}
   if(d.k==='Usp45'){sfx('shot',.3);return}
   sfx('shot');
   if(d.t==='sniper'||d.t==='lmg'||d.k==='Deagle'){nz(.3,1,900,.7,2,.5);tn(90,28,.2,1)}}
-shoot=function(){
-  if(!PK.on)return _pk0.shoot();
+function shoot(){
+  if(!PK.on)return;
   const d=PK.d;if(PK.rl||PK.sw>=0||W.mag<=0)return;
   if(d.t==='minigun'&&PK.spin<.8)return;
   W.mag--;W.cd=d.rate;W.rk+=d.rk*.8;W.rz+=d.rk*1.3;W.fl=.05;W.bs++;
@@ -29,43 +33,38 @@ shoot=function(){
     for(let i=0;i<n;i++){if(i===0){hit(0,0);continue}const a=a0+(i-1)/(n-1)*6.283+(Math.random()-.5)*.5,r=R*(.45+.55*Math.random());hit(Math.cos(a)*r*asp,Math.sin(a)*r)}}
   else hit();
   if(d.t!=='minigun'||(W.bs%3===0))eject();
-  if(W.mag===0)W.lock=true};
-reload=function(){
-  if(!PK.on)return _pk0.reload();
+  if(W.mag===0)W.lock=true}
+function reload(){
+  if(!PK.on)return;
   const d=PK.d;if(PK.rl||PK.sw>=0||W.mag>=d.cap||W.res<=0||PH.dead)return;
   PK.rl=true;PK.rt=0;PK.rA=false;W.trig=false;
-  PK.rT=d.t==='pistol'?1.5:d.t==='smg'?1.8:d.t==='lmg'?3.6:d.t==='sniper'?2.6:d.t==='minigun'?3.5:d.p0?2:(PK.p&&PK.p.mag?2.1:2.4)};
-const pkBlock=(f,msg)=>function(){if(PK.on){feed(msg);return}return f.apply(this,arguments)};
-toggleMode=function(){if(!PK.on)return _pk0.toggleMode();if(!PK.d.auto){feed(PK.d.n+': SÓ TIRO SEMI');return}W.auto=!W.auto;sfx('rel');pkAmmo()};
-toggleSight=pkBlock(_pk0.toggleSight,'MIRA HOLOGRÁFICA SÓ NA MK4');
-toggleLauncher=pkBlock(_pk0.toggleLauncher,'LANÇADOR SÓ NA MK4');
-beginGrenadeMode=pkBlock(_pk0.beginGrenadeMode,'MUNIÇÃO EXPLOSIVA SÓ NA MK4');
+  PK.rT=d.t==='pistol'?1.5:d.t==='smg'?1.8:d.t==='lmg'?3.6:d.t==='sniper'?2.6:d.t==='minigun'?3.5:d.p0?2:(PK.p&&PK.p.mag?2.1:2.4)}
+function toggleMode(){if(!PK.on)return;if(!PK.d.auto){feed(PK.d.n+': SÓ TIRO SEMI');return}W.auto=!W.auto;{const l=document.getElementById('modeLbl');if(l)l.textContent=W.auto?'AUTO':'SEMI'}sfx('rel');PK.hudS='';pkAmmo()}
 eject=function(){_pk0.eject();if(PK.on){const s=shells[(shi-1+shells.length)%shells.length];s.m.scale.setScalar(PK.d.t==='shotgun'?2.6:PK.d.t==='sniper'?1.8:PK.d.t==='pistol'?.9:1.2)}};
 // ---- equipar ----
 function pkSave(){if(PK.key)PK.ammo[PK.key]={mag:W.mag,res:W.res,auto:W.auto}}
 function pkApply(slot){
   const key=window.IOD_LOADOUT[slot],d=PK_BY[key],p=PK.pack&&PK.pack[key];if(!d||!p)return;
-  const hs=pkHide();
-  if(!PK.on){PK.store={mag:W.mag,res:W.res,auto:W.auto};PK.vis=hs.map(o=>o.visible);PK.fl0=fl.position.clone()}
-  else pkSave();
+  if(PK.on)pkSave();
   while(pkPivot.children.length)pkPivot.remove(pkPivot.children[0]);
   pkPivot.add(p.grp);if(p.mag)p.mag.position.set(0,0,0);p.mag&&(p.mag.visible=true);
   const a=PK.ammo[key]||(PK.ammo[key]={mag:d.cap,res:d.res,auto:d.auto});
   PK.on=true;PK.slot=slot;PK.key=key;PK.d=d;PK.p=p;PK.rl=false;PK.spin=0;W.rl=false;
   W.mag=a.mag;W.res=a.res;W.auto=d.auto?a.auto:false;
-  hs.forEach(o=>o.visible=false);pkPivot.visible=true;pkPivot.position.copy(PK_GRIP);
+  pkPivot.visible=true;pkPivot.position.copy(PK_GRIP);
   PK.hudS='';pkAmmo();feed(d.n+' EQUIPADA')}
 function pkSwitch(slot){
-  if(!PK.ready||!pkHas()||PH.dead||PK.sw>=0||W.rl||grenadeMode||grenadeLoading||WA.inspectT>=0||PK.rl)return;
+  if(!PK.ready||!pkHas()||PH.dead||PK.sw>=0||W.rl||PK.rl)return;
   if(PK.on&&PK.slot===slot)return;
   PK.sw=0;PK.swTo=slot;PK.swd=false;W.trig=false;W.aim=false;sfx('rel')}
 addEventListener('keydown',e=>{if(e.repeat||!pkHas())return;
-  if(e.code==='Digit6'||e.code==='Numpad6')pkSwitch(0);
-  if(e.code==='Digit7'||e.code==='Numpad7')pkSwitch(1);
-  if(e.code==='KeyF'&&false)pkSwitch(1-PK.slot)},false);
+  if(e.code==='Digit1'||e.code==='Numpad1')pkSwitch(0);
+  if(e.code==='Digit2'||e.code==='Numpad2')pkSwitch(1)},false);
 addEventListener('wheel',e=>{if(!pkHas()||document.pointerLockElement!==canvas||!PK.on)return;pkSwitch(1-PK.slot)},{passive:true});
-// com loadout, Winchester (4) e Revólver (5) não existem: o gancho em captura engole as teclas antes dos handlers antigos
-addEventListener('keydown',e=>{if(pkHas()&&(e.code==='Digit4'||e.code==='Digit5'||e.code==='Numpad4'||e.code==='Numpad5')){e.stopImmediatePropagation();feed('LOADOUT: TECLAS 6 E 7 TROCAM DE ARMA')}},true);
+// botão ARMA (celular): alterna entre as 2 armas do loadout; o rótulo mostra a arma que entra
+(function(){const b=document.querySelector('.btn[data-a="wswap"]');if(!b)return;
+  b.addEventListener('pointerdown',e=>{e.preventDefault();if(PK.on)pkSwitch(1-PK.slot)});
+  setInterval(()=>{const l=b.querySelector('span');if(!l||!pkHas())return;const o=PK_BY[window.IOD_LOADOUT[PK.on?1-PK.slot:1]];const t=o?o.n:'ARMA';if(l.textContent!==t)l.textContent=t},400)})();
 // ---- cores dos braços: manga e pele do personagem escolhido (amostradas da textura do GLB) ----
 let pkCharDone=null;
 function pkCharArms(){
@@ -85,7 +84,7 @@ function pkCharArms(){
     if(up)sleeve.color.copy(up);if(hd)glove.color.copy(hd);
     if(fa){const m=sleeve.clone();m.color.copy(fa);foreArmBone.material=m}
     sleeve.needsUpdate=true}).catch(e=>console.error('arms',e))}
-// ---- por quadro (chamado depois de rvUpdate) ----
+// ---- por quadro (chamado depois de weaponUpdate) ----
 function pkUpdate(dt){
   if(!pkHas())return;
   if(!PK.ld){PK.ld=1;pkLoad().then(pk=>{PK.pack=pk;PK.ready=true}).catch(e=>console.error('pack',e))} // loadout confirmado nesta sessão (sem reload): carrega agora
@@ -97,7 +96,6 @@ function pkUpdate(dt){
     dn=PK.sw<.26?ss(0,.26,PK.sw):1-ss(.26,.64,PK.sw);if(PK.sw>=.64)PK.sw=-1;W.cd=Math.max(W.cd,.1)}
   if(!PK.on)return;
   const d=PK.d,p=PK.p,I=p.info;
-  pkHide().forEach(o=>o.visible=false);
   if(W.res>d.res*3)W.res=d.res*3;
   fl.position.set(0,I.muzzleY-.12,I.muzzleZ+PK_GRIP.z-.02);fl.scale.setScalar(d.t==='pistol'?1:d.t==='shotgun'||d.t==='sniper'?1.7:1.3);
   // Minigun: canos giram com o gatilho
@@ -125,7 +123,7 @@ function pkUpdate(dt){
     rx=-.2;rz=-.28}
   else PK.rB=false;
   PK.rp+=((PK.rl?1:0)-PK.rp)*k(9);
-  PK.lhv=lhv;sgLH(lhv||fore,rx*PK.rp,rz*PK.rp);
+  PK.lhv=lhv;pkLH(lhv||fore,rx*PK.rp,rz*PK.rp);
   if(PK.rl){gun.rotation.z+=-.3*PK.rp;gun.rotation.x+=.18*PK.rp;gun.position.x+=.02*PK.rp;gun.position.y+=.04*PK.rp}
   // mira: leva a linha de mira para a altura da mira da MK4
   pkPivot.position.y=PK_GRIP.y+(d.oy||0)*(1-W.ads)+(.0725-(PK_GRIP.y+I.topY*.95))*W.ads;

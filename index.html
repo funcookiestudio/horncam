@@ -38,7 +38,7 @@
   <div id="roster"></div>
   <div id="id"><span id="pname">PLAYER</span><br>UNIT 4471<br><span id="fps"></span></div>
   <div id="feed"></div>
-  <div id="bot"><span id="spd">WALK</span> | LANTERNA <span id="fl">OFF</span> | <span id="ammo">MK4 TACTICAL 30/120</span></div>
+  <div id="bot"><span id="spd">WALK</span> | LANTERNA <span id="fl">OFF</span> | <span id="ammo">—</span></div>
 </div>
 <canvas id="crack"></canvas><div id="hurt"></div><div id="nosig">SINAL PERDIDO</div><div id="msg"></div><button id="respbtn" type="button">REAPARECER</button><div id="spdiag" style="display:none;position:fixed;left:12px;top:110px;z-index:8;padding:9px 11px;background:rgba(0,0,0,.78);border:1px solid rgba(120,220,180,.65);color:#bfffe0;font:11px/1.55 monospace;white-space:pre;pointer-events:none"></div>
 <div id="touch">
@@ -51,11 +51,8 @@
   <div class="btn r ctx" id="btn-use" style="--x:100px;--y:176px"><svg viewBox="0 0 24 24"><path d="M7 11V6a1.5 1.5 0 0 1 3 0v4M10 10V4.5a1.5 1.5 0 0 1 3 0V10M13 10V6a1.5 1.5 0 0 1 3 0v5M16 11V8.5a1.5 1.5 0 0 1 3 0V14a6 6 0 0 1-6 6h-1a6 6 0 0 1-5-3l-2-3.5a1.5 1.5 0 0 1 2.5-1.5L7 14"/></svg><span>PORTA</span></div>
   <!-- topo direita: utilidades -->
   <div class="btn xs t" data-a="mode" style="--x:16px;--y:74px"><span id="modeLbl">AUTO</span></div>
-  <div class="btn xs t" data-a="sight" style="--x:64px;--y:74px"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="1.2"/></svg><span>MIRA</span></div>
-  <div class="btn xs t" data-a="wswap" style="--x:208px;--y:74px"><svg viewBox="0 0 24 24"><path d="M3 12h14l3-2v4l-3-2"/><path d="M7 12v5M12 12v3"/></svg><span>ARMA</span></div>
-  <div class="btn xs t" data-a="wswap2" style="--x:256px;--y:74px"><svg viewBox="0 0 24 24"><path d="M3 10h12l2-2h3v5h-3l-1 3h-3l-1-3H3z"/></svg><span>.357</span></div>
-  <div class="btn xs t" data-a="light" style="--x:112px;--y:74px"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg><span>LUZ</span></div>
-  <div class="btn xs t" id="btn-boom" style="--x:160px;--y:74px"><svg viewBox="0 0 24 24"><circle cx="12" cy="14" r="6"/><path d="M12 8V4l3-1"/></svg><span>EXP</span></div>
+  <div class="btn xs t" data-a="wswap" style="--x:112px;--y:74px"><svg viewBox="0 0 24 24"><path d="M3 12h14l3-2v4l-3-2"/><path d="M7 12v5M12 12v3"/></svg><span>ARMA</span></div>
+  <div class="btn xs t" data-a="light" style="--x:64px;--y:74px"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg><span>LUZ</span></div>
   <!-- esquerda: inclinar -->
   <div class="btn sm l" data-a="lq" style="--x:14px;--y:150px"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg><span>Q</span></div>
   <div class="btn sm l" data-a="le" style="--x:66px;--y:150px"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg><span>E</span></div>
@@ -118,7 +115,7 @@
     <h3>COMBATE</h3>
     <dl><dt>Mouse</dt><dd>olhar</dd><dt>Clique</dt><dd>atirar</dd><dt>Botão dir.</dt><dd>mirar</dd><dt>R</dt><dd>recarregar</dd><dt>B</dt><dd>modo de tiro</dd><dt>Shift (mirando)</dt><dd>segurar o fôlego</dd></dl>
     <h3>EQUIPAMENTO</h3>
-    <dl><dt>1</dt><dd>lanterna</dd><dt>2 / V</dt><dd>mira holográfica</dd><dt>3</dt><dd>lança-granadas</dd><dt>4</dt><dd>Winchester (espingarda)</dd><dt>5</dt><dd>revólver .357</dd><dt>T</dt><dd>preparar munição explosiva (lançador equipado, 3 cargas)</dd><dt>I</dt><dd>inspecionar arma</dd></dl>
+    <dl><dt>1 / 2</dt><dd>trocar entre as 2 armas do loadout (ou roda do mouse)</dd><dt>F</dt><dd>lanterna</dd></dl>
     <h3>INTERAÇÃO</h3>
     <dl><dt>G</dt><dd>abrir porta / pegar munição</dd></dl>
     <h3>TESTE</h3>
@@ -205,8 +202,6 @@ if(au)document.getElementById('sub').textContent='FPV · SALA DE AUTÓPSIA'})()<
 <script src="js/net/spawn-death.js"></script>
 <script src="js/ui/lobby.js"></script>
 <script src="js/ui/flow.js"></script>
-<script src="js/weapons/shotgun.js"></script>
-<script src="js/weapons/revolver.js"></script>
 <script src="js/weapons/pack.js"></script>
 <script src="js/player/fp-body.js"></script>
 <script src="js/audio/spatial.js"></script>

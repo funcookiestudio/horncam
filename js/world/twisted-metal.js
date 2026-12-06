@@ -93,10 +93,8 @@ function warpP(c,P){
         ii=mag/Math.max(r,w.R*.35); // perto do centro a direção não oscila
       P[i]=x+dx*ii;P[i+1]=Math.max(.1,y+dy*ii);P[i+2]=z+dz*ii}}}
 
-let blastCd=0, blastAmmo=3; // reserva individual: máximo de 3 cargas explosivas
-let grenadeMode=false, grenadeLoading=false, grenadeReady=false, grenadeLoadT=0;
 function fxVox(dt){
-  glassTick(dt);boomTick(dt);tracerTick(dt);blastCd-=dt;BSH*=Math.exp(-dt*2.4);
+  glassTick(dt);boomTick(dt);tracerTick(dt);BSH*=Math.exp(-dt*2.4);
   for(let i=bfx.length-1;i>=0;i--){const f=bfx[i];f.t+=dt;const u=f.t/f.l;
     if(u>=1){scene.remove(f.s);f.s.material.dispose();bfx.splice(i,1);continue}
     f.s.position.addScaledVector(f.v,dt);f.v.multiplyScalar(Math.max(0,1-dt*(f.add?3:1.1)));if(!f.add)f.v.y+=dt*.5;
@@ -156,26 +154,6 @@ function blast(pt,R,n,seed,quiet){seedV(seed===undefined?(Math.random()*1e9)|0:s
   fxBoom(pt,R,n);
   nz(.9,1,260,.8,2,.9);tn(90,28,.6,1);P.landKick=.1;W.rk+=.04;
   {const d=Math.hypot(P.pos.x-pt.x,P.pos.z-pt.z),Rr=4.2;if(d<Rr)hurt(Math.round(80*(1-d/Rr)));}}
-function throwBlast(){
-  if(blastCd>0||!active)return false;
-  if(blastAmmo<=0){feed('SEM MUNIÇÃO EXPLOSIVA · PROCURE UMA CAIXA');return false;}
-  camera.updateMatrixWorld(true);rc.setFromCamera({x:0,y:0},camera);
-  const h=spatialRaycast(rc,hitMeshes.concat(decorHit),false).find(q=>q.distance<=40)||null;
-  const dir=new THREE.Vector3();camera.getWorldDirection(dir);
-  const n=h?h.face.normal.clone().transformDirection(h.object.matrixWorld):dir.clone().negate();
-  const impact=h?h.point.clone().addScaledVector(n,.12):camera.position.clone().addScaledVector(dir,40);
-  blastCd=1.2;blastAmmo=Math.max(0,blastAmmo-1);updAmmo();feed('CARGA EXPLOSIVA '+blastAmmo+'/3');
-  const rr=v=>[+v.x.toFixed(3),+v.y.toFixed(3),+v.z.toFixed(3)],bp=rr(impact),bn=rr(n),bs=(Math.random()*1e9)|0;
-  blast(new V3(...bp),1.6,new V3(...bn),bs);NET.send({t:'bl',p:bp,n:bn,r:1.6,s:bs});return true}
-function beginGrenadeMode(){
-  if(!active||PH.dead||grenadeMode||grenadeLoading)return;
-  if(!launcherEquipped){feed('EQUIPE O LANÇADOR COM A TECLA 3');return;}
-  if(blastAmmo<=0){feed('SEM MUNIÇÃO EXPLOSIVA · PROCURE UMA CAIXA');return;}
-  grenadeMode=true;grenadeLoading=true;grenadeReady=false;grenadeLoadT=0;W.trig=false;W.tl=false;W.aim=false;updAmmo();
-  feed('PREPARANDO MUNIÇÃO EXPLOSIVA');
-}
-addEventListener('keydown',e=>{if(e.code==='KeyT'&&!e.repeat)beginGrenadeMode()});
-document.getElementById('btn-boom').addEventListener('pointerdown',e=>{e.preventDefault();beginGrenadeMode()});
 // colisão do jogador com os voxels restantes (buracos viram passagens)
 function pushOut(a,b,c0,d){const cx=Math.max(a,Math.min(P.pos.x,b)),cz=Math.max(c0,Math.min(P.pos.z,d)),dx=P.pos.x-cx,dz=P.pos.z-cz,m=Math.hypot(dx,dz);
   if(m<P.r){if(m>1e-4){P.pos.x+=dx/m*(P.r-m);P.pos.z+=dz/m*(P.r-m)}else P.pos.x+=P.r}}

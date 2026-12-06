@@ -8,7 +8,7 @@
 const VERSION='horncam-v3';
 const SHELL=VERSION+'-shell',LIBS=VERSION+'-libs';
 const CDN=/^https:\/\/(cdn\.jsdelivr\.net|cdnjs\.cloudflare\.com|unpkg\.com)\//;
-const OPTIONAL=['assets/MK4 Tactical.obj','assets/MK4 Tactical.mtl']; // modelo da arma (se existir no servidor)
+const OPTIONAL=[];
 const NET_TIMEOUT=4000;
 
 self.addEventListener('install',e=>{

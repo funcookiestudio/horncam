@@ -94,7 +94,7 @@ function csTick(t){
   if(!CS.el.classList.contains('on'))return;CS.raf=requestAnimationFrame(csTick);
   const dt=Math.min(.05,(t-CS.t0)/1000);CS.t0=t;
   if(CS.mx)CS.mx.update(dt);
-  if(CS.cur){if(CS.drag==null)CS.spin+=dt*.5;CS.cur.rotation.y=CS.spin}
+  if(CS.cur)CS.cur.rotation.y=CS.spin
   CS.rd.render(CS.sc,CS.cam)}
 function charOpen(cb){
   csBuild();CS.cb=cb;CS.el.classList.add('on');csSize();

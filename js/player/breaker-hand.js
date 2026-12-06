@@ -25,7 +25,7 @@ W.bz=0;W.poke=0;W.pend=null;W.pdir=1;W.lid=0;W.fx=null;
 const bhSS=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x)};
 function breakerHandTick(dt){
   if(W.fx&&(PH.dead||W.fx.t>2.45)){W.fx=null;bhHeld.visible=false}
-  const ok=(brkNear||W.fx)&&!PH.dead&&!W.rl&&!(typeof grenadeLoading!=='undefined'&&grenadeLoading)&&WA.inspectT<0&&WA.switchT<0;
+  const ok=(brkNear||W.fx)&&!PH.dead&&!W.rl;
   if(ok)bhLast=W.fx?W.fx.bk:brkNear;
   W.bz+=((ok?1:0)-W.bz)*(1-Math.exp(-dt*(ok?7:6)));if(W.bz<.002&&!ok)W.bz=0;
   W.poke=Math.max(0,W.poke-dt/.55);

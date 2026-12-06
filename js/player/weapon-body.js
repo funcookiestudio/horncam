@@ -1,38 +1,13 @@
 // [HORNCAM] js/player/weapon-body.js
-// ---------- Arma e corpo: parede, fôlego, inclinar, modo de tiro, mira ----------
+// ---------- Arma e corpo: parede, fôlego, inclinar, modo de tiro ----------
 Object.assign(W,{bq:1,tired:false,wp:0,tl:false,auto:true,hs:false,hv:0,lean:0});
-for(let i=0;i<11;i++)bx(.03,.004,.008,0,.0725,-.16+i*.024,blk);
-const sel=bx(.006,.012,.02,-.0245,-.014,.045,blk);
-const holo=new THREE.Group();holo.visible=false;gun.add(holo);
-bx(.034,.012,.075,0,.077,-.06,blk,holo);bx(.006,.04,.06,-.0175,.103,-.06,blk,holo);bx(.006,.04,.06,.0175,.103,-.06,blk,holo);bx(.04,.006,.07,0,.126,-.06,blk,holo);
-const gl=new THREE.Mesh(new THREE.PlaneGeometry(.029,.034),new THREE.MeshBasicMaterial({color:0x88aacc,transparent:true,opacity:.08,side:THREE.DoubleSide,depthWrite:false}));gl.position.set(0,.103,-.03);holo.add(gl);
-const rmat=new THREE.MeshBasicMaterial({color:0xff2020,side:THREE.DoubleSide});
-const ret=new THREE.Mesh(new THREE.RingGeometry(.0042,.0054,24),rmat);ret.position.set(0,.106,-.029);holo.add(ret);
-const rdt=new THREE.Mesh(new THREE.CircleGeometry(.0006,8),rmat);rdt.position.set(0,.106,-.0289);holo.add(rdt);
-function toggleMode(){W.auto=!W.auto;{const l=document.getElementById('modeLbl');if(l)l.textContent=W.auto?'AUTO':'SEMI';}sel.rotation.z=W.auto?.6:0;sfx('rel');updAmmo();}
-function toggleSight(){W.hs=!W.hs;holo.visible=W.hs;iron.forEach(m=>{m.visible=!W.hs;});sfx('rel');updAmmo();}
-function toggleLauncher(){
-  if(W.rl||grenadeLoading||WA.inspectT>=0||WA.switchT>=0)return;
-  WA.switchFrom=launcherEquipped;WA.switchTo=!launcherEquipped;WA.switchT=0;
-  launcherEquipped=!launcherEquipped;launcher.visible=true;
-  if(launcherEquipped)launcher.scale.setScalar(.001);
-  if(!launcherEquipped&&grenadeMode){grenadeMode=false;grenadeLoading=false;grenadeReady=false;grenadeProp.visible=false;grenadeLoadT=0;launcherHinge.rotation.x=0;W.trig=false;W.tl=false;}
-  lh.position.copy(launcherEquipped?new THREE.Vector3(0,-.075,-.355):new THREE.Vector3(0,-.018,-.285));
-  lh.rotation.set(0,0,0);sfx('rel');updAmmo();
-  feed(launcherEquipped?'LANÇADOR EQUIPADO':'LANÇADOR DESEQUIPADO');
-}
 addEventListener('keydown',e=>{
   if(e.repeat)return;
-  if(e.code==='Digit1'||e.code==='Numpad1')toggleLight();
-  if(e.code==='Digit2'||e.code==='Numpad2'){if(!W.hs)toggleSight();else toggleSight();}
-  if(e.code==='Digit3'||e.code==='Numpad3')toggleLauncher();
-  if(e.code==='KeyI'&&!e.repeat&&!W.rl&&!grenadeLoading&&!PH.dead&&WA.switchT<0){WA.inspectT=0;W.trig=false;W.aim=false;}
-  if(e.code==='KeyB')toggleMode();if(e.code==='KeyV')toggleSight();
+  if(e.code==='KeyB')toggleMode();
 });
 document.querySelectorAll('.btn').forEach(b=>{const a=b.dataset.a;
   if(a==='lq'||a==='le'){const c=a==='lq'?'KeyQ':'KeyE';b.addEventListener('pointerdown',e=>{e.preventDefault();keys[c]=true;b.classList.add('on');});['pointerup','pointercancel','pointerleave'].forEach(v=>b.addEventListener(v,()=>{keys[c]=false;b.classList.remove('on');}));}
   if(a==='mode')b.addEventListener('pointerdown',e=>{e.preventDefault();toggleMode();});
-  if(a==='sight')b.addEventListener('pointerdown',e=>{e.preventDefault();toggleSight();});
 });
 // Arma encostando em parede/pilar/caixa: além do raio central, testa vários pontos da arma (boca do cano, meio do cano e laterais)
 // em coordenadas da câmera (independentes da pose, sem oscilar). Quanto mais o cano entraria no objeto, mais a arma recua e sobe
@@ -45,7 +20,7 @@ function wallCheck(dt){camera.updateMatrixWorld(true);
   camera.getWorldDirection(vf);rc.set(camera.position,vf);rc.far=1.1;
   const h=wcRay();
   let t=h?Math.max(0,Math.min(1,(.95-h.distance)/.5)):0;
-  const L=typeof launcherEquipped!=='undefined'&&launcherEquipped?1.5:1.25; // alcance da boca do cano à frente do olho
+  const L=1.25; // alcance da boca do cano à frente do olho
   for(let n=0;n<2;n++){ // revezamento: 2 pontos por quadro (custo baixo no celular); os demais ficam em cache
     const q=WC_PTS[wcI];
     wcV.set(q[0],q[1],-L*q[2]);camera.localToWorld(wcV);wcV.sub(camera.position);
