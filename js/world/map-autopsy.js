@@ -10,6 +10,42 @@ const SPAWN_LIST=[[AUT.cx-3,AUT.cz-1.6],[AUT.cx-3,AUT.cz+2.2],[AUT.cx+3,AUT.cz-3
 AUT.inside=(x,z)=>Math.abs(x-AUT.cx)<AUT.W/2+.25&&Math.abs(z-AUT.cz)<AUT.D/2+.25||(x-AUT.cx>-1.2&&x-AUT.cx<10.2&&z-AUT.cz<-6.3&&z-AUT.cz>-AUT.D/2-5.3); // + corredor da casa
 AUT.yaw=s=>Math.atan2(s[0]-AUT.cx,s[1]-AUT.cz); // de frente para a mesa de autópsia (centro da sala)
 MAP.room=AUT; // contrato de mapa (core/map-contract.js)
+// gavetas do necrotério (parede das gavetas): abrir/fechar com G / botão USE; ver ammo-crates.js (worldTick/useAct) e network.js ('mg')
+const TROL={list:[],
+  tick(){const blk=(T,x,z)=>{for(const o of solids)if(o.minX<x+T.hx-.02&&o.maxX>x-T.hx+.02&&o.minZ<z+T.hz-.02&&o.maxZ>z-T.hz+.02)return true;
+      for(const O of this.list)if(O!==T&&Math.abs(O.wx-x)<O.hx+T.hx-.02&&Math.abs(O.wz-z)<O.hz+T.hz-.02)return true;return false};
+    for(const T of this.list){const cx=Math.max(T.wx-T.hx,Math.min(P.pos.x,T.wx+T.hx)),cz=Math.max(T.wz-T.hz,Math.min(P.pos.z,T.wz+T.hz));
+      let dx=P.pos.x-cx,dz=P.pos.z-cz,d=Math.hypot(dx,dz);if(d>=P.r)continue;
+      let pen;if(d>1e-4){pen=P.r-d;dx/=d;dz/=d}else{dx=P.pos.x-T.wx;dz=P.pos.z-T.wz;const l=Math.hypot(dx,dz)||1;dx/=l;dz/=l;pen=P.r}
+      if(pen<.0005)continue;
+      const nx=T.wx-dx*pen,nz=T.wz-dz*pen; // empurra o carrinho para longe do jogador
+      if(blk(T,nx,nz)){P.pos.x+=dx*pen;P.pos.z+=dz*pen;continue}
+      T.wx=nx;T.wz=nz;T.g.position.x=nx-AUT.cx;T.g.position.z=nz-AUT.cz}}};
+const MORG={items:[],bodies:[],use:-1,s0:0,
+  set(i,o,quiet){const it=this.items[i];if(!it||it.o===(o?1:0))return;it.o=o?1:0;if(!quiet){doorSnd(o);NET.send({t:'mg',i,o:o?1:0})}},
+  toggle(i){const it=this.items[i];if(it)this.set(i,!it.o)},
+  tick(dt){if(this.dot)this.dot.visible=false;for(const it of this.items){
+      const ta=it.o?1:0,ts=(it.o&&it.a>.9)?1.3:0; // abre: porta primeiro, depois a maca; fecha: maca recolhe, depois a porta
+      if(it.s>.02&&!it.o||it.s>.02&&it.a<.7){}
+      it.s+=(ts-it.s)*Math.min(1,dt*2.6);if(Math.abs(it.s-ts)<.004)it.s=ts;
+      const da=(it.o||it.s<.05)?ta:1; // só fecha a porta com a maca já dentro
+      it.a+=(da-it.a)*Math.min(1,dt*(it.o?4.5:3));if(Math.abs(it.a-da)<.004)it.a=da;
+      it.dg.rotation.y=-it.a*1.57;it.tg.position.z=it.s;it.tg.visible=true}},
+  target(){ // só a gaveta para a qual o jogador está MIRANDO (raio da câmera contra a frente da gaveta), alcance 1,9 m
+    if(PH.dead)return null;let best=null,bd=1.9;const dir=camera.getWorldDirection(new THREE.Vector3());
+    if(dir.x>-.02)return null; // a parede das gavetas fica no -X
+    scene.updateMatrixWorld(true);
+    for(let i=0;i<this.items.length;i++){const it=this.items[i];
+      if(!it.w)it.w=it.dg.parent.localToWorld(new THREE.Vector3(it.sx,it.sy,-4.8+.2)); // centro da frente da gaveta, em coordenadas do mundo
+      const t=(it.w.x-camera.position.x)/dir.x;if(t<=0||t>=bd)continue;
+      if(Math.abs(camera.position.z+dir.z*t-it.w.z)>.42||Math.abs(camera.position.y+dir.y*t-it.w.y)>.37)continue;
+      bd=t;best={i,dist:t}}
+    return best},
+  hint(t){const it=this.items[t.i];hint.textContent=(isTouch?'USE':'[G]')+(it.o?' FECHAR':' ABRIR')+' GAVETA';hint.style.display='block';useBtn.classList.add('show');this.use=t.i;
+    if(!this.dot){this.dot=new THREE.Mesh(new THREE.SphereGeometry(.03,10,8),new THREE.MeshBasicMaterial({color:0xffffff,depthTest:false,transparent:true,opacity:.9}));this.dot.renderOrder=999;this.dot.frustumCulled=false;scene.add(this.dot)}
+    // fechada: ponto na fechadura (puxador da porta); aberta: ponto na ponta da maca
+    const lp=it.o?new THREE.Vector3(it.sx,it.sy-.22,-4.82+it.s+.06):new THREE.Vector3(it.sx+.36,it.sy,-4.76+.04);
+    this.dot.position.copy(it.dg.parent.localToWorld(lp));this.dot.visible=true}};
 (function buildAutopsy(){
   const W=AUT.W,D=AUT.D,H=AUT.H,CX=AUT.cx,CZ=AUT.cz,TH=THREE;
   const LUZ=Math.max(.2,Math.min(4,parseFloat(new URLSearchParams(location.search).get('luz'))||1)); // ?luz=1.5 ajusta o brilho das lâmpadas
@@ -110,7 +146,10 @@ MAP.room=AUT; // contrato de mapa (core/map-contract.js)
   B(W,.1,D,0,-.05,0,mat.floor);
   B(.3,.02,11,2.6,.006,0,mat.stripe);B(.3,.02,11,-4.1,.006,0,mat.stripe);B(3.6,.02,.3,0,.006,7.0,mat.stripe);B(3.6,.02,.3,0,.006,-6.0,mat.stripe);
   B(4.7,H,.1,-2.65,H/2,-D/2,mat.wall);B(3.5,H,.1,3.25,H/2,-D/2,mat.wall);B(1.8,H-2.5,.1,.6,(H+2.5)/2,-D/2,mat.wall);B(W,H,.1,0,H/2,D/2,mat.wall); // parede -z com vão do corredor (x=-0,3..1,5)
-  B(.1,H,D,-W/2,H/2,0,mat.wall);B(.1,H,D,W/2,H/2,0,mat.wall);
+  {const zz=(a,b,y0,y1)=>B(.1,y1-y0,b-a,-W/2,(y0+y1)/2,(a+b)/2,mat.wall); // parede das gavetas com vãos reais (profundidade de 2 m para fora da sala)
+   for(const [a,b] of[[-D/2,-1.26],[-.46,.42],[1.22,1.4],[2.2,D/2]])zz(a,b,0,H);
+   for(const [a,b] of[[-1.26,-.46],[.42,1.22],[1.4,2.2]]){zz(a,b,0,.74);zz(a,b,1.40,1.62);zz(a,b,2.28,H)}}
+  B(.1,H,D,W/2,H/2,0,mat.wall);
   // rodapé de borracha/aço e cantoneiras
   B(4.6,.11,.03,-2.65,.055,-D/2+.1,mat.base);B(3.4,.11,.03,3.25,.055,-D/2+.1,mat.base);B(W-.14,.11,.03,0,.055,D/2-.1,mat.base);B(.03,.11,D-.14,-W/2+.1,.055,0,mat.base);B(.03,.11,D-.14,W/2-.1,.055,0,mat.base);
   for(const sx of[-1,1])for(const sz of[-1,1])B(.05,H-.1,.05,sx*(W/2-.08),H/2,sz*(D/2-.08),mat.dsteel);
@@ -189,13 +228,15 @@ MAP.room=AUT; // contrato de mapa (core/map-contract.js)
   for(let k=0;k<5;k++){const a=k*1.2566,l=B(.3,.03,.03,Math.cos(a)*.15,.1,Math.sin(a)*.15,mat.dsteel,sb,false);l.rotation.y=-a;C(.025,.03,Math.cos(a)*.3,.02,Math.sin(a)*.3,mat.black,sb,null,8)}
   const cb=new TH.Group();cb.position.set(1.75,0,Z0+1.2);cb.rotation.y=-.12;cl.add(cb);
   B(1.1,1.65,.07,0,1.55,0,mat.wfr,cb,false);B(.96,1.5,.02,0,1.55,.045,mat.cork,cb,false);B(.07,.8,.07,-.5,.4,0,mat.dsteel,cb,false);B(.07,.8,.07,.5,.4,0,mat.dsteel,cb,false);B(1.1,.3,.06,0,.8,0,mat.wood,cb,false);B(.06,.05,.6,.5,.03,0,mat.dsteel,cb,false);B(.06,.05,.6,-.5,.03,0,mat.dsteel,cb,false);
-  // tripé com câmera, em primeiro plano à esquerda
-  const tr=new TH.Group();tr.position.set(-4.9,0,Z0+1.8);cw.add(tr);
+  // tripé com câmera: no canto do pé da mesa (x +2,3 / z -2,0 da sala), alto, com a câmera inclinada para baixo, de frente para a mesa (a imagem dela está no monitor da parede)
+  const tr=new TH.Group();tr.position.set(2.3,0,-2.0);tr.scale.setScalar(1.22);tr.rotation.y=Math.atan2(-3.1,2.1);root.add(tr);
   for(let i=0;i<3;i++){const a=i*2.094+.4,dx=Math.cos(a),dz=Math.sin(a),R=.55,Ht=1.45,L=Math.hypot(R,Ht);
     const l=C(.014,L,dx*R/2,Ht/2,dz*R/2,mat.black,tr,null,8);l.quaternion.setFromUnitVectors(new TH.Vector3(0,1,0),new TH.Vector3(-dx*R/L,Ht/L,-dz*R/L));
     C(.022,.04,dx*R,.02,dz*R,mat.dsteel,tr,null,8);B(.03,.03,.03,dx*R*.5,Ht*.5,dz*R*.5,mat.dsteel,tr,false)}
   C(.05,.1,0,1.42,0,mat.dsteel,tr,null,10);C(.025,.16,0,1.52,0,mat.black,tr,null,8);B(.03,.35,.03,.12,1.5,0,mat.black,tr,false).rotation.z=.5;
-  B(.16,.02,.16,0,1.61,0,mat.dsteel,tr,false);B(.14,.16,.3,0,1.7,0,mat.black,tr,false);C(.055,.14,0,1.71,.22,mat.dsteel,tr,[Math.PI/2,0,0],14);C(.045,.02,0,1.71,.3,mat.glass,tr,[Math.PI/2,0,0],14);
+  B(.16,.02,.16,0,1.61,0,mat.dsteel,tr,false);
+  {const hd=new TH.Group();hd.position.set(0,1.7,0);hd.rotation.x=.42;tr.add(hd); // cabeça da câmera: inclinada ~24° para baixo
+   B(.14,.16,.3,0,0,0,mat.black,hd,false);C(.055,.14,0,.01,.22,mat.dsteel,hd,[Math.PI/2,0,0],14);C(.045,.02,0,.01,.3,mat.glass,hd,[Math.PI/2,0,0],14)}
   B(.1,.07,.1,0,1.76,-.2,mat.black,tr,false);B(.03,.03,.2,0,1.8,0,mat.black,tr,false);
   // ---- parede à direita do corpo (+z): vitrine de vidro, bancada de madeira, microscópio, cortiça ----
   const mw=grp(0,0,0,Math.PI);CUR=mw;const Zm=-D/2;
@@ -219,14 +260,15 @@ MAP.room=AUT; // contrato de mapa (core/map-contract.js)
       for(let x=0;x<w;x+=2){const v=(RNG()-.5)*34;g.fillStyle=`rgba(${v>0?255:20},${v>0?200:10},${v>0?150:0},${Math.abs(v)/150})`;g.beginPath();g.moveTo(x,0);for(let y=0;y<=h;y+=32)g.lineTo(x+Math.sin(y*.03+x*.2)*1.6,y);g.lineTo(x+2,h);g.lineTo(x+2,0);g.fill()}
       g.fillStyle='rgba(0,0,0,.45)';g.fillRect(0,0,3,h);g.fillRect(w/2-1,0,3,h);spk(g,w,h,500,.08)},null,[1.8,3.4],1),
     wv=MT(0xffffff,.55,0,null,veneer),pane=MT(0x0c0d0e,.5,.2),stl=MT(0x454c4e,.5,.1);
-  B(6.4,H-.1,.06,0,(H-.1)/2,Z4+.08,wv,CUR,false);                          // madeira
+  {const hw=H-.1,seg=(x0,x1,y0,y1)=>B(x1-x0,y1-y0,.06,(x0+x1)/2,(y0+y1)/2,Z4+.08,wv,CUR,false); // madeira, com vãos abertos para as gavetas
+   for(const [a,b] of[[-3.2,-2.2],[-1.4,-1.22],[-.42,.46],[1.26,3.2]])seg(a,b,0,hw);
+   for(const [a,b] of[[-2.2,-1.4],[-1.22,-.42],[.46,1.26]]){seg(a,b,0,.74);seg(a,b,1.40,1.62);seg(a,b,2.28,hw)}}
   B(6.4,.14,.07,0,.07,Z4+.09,mat.base,CUR,false);                          // rodapé escuro
   for(const cx of[-1.8,-.82,.86]){
-    B(.98,2.6,.08,cx,1.3,Z4+.14,mat.black,CUR,false);                       // módulo preto
+    for(const q of[-1,1])B(.09,2.6,.08,cx+q*.445,1.3,Z4+.14,mat.black,CUR,false);   // módulo preto, com vãos abertos para as gavetas
+    B(.8,.74,.08,cx,.37,Z4+.14,mat.black,CUR,false);B(.8,.22,.08,cx,1.51,Z4+.14,mat.black,CUR,false);B(.8,.32,.08,cx,2.44,Z4+.14,mat.black,CUR,false);
     B(1.1,.1,.34,cx,.05,Z4+.27,mat.black,CUR,false);                        // degrau escuro no pé
     for(const [y,h] of[[1.95,.74],[1.07,.74]]){
-      B(.84,h,.05,cx,y,Z4+.2,stl,CUR,false);B(.8,h-.08,.012,cx,y,Z4+.23,mat.steel,CUR,false);           // porta de aço + chapa escovada
-      B(.1,.035,.03,cx,y+h/2-.14,Z4+.24,mat.dsteel,CUR,false);B(.035,.12,.03,cx+.36,y,Z4+.24,mat.dsteel,CUR,false); // puxador e trava
       for(const k of[-1,0,1])B(.035,.1,.04,cx-.44,y+k*h*.32,Z4+.2,mat.dsteel,CUR,false)}}                   // dobradiças
   for(const gx of[-2.9,0,1.8]){B(.38,.1,.02,gx,2.95,Z4+.12,mat.black,CUR,false);for(let k=0;k<4;k++)B(.34,.006,.01,gx,2.92+k*.02,Z4+.135,mat.dsteel,CUR,false)}
   // painel de controle à direita: moldura preta com display de chaves + caixa de comando com botões e botões giratórios
@@ -242,13 +284,6 @@ MAP.room=AUT; // contrato de mapa (core/map-contract.js)
     solCand.push({explicit:[-5,-1.9,q>0?-5.6:5.5,q>0?-5.5:5.6]})}
   B(.5,.75,.3,-2.5,1.25,Z4+.2,MT(0x6f777b,.5,.3),CUR,false);for(let k=0;k<3;k++)B(.42,.01,.02,-2.5,1.0+k*.22,Z4+.355,mat.black,CUR,false);
   {const wl=new TH.PointLight(0xdfffe8,.25*LUZ,6,1.4);wl.position.set(0,2.6,0);fw.add(wl);wl.position.set(0,2.6,Z4+2.8);addL(wl,.25*LUZ)}
-  // bancada de aço baixa atrás da mesa, com balde, balança e bandeja
-  {const bx=-.35,bz=Z4+1.1;B(1.7,.04,.5,bx,.9,bz,mat.steel);for(const dx of[-.8,.8])for(const dz of[-.2,.2])B(.04,.9,.04,bx+dx,.45,bz+dz,mat.steel,CUR,false);B(1.6,.04,.4,bx,.2,bz,mat.dsteel,CUR,false);
-   C(.11,.22,bx-.5,1.03,bz,mat.white,CUR,null,16);C(.09,.04,bx+.35,.94,bz,mat.steel,CUR,null,18);C(.12,.03,bx+.35,1.1,bz,mat.white,CUR,[Math.PI/2,0,0],18);B(.02,.2,.02,bx+.35,1.0,bz,mat.steel,CUR,false);B(.3,.02,.2,bx+.7,.93,bz,mat.steel,CUR,false)}
-  // maca dobrável de aço à direita (estrutura aberta em X)
-  {const g=grp(2.2,0,Z4+2.3,.25,fw);for(const q of[-1,1])B(1.9,.04,.04,0,.82,q*.3,mat.steel,g,false);for(const q of[-.9,.9])B(.04,.04,.64,q,.82,0,mat.steel,g,false);
-   for(const q of[-.7,.7]){for(const sd of[-1,1]){const l=B(.03,1.0,.03,q,.4,0,mat.steel,g,false);l.rotation.x=sd*.55}for(const dz of[-.3,.3]){C(.04,.03,q,.04,dz,mat.black,g,[Math.PI/2,0,0],10)}}
-   B(1.4,.03,.03,0,.45,0,mat.dsteel,g,false)}
   // ---- parede à esquerda do corpo (-z): estante de aço com suprimentos + porta dupla ----
   const lw=grp(0,0,0,0);CUR=lw;const Zl=-6.5; // parede -z recua só 1 m depois do pilar; a +z recua 2,5 m
   for(let i=0;i<4;i++)B(1.2,.04,.5,-1.15,.4+i*.55,Zl+.3,mat.steel,CUR,false);for(const sx of[-1.75,-.55])B(.04,2.4,.5,sx,1.2,Zl+.3,mat.steel);
@@ -272,6 +307,7 @@ MAP.room=AUT; // contrato de mapa (core/map-contract.js)
    for(let k=0;k<3;k++)B(.1,.015,.02,rx-.3,1.6-k*.04,fz-.285,mat.black,root,false);
    B(.8,H,.9,2.3,H/2,-5.05,mat.brown);
    B(.06,.55,.9,-4.93,2.3,-4.6,mat.black,root,false);B(.01,.45,.8,-4.89,2.3,-4.6,MT(0x2a3a8a,.4,0,{emissive:0x1a2a70}),root,false);
+   {const tx=new TH.TextureLoader().load('assets/cam-feed.jpg');tx.encoding=TH.sRGBEncoding;const sc=new TH.Mesh(new TH.PlaneGeometry(.8,.45),new TH.MeshBasicMaterial({map:tx,color:0xcfd8d6,fog:false}));sc.position.set(-4.883,2.3,-4.6);sc.rotation.y=Math.PI/2;root.add(sc)} // imagem da câmera do tripé
    }
   // parede -z falsa (recuo de 1 m depois do pilar; o recuo maior fica só do lado +z)
   B(1.6,H,.1,-1.1,H/2,-6.55,mat.wall,root,false);B(.4,H,.1,1.7,H/2,-6.55,mat.wall,root,false);B(1.8,H-2.5,.1,.6,(H+2.5)/2,-6.55,mat.wall,root,false);
@@ -296,6 +332,7 @@ MAP.room=AUT; // contrato de mapa (core/map-contract.js)
    const e=grp(-4.5,0,3.5,0,root);B(.4,.5,.4,0,.25,0,mat.black,e);C(.015,.7,.1,.85,0,mat.black,e,null,6);B(.3,.03,.03,.2,1.2,0,mat.black,e,false);B(.12,.1,.12,.35,1.2,0,mat.dsteel,e,false);
    B(.18,.18,.18,-3.9,.09,4.6,MT(0xd8761e,.6),root,false)}
   // ---- carrinhos de tubo cromado com bandejas ----
+  let TPOST=false;
   function trolley(x,z,ry=0,fm=mat.steel){const g=new TH.Group();g.position.set(x,0,z);g.rotation.y=ry;root.add(g);
     for(const dx of[-.42,.42])for(const dz of[-.28,.28])C(.017,.95,dx,.5,dz,fm,g,null,8);
     for(let i=0;i<3;i++){B(.88,.03,.58,0,.15+i*.35,0,fm,g,false);B(.88,.05,.02,0,.18+i*.35,.29,fm,g,false);B(.88,.05,.02,0,.18+i*.35,-.29,fm,g,false)}
@@ -303,8 +340,8 @@ MAP.room=AUT; // contrato de mapa (core/map-contract.js)
     for(const dx of[-.42,.42])for(const dz of[-.28,.28])C(.04,.03,dx,.04,dz,mat.black,g,[Math.PI/2,0,0],10);
     B(.5,.03,.3,-.1,.88,0,mat.tray,g,false);B(.2,.08,.15,.25,.9,.05,mat.yellow,g,false);B(.18,.06,.14,-.2,.92,0,mat.white,g,false);B(.6,.08,.4,0,.2,0,mat.cloth,g,false);B(.3,.05,.2,.1,.54,0,mat.white,g,false);C(.1,.06,-.2,.57,.05,mat.blue,g,null,12);
     for(let i=0;i<4;i++)B(.12,.008,.012,-.25+i*.04,.905,-.08+i*.03,mat.steel,g,false);
-    solCand.push({explicit:[x-.5,x+.5,z-.38,z+.38]})}
-  trolley(-2.4,1.6,.1);trolley(-.3,1.8,0,mat.navy);
+    if(!TPOST)solCand.push({explicit:[x-.5,x+.5,z-.38,z+.38]});return g}
+  // (os 2 carrinhos ao lado da mesa são criados depois da fusão, para poderem ser empurrados)
   solCand.push({explicit:[-1.25,1.25,-.55,.55]}); // mesa
   // ===== corredor da casa (atrás da porta dupla): lambril de madeira escura, parede verde-escura, pendentes âmbar, lobby do elevador ao fundo =====
   CUR=root;AUTOSOL=false;
@@ -362,6 +399,42 @@ MAP.room=AUT; // contrato de mapa (core/map-contract.js)
     geo.setIndex(new TH.BufferAttribute(I,1));geo.computeBoundingSphere();geo.computeBoundingBox();
     const mesh=new TH.Mesh(geo,m);mesh.castShadow=mesh.receiveShadow=!basic&&!m.transparent;mesh.matrixAutoUpdate=false;scene.add(mesh);hitMeshes.push(mesh)}
   for(const s of sols)solids.push(s);
+  // ===== gavetas do necrotério (fora da fusão: cada uma é independente). Abrem como no set: a PORTA gira na dobradiça da esquerda e depois a MACA desliza para a sala (+Z local = +X do mundo), pés para fora, com etiqueta no dedão. As 2 de baixo do bloco da esquerda têm corpos cobertos por lençol =====
+  {const Z4=-W/2,fwd=grp(.5,0,0,Math.PI/2,root),lm=m=>{const c=m.clone();c.vertexColors=false;return c},
+     stl=MT(0x454c4e,.5,.1),stS=lm(mat.steel),stD=lm(mat.dsteel),sheet=MT(0xc6ccc8,.95),sheetD=MT(0x9aa09c,.95),skin=MT(0x8c8984,.9),tag=MT(0xe8e8e0,.8);
+   for(const cx of[-1.8,-.82,.86])for(const [y,h] of[[1.95,.74],[1.07,.74]]){
+      // interior da gaveta: forro escuro (fundo, laterais, teto e piso) dentro do vão atrás da porta
+      {const hh=h-.08,dp=2.1,zc=Z4+.05-dp/2,ci=MT(0x474f53,.6),ce=new TH.Color(0x1d2326);ci.emissive=ce; // vão real: caixa oca de 2,1 m para fora da sala (sem forro à frente)
+       B(.8,hh,.02,cx,y,Z4+.05-dp,ci,fwd,false);B(.02,hh,dp,cx-.4,y,zc,ci,fwd,false);B(.02,hh,dp,cx+.4,y,zc,ci,fwd,false);
+       B(.8,.02,dp,cx,y+hh/2,zc,ci,fwd,false);B(.8,.02,dp,cx,y-hh/2,zc,ci,fwd,false)}
+      // porta: pivô na dobradiça esquerda (cx-.44); aberta ~100° para a sala
+      const dg=new TH.Group();dg.position.set(cx-.44,0,Z4+.2);fwd.add(dg);
+      B(.84,h,.05,.44,y,0,stl,dg,false);B(.8,h-.08,.012,.44,y,.03,stS,dg,false);
+      B(.1,.035,.03,.44,y+h/2-.14,.04,stD,dg,false);B(.035,.12,.03,.8,y,.04,stD,dg,false);
+      // maca: sobe do fundo da gaveta; só fica visível quando a porta já abriu
+      const tg=new TH.Group();fwd.add(tg);      const ty=y-.26,tl=2.0,zf=Z4+.18;
+      B(.7,.025,tl,cx,ty,zf-tl/2,stS,tg,false);B(.74,.04,.03,cx,ty+.02,zf,stD,tg,false);                 // maca + testeira
+      B(.03,.05,tl,cx-.355,ty+.02,zf-tl/2,stD,tg,false);B(.03,.05,tl,cx+.355,ty+.02,zf-tl/2,stD,tg,false);
+      if((cx===-1.8||cx===-.82)&&y<1.5){ // corpo (modelo de personagem, carregado em cadaver.js): pés para fora, etiqueta no dedão
+        MORG.bodies.push({tg,x:cx,zf:zf-.1,top:ty+.0125,f:cx===-1.8?'casual_Male_G':'casual_Male_K',sheet:cx!==-1.8});
+        const tg2=B(.055,.006,.11,cx-.1,ty+.2,zf-.05,tag,tg,false);tg2.rotation.z=.4}
+      MORG.items.push({dg,tg,a:0,s:0,o:0,sx:cx+.0,sy:y});}}
+  // ===== carrinhos empurráveis (um de cada lado da mesa): criados depois da fusão, com materiais sem cor de vértice =====
+  {const keys=Object.keys(mat),saved={};for(const k of keys)saved[k]=mat[k];
+   for(const k of keys)if(saved[k]&&saved[k].isMaterial){const c=saved[k].clone();c.vertexColors=false;mat[k]=c}
+   TPOST=true;
+   for(const [x,z,ry,nv] of[[-.2,1.25,0,0],[.2,-1.25,Math.PI,1]]){const g=trolley(x,z,ry,nv?mat.navy:mat.steel);TROL.list.push({g,wx:AUT.cx+x,wz:AUT.cz+z,hx:.47,hz:.32})}
+   // maca de transporte com rodinhas (perto do pilar à esquerda do painel de gavetas): colchão, grades, cabeceira, rodízios; empurrável
+   {const g=new TH.Group();g.position.set(-2.85,0,3.45);g.rotation.y=Math.PI/2;root.add(g);const st=mat.steel,ds=mat.dsteel,bk=mat.black,mt=MT(0x34443f,.95),pw=MT(0xc2cac6,.95);
+    for(const q of[-1,1]){B(1.84,.045,.045,0,.7,q*.28,st,g,false);B(1.5,.03,.03,0,.26,q*.26,ds,g,false);B(1.1,.025,.02,.05,.99,q*.31,st,g,false); // longarinas, quadro baixo e grades laterais
+      for(const x of[-.8,.8]){C(.02,.64,x,.37,q*.26,st,g,null,8);C(.035,.03,x,.06,q*.26,bk,g,[Math.PI/2,0,0],12);B(.03,.1,.03,x,.12,q*.26,ds,g,false)} // pernas, rodízios, garfos
+      for(const x of[-.45,.55])B(.02,.2,.02,x,.89,q*.31,st,g,false)} // balaústres das grades
+    for(const x of[-.85,0,.85])B(.04,.04,.56,x,.7,0,st,g,false);B(.04,.03,.52,-.8,.26,0,ds,g,false);B(.04,.03,.52,.8,.26,0,ds,g,false);
+    B(1.8,.02,.56,0,.725,0,st,g,false);B(1.78,.08,.58,0,.78,0,mt,g,false);B(.36,.07,.5,-.68,.855,0,pw,g,false); // estrado, colchão e travesseiro
+    B(.03,.2,.58,-.92,.82,0,st,g,false);B(.03,.2,.58,.92,.78,0,st,g,false); // cabeceira e peseira
+    for(const q of[-1,1])B(.03,.42,.03,-.95,.97,q*.27,st,g,false);B(.03,.03,.57,-.95,1.19,0,st,g,false); // puxador na cabeceira
+    TROL.list.push({g,wx:AUT.cx-2.85,wz:AUT.cz+3.45,hx:.36,hz:1.0})}
+   TPOST=false;for(const k of keys)mat[k]=saved[k]}
   // ===== porta dupla do fundo: duas folhas independentes (fora da fusão), registradas no sistema de portas (tecla G) por scenery-doors.js =====
   AUT.leaves=[];
   {const zD=CZ+Zl+.18,xc=CX+.6,lm=m=>{const c=m.clone();c.vertexColors=false;return c},LM={doorD:lm(mat.doorD),wood:lm(mat.wood),dwood:lm(mat.dwood),black:lm(mat.black),steel:lm(mat.steel)};

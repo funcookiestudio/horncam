@@ -89,6 +89,8 @@ const autCam=(()=>{const c=document.createElement('canvas');c.width=370;c.height
   g.fillStyle='#5b6664';g.fillRect(200,226,8,40);g.fillRect(312,226,8,40);
   g.fillStyle='rgba(0,0,0,.18)';for(let y=0;y<280;y+=3)g.fillRect(0,y,370,1);
   const t=new THREE.CanvasTexture(c);t.minFilter=t.magFilter=THREE.LinearFilter;t.generateMipmaps=false;return t})();
+// o monitor da sala de autópsia mostra a mesma imagem da câmera do tripé da sala (assets/cam-feed.jpg); o desenho acima fica até a foto carregar
+{const im=new Image();im.onload=()=>{const c=autCam.image,g=c.getContext('2d');g.save();g.translate(0,c.height);g.scale(1,-1);g.drawImage(im,150,0,960,720,0,0,c.width,c.height);g.restore();autCam.needsUpdate=true};im.src='assets/cam-feed.jpg'}
 const TV_SCR=[ // m: 0 = câmera, 1 = chiado de pontos, 2 = chiado em linhas, 3 = NO SIGNAL
   {m:1,q:[244,101,353,102,352,188,246,183],r:[110,86],fps:22,b:.9,j:.2},
   {m:0,q:[433,123,615,138,618,263,437,259],r:[185,140],b:1,j:.05,ph:.3,map:'autopsia'},   // monitor da SALA DE AUTÓPSIA (antes CH 02)

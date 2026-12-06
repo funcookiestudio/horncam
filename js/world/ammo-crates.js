@@ -113,7 +113,7 @@ function ammoHint(t){
   hint.textContent=txt;hint.style.display='block';useBtn.classList.toggle('show',act);
   abUse=act?t.i:-1;
 }
-function useAct(){if(typeof PIL!=='undefined'&&PIL.use>=0){MOD.pillTake(PIL.use);return}if(typeof FSP!=='undefined'&&FSP.use>=0){MOD.fuseTake(FSP.use);return}if(abUse>=0){takeBox(abUse);return;}if(brkUse){if(brkUse.door){MOD.fbDoorUse(brkUse);return}toggleBreaker(brkUse.b.wi,brkUse.i);return;}useDoor();}
+function useAct(){if(typeof MORG!=='undefined'&&MORG.use>=0){MORG.toggle(MORG.use);return}if(typeof PIL!=='undefined'&&PIL.use>=0){MOD.pillTake(PIL.use);return}if(typeof FSP!=='undefined'&&FSP.use>=0){MOD.fuseTake(FSP.use);return}if(abUse>=0){takeBox(abUse);return;}if(brkUse){if(brkUse.door){MOD.fbDoorUse(brkUse);return}toggleBreaker(brkUse.b.wi,brkUse.i);return;}useDoor();}
 function ammoBoxTick(dt){
   const now=performance.now();
   for(const b of ABX){
@@ -125,7 +125,7 @@ function ammoBoxTick(dt){
   }
 }
 
-function worldTick(dt){const k=1-Math.exp(-dt*4);
+function worldTick(dt){const k=1-Math.exp(-dt*4);if(typeof MORG!=='undefined'){MORG.tick(dt);MORG.use=-1}if(typeof TROL!=='undefined')TROL.tick();
   for(const d of doors){if(d.broken)continue;
     if(d.gate){const tg=d.open?1:0,df=tg-d.a;                     // portão de enrolar: velocidade constante (~6,5 s), com som de corrente/metal
       if(Math.abs(df)>.002){d.a+=Math.sign(df)*Math.min(Math.abs(df),dt/6.5);d.g.scale.y=Math.max(.04,1-d.a);d.mv=true;
@@ -140,6 +140,7 @@ function worldTick(dt){const k=1-Math.exp(-dt*4);
   if(bk&&bk.dist<dd&&(!bt||bk.dist<bt.dist)){brkUse=bk;hint.textContent=(isTouch?'USE':'[G]')+' '+(bk.door?MOD.fbHint(bk):(SW[bk.b.wi][bk.i]?'DESLIGAR ':'LIGAR ')+(bk.i<7?'CORREDOR '+(bk.i+1):'ESCRITÓRIO'));hint.style.display='block';useBtn.classList.add('show');return}
   const pt2=typeof MOD.pillTarget==='function'?MOD.pillTarget():null;if(pt2&&pt2.dist<dd&&(!bt||pt2.dist<bt.dist)&&(!bk||pt2.dist<bk.dist)){MOD.pillHint(pt2);brkUse=null;return;}
   const ft=typeof MOD.fuseTarget==='function'?MOD.fuseTarget():null;if(ft&&ft.dist<dd&&(!bt||ft.dist<bt.dist)&&(!bk||ft.dist<bk.dist)){MOD.fuseHint(ft);brkUse=null;return;}
+  const mg=typeof MORG!=='undefined'?MORG.target():null;if(mg&&mg.dist<dd&&(!bt||mg.dist<bt.dist)){MORG.hint(mg);return}
   if(bt&&bt.dist<dd){ammoHint(bt);return;}
   if(dd<1e9){hint.textContent=(isTouch?'USE':'[G]')+(d.open?' FECHAR ':' ABRIR ')+(d.gate?'PORTÃO':'PORTA DE EMERGÊNCIA');hint.style.display='block';useBtn.classList.add('show');return;}
   hint.style.display='none';useBtn.classList.remove('show');}

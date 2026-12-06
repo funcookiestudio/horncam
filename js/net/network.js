@@ -51,6 +51,7 @@ function handleMsg(m){
     case 'sl':{if(typeof breakStreetLamp!=='undefined')breakStreetLamp(m.i,false);break;}
     case 'lp':{const L=lamps[m.i];if(L){SV=attn(L.p.position.x,L.p.position.z);breakLamp(m.i,false);SV=1;}break;}
     case 'sw':{const b=BRKW[m.w];if(b){SV=attn(b.x,b.z);setBreaker(m.w,m.c,!!m.v,false);SV=1}break;}
+    case 'mg':{if(typeof MORG!=='undefined')MORG.set(m.i,!!m.o,true);break;}
     case 'dr':{const d=doors[m.i];if(d){SV=attn(d.hx,d.hz);setDoor(d,!!m.o);SV=1;}break;}
     case 'abq':{if(NET.host){const b=ABX[m.i];if(b&&abLeft(b)<=0){abOpen(m.i,false,AB_CD);NET.send({t:'ab',i:m.i,w:f,c:AB_CD});}}break;}
     case 'ab':{abOpen(m.i,m.w===NET.id,m.c);break;}
