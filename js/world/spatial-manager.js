@@ -46,7 +46,7 @@ function rebuild(c){
   if(c.mesh){const i=hitMeshes.indexOf(c.mesh);if(i>=0)hitMeshes.splice(i,1);scene.remove(c.mesh);c.mesh.geometry.dispose();c.mesh=null}
   const [nx,ny,nz]=c.n,a=c.a,fr=c.fr,vs=c.vs,dims=[nx,ny,nz],st=[1,nz*nx,nx],P=[],NM=[],CO=[],IX=[],p=[0,0,0];
   const qv=[0,0,0],nn=[0,0,0];
-  const emit=(d,u,v,sg,kp,i,j,w,h,m)=>{const k=m==2?1.35:1,b=P.length/3;nn[0]=nn[1]=nn[2]=0;nn[d]=sg;
+  const emit=(d,u,v,sg,kp,i,j,w,h,m)=>{const k=m==2?(c.frk||1.35):1,b=P.length/3;nn[0]=nn[1]=nn[2]=0;nn[d]=sg;
     for(let t=0;t<4;t++){qv[d]=kp;qv[u]=(t===1||t===2)?i+w:i;qv[v]=t>=2?j+h:j;P.push(c.min.x+qv[0]*vs,c.min.y+qv[1]*vs,c.min.z+qv[2]*vs);NM.push(nn[0],nn[1],nn[2]);CO.push(k,k,k)}
     if(sg>0)IX.push(b,b+1,b+2,b,b+2,b+3);else IX.push(b,b+2,b+1,b,b+3,b+2)};
   const emitW=(d,u,v,sg,kp,i,j,w,h,m)=>{if(c.shape){for(let jj=0;jj<h;jj++)for(let ii=0;ii<w;ii++)emit(d,u,v,sg,kp,i+ii,j+jj,1,1,m);return}if(!c.warps||(w<3&&h<3)){emit(d,u,v,sg,kp,i,j,w,h,m);return}for(let jj=0;jj<h;jj+=2)for(let ii=0;ii<w;ii+=2)emit(d,u,v,sg,kp,i+ii,j+jj,Math.min(2,w-ii),Math.min(2,h-jj),m)};

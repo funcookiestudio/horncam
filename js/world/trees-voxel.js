@@ -6,18 +6,24 @@
 // Multiplayer: a conversão e a queda são locais (cada jogador vê a árvore inteira até acertá-la); a sincronização vem depois.
 (function(){
 if(typeof ILHA==='undefined'||MAP.id!=='ilha'||typeof mkChunk==='undefined')return;
-const V=THREE.Vector3,UPV=new V(0,1,0),VSZ=.12,BARK=0x4a3d30;
+const V=THREE.Vector3,UPV=new V(0,1,0),VSZ=.12,BARK=0x2c231d; // mesma cor do tronco inteiro (troncos acinzentados do mapa, ~tr×.87): a casca não muda ao ser atingida
 const SPEC=[{rt:.38,rb:.62,h:5.2},{rt:.32,rb:.55,h:4.2},{rt:.22,rb:.6,h:7.2}]; // 0 redonda · 1 pinheiro · 2 morta (cilindro do tronco, antes da escala)
 const TR=()=>ILHA.trees;
 const rad=(t,u)=>{const s=SPEC[t.type];return(s.rb+(s.rt-s.rb)*u)*(t.sx+t.sz)/2};
 const crownGeo=t=>t.type===1?TR().pineC:t.type===2?TR().deadC:TR().roundC;
 const falling=[];
+const LOGM=new THREE.MeshStandardMaterial({color:BARK,roughness:1,flatShading:true});
+// pré-aquece os programas de shader do tronco, da copa e do tronco caído (a 1ª árvore atingida compilava na hora e travava)
+setTimeout(()=>{try{const g=new THREE.BoxGeometry(.01,.01,.01);g.setAttribute('color',new THREE.BufferAttribute(new Float32Array(72).fill(1),3));
+  const ms=[VM[decMat('m',BARK)],new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,flatShading:true}),LOGM];
+  for(const m of ms){const o=new THREE.Mesh(g,m);o.position.set(0,-500,0);o.castShadow=o.receiveShadow=true;o.frustumCulled=false;scene.add(o);o.userData.warm=1}
+  renderer.compile(scene,camera)}catch(e){}},3500);
 // ---- conversão: instância → tronco em voxels + copa ----
 function convert(t){
   if(t.ch)return t.ch;
   const s=SPEC[t.type],H=s.h*t.sy,R0=rad(t,0)+.03;
   const c=mkChunk(new V(t.x-R0,t.y,t.z-R0),new V(t.x+R0,t.y+H,t.z+R0),'conc',decMat('m',BARK),VSZ);
-  c.free=true;c.hard=.45;c.dcode=BARK+2;c.tree=t;
+  c.free=true;c.hard=.45;c.dcode=BARK+2;c.tree=t;c.frk=2.2; // faces recém-expostas (miolo) bem mais claras
   voxAlloc(c);
   {const nx=c.n[0],ny=c.n[1],nz=c.n[2],vs=c.vs,a=c.a;
    for(let iy=0;iy<ny;iy++){const r=rad(t,(iy+.5)/ny)+.02;
@@ -61,7 +67,7 @@ function sever(t){
   a.fill(0,(ys+1)*lay);c.fr.fill(0,(ys+1)*lay);rebuild(c); // some a parte de cima do tronco; fica o toco
   const pv=new THREE.Group();pv.position.set(t.x,t.y+cutH,t.z);
   t.grp.remove(t.cm);t.cm.position.set(0,-cutH,0);pv.add(t.cm);
-  if(H-cutH>.35){const s=SPEC[t.type],lg=new THREE.Mesh(new THREE.CylinderGeometry(rad(t,1),rad(t,cutH/H),H-cutH,10),new THREE.MeshStandardMaterial({color:BARK,roughness:1,flatShading:true}));
+  if(H-cutH>.35){const s=SPEC[t.type],lg=new THREE.Mesh(new THREE.CylinderGeometry(rad(t,1),rad(t,cutH/H),H-cutH,10),LOGM);
     lg.position.set(0,(H-cutH)/2,0);lg.castShadow=true;pv.add(lg);t.lg=lg}
   scene.remove(t.grp);scene.add(pv);t.pv=pv;
   let dx=t.ld?t.ld[0]:Math.random()-.5,dz=t.ld?t.ld[1]:Math.random()-.5;const L=Math.hypot(dx,dz)||1;dx/=L;dz/=L;
