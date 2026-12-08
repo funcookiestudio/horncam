@@ -9,9 +9,10 @@
 (function(){
 if(typeof MAP==='undefined'||MAP.id!=='ilha')return;
 const Z={list:[],rigs:[],free:{},N:600,ACT:20,ACT_R:105,SIM_R:320,ready:false,pending:0,st:{a:0,b:0,alive:0,rigs:0,kills:0},on:true};
-window.ZOM=Z;
+window.ZOM=Z;const CORPSE_T=120,CORPSE_MAX=8; // corpo fica 2 min para ser revistado; no máximo 8 ao mesmo tempo
 const V3=THREE.Vector3,TAU=Math.PI*2;
 const VAR=[['casual_Male_G',1.78],['casual_Male_K',1.78],['casual_Female_G',1.7],['casual_Female_K',1.7],['Doctor_Male_B',1.8],['police_Female_A',1.74],['elder_Female_A',1.6],['worker_Male_constructor_B',1.82],['tradesperson_man',1.78]];
+Z.VAR=VAR;
 const WATER_Y=.95,MEM_SEE=10,MEM_HEAR=16,TURN=2.6;
 // ---- util ----
 function rng(s){let a=s>>>0;return()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
@@ -120,7 +121,7 @@ function wantRig(e){
     for(const k in Z.free)if(Z.free[k].length){const r=Z.free[k].pop();Z.rigs.splice(Z.rigs.indexOf(r),1);disposeRig(r);break}
     if(Z.rigs.length+Z.pending>=Z.ACT+8)return}
   e.pend=true;Z.pending++;
-  mkRig(e.v,e).then(rig=>{Z.pending--;e.pend=false;Z.rigs.push(rig);if(e.tier!=='A'&&!e.dead){rig.e=null;(Z.free[rig.vi]=Z.free[rig.vi]||[]).push(rig);rig.grp.visible=false;return}bind(e,rig)})
+  mkRig(e.v,e).then(rig=>{Z.pending--;e.pend=false;Z.rigs.push(rig);if(e.rm||(e.tier!=='A'&&!e.dead)){rig.e=null;(Z.free[rig.vi]=Z.free[rig.vi]||[]).push(rig);rig.grp.visible=false;return}bind(e,rig)})
    .catch(er=>{Z.pending--;e.pend=false;e.bad=(e.bad||0)+1;console.warn('zumbi',er)})}
 function bind(e,rig){
   if(rig.look!==e.id)setLook(rig,e);rig.e=e;e.rig=rig;rig.vis=true;rig.sp=0;
@@ -182,7 +183,8 @@ Z.hit=function(e,part,h,dir){
   e.sx=P.pos.x;e.sz=P.pos.z;e.sT=MEM_SEE;if(e.st!=='attack')e.st='chase';e.stun=part==='h'?.5:.28;e.flin=1;
   if(e.hp<=0)die(e,part==='h'?1:0,dir)};
 function die(e,head,dir){
-  e.dead=true;e.st='dead';e.dd=0;e.dh=Math.atan2(dir.x,dir.z);Z.st.kills++;e.cor=26;
+  e.dead=true;e.st='dead';e.dd=0;e.dh=Math.atan2(dir.x,dir.z);Z.st.kills++;e.cor=CORPSE_T;
+  {const D=Z.list.filter(q=>q.dead&&q.cor>0);if(D.length>CORPSE_MAX){D.sort((a,b)=>a.cor-b.cor);for(let i=0;i<D.length-CORPSE_MAX;i++)D[i].cor=0}}
   if(e.rig)delProx(e.rig);
   for(let i=0;i<(head?10:5);i++){if(e.rig)deb1(new V3(e.x,e.y+(head?1.65:1.2),e.z),new V3(rnd(-1,1),.5,rnd(-1,1)).normalize(),'blood',R2(.005,.012),3.5,.7)}}
 // ---- movimento ----
@@ -285,7 +287,7 @@ function tick(dt){
     for(const e of Z.list){if(e.tier==='A')continue;if(e.d<Z.SIM_R||e.st==='investigate'||e.st==='chase'||e.st==='alert'||e.st==='search'){e.tier='B';nB++}}
     Z.st.a=c.length;Z.st.b=nB;Z.st.rigs=Z.rigs.length;
     for(const e of Z.list){
-      if(e.dead)continue;if(e.tier==='A'){if(!e.rig&&!e.pend&&!(e.bad>2))wantRig(e)}
+      if(e.dead){if(!e.rig&&!e.pend&&e.d<60&&e.cor>0&&!(e.bad>2))wantRig(e);continue}if(e.tier==='A'){if(!e.rig&&!e.pend&&!(e.bad>2))wantRig(e)}
       else if(e.rig&&!e.dead)unbind(e)}
     // reposição: mantém a ilha povoada
     respT-=.2;if(respT<=0){respT=6;let al=0;for(const e of Z.list)if(!e.dead)al++;Z.st.alive=al;
@@ -296,7 +298,7 @@ function tick(dt){
   for(const e of Z.list){
     if(e.dead){
       if(e.rig){e.dd=Math.min(1,e.dd+dt*1.4);e.cor-=dt;if(e.cor<=0)e.rigWant=false}
-      else e.cor-=dt;
+      else{e.cor-=dt;e.dd=1} // sem corpo desenhado: quando aparecer, já está caído
       if(e.cor<=0){if(e.rig)unbind(e);e.rm=true;rm=true}
       continue}
     if(e.tier==='A'){think(e,dt,P0,alive,night,flash)}
