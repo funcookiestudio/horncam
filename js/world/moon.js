@@ -37,7 +37,7 @@
   const q=new THREE.Mesh(new THREE.PlaneGeometry(SZ,SZ),m);q.frustumCulled=false;q.renderOrder=-10;q.visible=false;scene.add(q);
   let k=0;
   onFrame(dt=>{const now=performance.now();
-    if(typeof active==='undefined'||!active||typeof camera==='undefined'){q.visible=false;return}
+    if(typeof active==='undefined'||!active||typeof camera==='undefined'||MAP.day){q.visible=false;return}
     const cp=camera.position,out=true; // também visível de dentro (janelas, portas e portões): paredes e teto a ocultam pelo teste de profundidade
     k+=((out?1:0)-k)*Math.min(1,dt*1.5);
     q.visible=k>.01;if(!q.visible)return;

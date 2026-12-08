@@ -10,7 +10,7 @@ function dreadTick(dt){
   if(typeof SAN==='undefined'||typeof camera==='undefined')return;
   const on=active&&GS.mode==='play'&&!PH.dead,lo=1-SAN.v/100;
   // neblina: mais densa quanto menor a sanidade, e ainda mais fora do galpão
-  if(scene.fog&&typeof OPT!=='undefined'){
+  if(scene.fog&&typeof OPT!=='undefined'&&!MAP.day){
     const tg=1+.55*lo+(SAN.out?.3*(.4+lo):0);DRD.fog+=(tg-DRD.fog)*Math.min(1,dt*.25);
     scene.fog.density=.018*(1+.9*(OPT.dark||0))*DRD.fog}
   drInit();const f=DRD.fig;if(!f)return;

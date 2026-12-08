@@ -44,6 +44,7 @@ float fogInside(vec2 p){ // 1 dentro de algum galpão (borda suave de 3 m), 0 fo
   const BGI=new THREE.Color(0x090d0a),BGO=new THREE.Color(0x14191a),OUT=new THREE.Color(0x151a17),tmp=new THREE.Color();
   let k=0;
   onFrame(dt=>{
+    if(MAP.day)return; // mapa de dia (ilha): céu, neblina e alcance da câmera são do próprio mapa
     scene.fog.color.copy(OUT);
     if(typeof dust!=='undefined'){const U=dust.material.uniforms,on=typeof flashOn!=='undefined'&&flashOn&&typeof active!=='undefined'&&active;
       UFL.x=U.cp.value.x;UFL.y=U.cp.value.y;UFL.z=U.cp.value.z;UFL.w=on?1:0;UFD.x=U.cf.value.x;UFD.y=U.cf.value.y;UFD.z=U.cf.value.z;

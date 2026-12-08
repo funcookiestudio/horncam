@@ -3,7 +3,7 @@
 // (sempre na cena: o nº de luzes não muda e não recompila shader) acompanham o jogador e ficam nos postes mais próximos. ----------
 const SLP=[],SLL=[],SLD=[],SLH=[],SLB=[]; // SLD: lâmpada quebrada; SLH: halos; SLB: bulbos (alvo dos tiros)
 (function(){
-  const add=(x,sz)=>SLP.push(new THREE.Vector3(x,8.5,sz*7.5));
+  const add=(x,sz)=>{if(!MAP.day)SLP.push(new THREE.Vector3(x,8.5,sz*7.5))}; // sem postes no mapa de dia
   for(let x=165;x<=485;x+=40)[-1,1].forEach(sz=>add(x,sz));
   for(let x=-120;x<=120;x+=30)[-1,1].forEach(sz=>add(x,sz));
   // halo luminoso em cada lâmpada: visível de longe (inclusive de dentro do galpão, pelo portão aberto)

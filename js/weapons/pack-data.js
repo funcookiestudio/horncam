@@ -18,8 +18,6 @@ const PK_DEFS=[
   {k:'M16A4',n:'M16A4',m:'M16A4',mg:'M16A4_Magazine',L:1.0,cap:30,res:120,rate:.085,auto:true,rk:.026,t:'rifle',pel:1,d:3,r:4,c:4},
   {k:'G36',n:'G36',m:'G36',mg:'G36_Magazine',L:.80,cap:30,res:120,rate:.085,auto:true,rk:.024,t:'rifle',pel:1,d:3,r:4,c:5},
   {k:'ScarH',n:'SCAR-H',m:'ScarH',mg:'ScarH_Magazine',L:.90,cap:20,res:100,rate:.095,auto:true,rk:.04,t:'rifle',pel:1,d:4,r:3,c:3},
-  {k:'XM8',n:'XM8',m:'XM8',mg:'XM8_Magazine',L:.80,cap:30,res:120,rate:.08,auto:true,rk:.022,t:'rifle',pel:1,d:3,r:4,c:5},
-  {k:'FN2000',n:'FN2000',m:'FN2000',mg:'FN2000_Magazine',L:.70,cap:30,res:120,rate:.075,auto:true,rk:.022,t:'rifle',pel:1,d:3,r:4,c:5},
   {k:'Famas',n:'FAMAS',m:'Famas',mg:'Famas_Magazine',L:.75,cap:25,res:100,rate:.07,auto:true,rk:.022,t:'rifle',pel:1,d:3,r:5,c:4},
   {k:'M1Garand',n:'M1 GARAND',m:'M1Garand',mg:null,L:1.1,cap:8,res:48,rate:.28,auto:false,rk:.07,t:'rifle',pel:1,d:4,r:2,c:3},
   {k:'Spas12',n:'SPAS-12',m:'Spas_12',mg:null,L:.95,cap:8,res:32,rate:.7,auto:false,rk:.1,t:'shotgun',pel:9,d:5,r:1,c:3},

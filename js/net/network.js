@@ -35,7 +35,7 @@ function handleMsg(m){
   const f=m.f;
   switch(m.t){
     case 'st':{const r=NET.rem[f];if(r)applyState(r,m);break;}
-    case 'sh':{const r=NET.rem[f];if(!r)break;r.mzT=.06;SV=attn(r.cur.x,r.cur.z);sfx('shot');SV=1;break;}
+    case 'sh':{const r=NET.rem[f];if(!r)break;if(m.s){SV=attn(r.cur.x,r.cur.z);nz(.08,.6,1400,.3,3,.3);tn(240,90,.05,.35);SV=1;break}r.mzT=.06;SV=attn(r.cur.x,r.cur.z);sfx('shot');SV=1;break;}
     case 'vi':{SV=attn(m.p[0],m.p[2]);voxFx(new V3(...m.p),new V3(...m.n),new V3(...m.d),m.c,m.b|0,m.s,false,m.mt);SV=1;break;}
     case 'di':{SV=attn(m.p[0],m.p[2]);decFx(m.k,m.q,m.p,m.n,m.d,m.c,m.s,false);SV=1;break;}
     case 'sr':{SV=attn(m.p[0],m.p[2]);steelFx(new V3(...m.p),new V3(...m.n),new V3(...m.d),false);SV=1;break;}

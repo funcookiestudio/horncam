@@ -31,7 +31,7 @@
 <div id="shut"><div class="h t"></div><div class="h u"></div><div class="l"></div></div>
 <div id="boot"><div class="h t"></div><div class="h u"></div><div class="l"></div></div>
 <div id="hud">
-  <div id="rec"><i></i>REC</div>
+  <div id="rec"><i></i>REC <span id="gclk"></span></div>
   <div id="ts">--</div>
   <div id="hr"><canvas id="ecg" width="300" height="68"></canvas></div>
   <div id="sn"><canvas id="eeg" width="300" height="68"></canvas><span id="snl">EEG</span></div>
@@ -65,7 +65,7 @@
   <h1>ISLAND OF THE DEAD</h1>
   <p id="sub">FPV · CENTRO LOGÍSTICO</p>
   <b id="startbtn">JOGAR SOLO</b>
-  <div id="mapsel"><button type="button" data-m="galpao">GALPÕES</button><button type="button" data-m="sanatorio">SANATÓRIO</button><button type="button" id="mapgo" disabled>IR ▸</button><button type="button" id="mapback">‹ VOLTAR</button></div>
+  <div id="mapsel"><button type="button" data-m="galpao">GALPÕES</button><button type="button" data-m="sanatorio">SANATÓRIO</button><button type="button" data-m="ilha">ILHA</button><button type="button" id="mapgo" disabled>IR ▸</button><button type="button" id="mapback">‹ VOLTAR</button></div>
   <div id="lobby" class="mp-off">
     <button id="mpbtn" type="button">MULTIPLAYER</button>
     <input id="nm" maxlength="12" placeholder="SEU NOME" autocomplete="off">
@@ -89,6 +89,11 @@
     <div class="row"><span>ESTÁTICA TV</span><input id="opttv" type="range" min="0" max="100" step="5"><span id="opttvv"></span></div>
     <div class="row"><span>AMBIENTE</span><button id="opthorror" type="button">LIGADO</button></div>
     <h3 class="sec">IMAGEM</h3>
+    <div id="cyrows" hidden>
+      <div class="row"><span>CICLO DIA/NOITE</span><button id="optcyc" type="button">LIGADO</button></div>
+      <div class="row"><span>DURAÇÃO DO DIA</span><input id="optcycm" type="range" min="1" max="60" step="1"><span id="optcycmv"></span></div>
+      <div class="row"><span>HORA</span><input id="optcych" type="range" min="0" max="95" step="1"><span id="optcychv"></span></div>
+    </div>
     <div class="row"><span>ESCURIDÃO</span><input id="optdark" type="range" min="0" max="100" step="5"><span id="optdarkv"></span></div>
     <div class="row"><span>REFLEXOS</span><button id="optrefl" type="button">LIGADO</button><input id="optreflI" type="range" min="0" max="100" step="5"><span id="optreflv"></span></div>
     <div class="row"><span>SUJEIRA</span><button id="optdirt" type="button">LIGADO</button></div>
@@ -125,13 +130,14 @@
   </div>
 </div>
 
-<script>window.MAPA=(function(){var h=location.hash.slice(1),q=new URLSearchParams(location.search).get('mapa');return (h==='sanatorio'||(h!=='galpao'&&h!=='autopsia'&&q==='sanatorio'))?'sanatorio':(h==='autopsia'||(h!=='galpao'&&q==='autopsia'))?'autopsia':'galpao'})();
+<script>window.MAPA=(function(){var h=location.hash.slice(1),q=new URLSearchParams(location.search).get('mapa');return (h==='ilha'||(h!=='galpao'&&h!=='autopsia'&&h!=='sanatorio'&&q==='ilha'))?'ilha':(h==='sanatorio'||(h!=='galpao'&&h!=='autopsia'&&q==='sanatorio'))?'sanatorio':(h==='autopsia'||(h!=='galpao'&&q==='autopsia'))?'autopsia':'galpao'})();
 (function(){var au=window.MAPA==='autopsia';
 try{var p=sessionStorage.getItem('iod_pick');if(p){sessionStorage.removeItem('iod_pick');if(p===window.MAPA){window.IOD_SEL=p;document.getElementById('ov').classList.add('pick')}}}catch(x){}
-if(au)document.getElementById('sub').textContent='FPV · SALA DE AUTÓPSIA';if(window.MAPA==='sanatorio')document.getElementById('sub').textContent='FPV · SANATÓRIO BLACKRIDGE'})()</script>
+if(au)document.getElementById('sub').textContent='FPV · SALA DE AUTÓPSIA';if(window.MAPA==='sanatorio')document.getElementById('sub').textContent='FPV · SANATÓRIO BLACKRIDGE';if(window.MAPA==='ilha')document.getElementById('sub').textContent='FPV · ILHA BLACKRIDGE'})()</script>
 <link rel="preload" as="image" href="assets/menu-bg.jpg">
 <link rel="prefetch" href="js/world/map-autopsy.js">
 <link rel="prefetch" href="js/world/map-sanatorio.js">
+<link rel="prefetch" href="js/world/map-ilha.js">
 <link rel="prefetch" href="js/world/map-warehouse.js">
 <!-- Bibliotecas: three.js r128 fica em js/vendor (sem depender de CDN). PeerJS e os loaders OBJ/MTL carregam sob demanda, também de js/vendor, com CDN como reserva -->
 <script src="js/vendor/three.min.js"></script>
@@ -146,7 +152,7 @@ if(au)document.getElementById('sub').textContent='FPV · SALA DE AUTÓPSIA';if(w
 <script src="js/rendering/lv-shader.js"></script>
 <script src="js/world/instancing.js"></script>
 <script src="js/world/voxel-system.js"></script>
-<script>document.write('<script src="js/world/map-'+(window.MAPA==='autopsia'?'autopsy':window.MAPA==='sanatorio'?'sanatorio':'warehouse')+'.js"><\/script>')</script>
+<script>document.write('<script src="js/world/map-'+(window.MAPA==='autopsia'?'autopsy':window.MAPA==='sanatorio'?'sanatorio':window.MAPA==='ilha'?'ilha':'warehouse')+'.js"><\/script>'+(window.MAPA==='ilha'?'<script src="js/world/ilha-ciclo.js"><\/script>':''))</script>
 <script src="js/world/spatial-manager.js"></script>
 <script src="js/world/rebar.js"></script>
 <script src="js/effects/debris.js"></script>
@@ -205,6 +211,7 @@ if(au)document.getElementById('sub').textContent='FPV · SALA DE AUTÓPSIA';if(w
 <script src="js/ui/flow.js"></script>
 <script src="js/weapons/pack.js"></script>
 <script src="js/player/fp-body.js"></script>
+<script src="js/weapons/scope.js"></script>
 <script src="js/world/cadaver.js"></script>
 <script src="js/audio/spatial.js"></script>
 <script src="js/effects/muzzle-smoke.js"></script>

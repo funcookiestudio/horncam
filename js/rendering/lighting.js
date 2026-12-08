@@ -10,7 +10,8 @@ let flashPrev=false,flT=0,flDip=1,flFail=0,flTog=0,flOn=true;
 function lightTick(dt){
   // sombra da lanterna: só é redesenhada com ela ligada
   const sm=renderer.shadowMap;
-  if(flashOn){
+  if(MAP.day){/* mapa de dia: o próprio mapa controla quando a sombra do sol é redesenhada */}
+  else if(flashOn){
     sm.autoUpdate=true;
     if(!flashPrev)sm.needsUpdate=true;
   }else{sm.autoUpdate=false;sm.needsUpdate=false;}

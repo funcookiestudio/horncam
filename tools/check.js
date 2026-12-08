@@ -4,10 +4,10 @@
 // nome usado sem declaração em lugar nenhum e símbolo global que ninguém usa. Sai com código 1 se achar erro de sintaxe, duplicata ou nome sem declaração.
 const fs=require('fs'),path=require('path'),acorn=require('acorn'),walk=require('acorn-walk');
 const root=path.join(__dirname,'..');
-const mapa=process.argv[2]==='autopsia'?'autopsia':process.argv[2]==='sanatorio'?'sanatorio':'galpao';
+const mapa=process.argv[2]==='autopsia'?'autopsia':process.argv[2]==='sanatorio'?'sanatorio':process.argv[2]==='ilha'?'ilha':'galpao';
 const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
 const order=[...html.matchAll(/<script src="(js\/[^"+]+\.js)"/g)].map(m=>m[1]).filter(f=>!f.startsWith('js/vendor/')); // bibliotecas de terceiros ficam de fora
-order.splice(order.indexOf('js/world/spatial-manager.js'),0,mapa==='autopsia'?'js/world/map-autopsy.js':mapa==='sanatorio'?'js/world/map-sanatorio.js':'js/world/map-warehouse.js');
+order.splice(order.indexOf('js/world/spatial-manager.js'),0,mapa==='autopsia'?'js/world/map-autopsy.js':mapa==='sanatorio'?'js/world/map-sanatorio.js':mapa==='ilha'?'js/world/map-ilha.js':'js/world/map-warehouse.js');
 // nomes que o navegador/bibliotecas já fornecem
 const builtins=new Set(Object.getOwnPropertyNames(globalThis));
 `window document navigator location localStorage sessionStorage performance requestAnimationFrame cancelAnimationFrame setTimeout clearTimeout setInterval clearInterval THREE Peer AudioContext webkitAudioContext fetch URL URLSearchParams Image Audio Blob FileReader XMLHttpRequest WebSocket MediaRecorder screen history console alert confirm prompt getComputedStyle matchMedia devicePixelRatio innerWidth innerHeight addEventListener removeEventListener dispatchEvent Event CustomEvent KeyboardEvent MouseEvent TouchEvent PointerEvent OffscreenCanvas ImageData crypto MutationObserver ResizeObserver IntersectionObserver AbortController Notification caches self indexedDB atob btoa structuredClone queueMicrotask WebGLRenderingContext WebGL2RenderingContext HTMLElement HTMLCanvasElement DOMParser Path2D MediaStream speechSynthesis SpeechSynthesisUtterance orientation scrollTo open close focus blur OfflineAudioContext AudioBuffer Worker postMessage`.split(/\s+/).forEach(b=>builtins.add(b));

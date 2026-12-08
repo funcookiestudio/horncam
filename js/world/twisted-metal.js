@@ -171,7 +171,8 @@ function voxCollide(){
     for(let iz=iz0;iz<=iz1;iz++)for(let ix=ix0;ix<=ix1;ix++){
       let occ=false;for(let iy=iy0;iy<=iy1;iy++)if(a[(iy*nz+iz)*nx+ix]){occ=true;break}
       if(occ)pushOut(c.min.x+ix*vs,c.min.x+(ix+1)*vs,c.min.z+iz*vs,c.min.z+(iz+1)*vs)}}
-  P.pos.x=Math.max(-290,Math.min(510,P.pos.x));P.pos.z=Math.max(-270,Math.min(270,P.pos.z))}
+  const B=MAP.bounds||[-290,510,-270,270]; // limites do mundo (por mapa)
+  P.pos.x=Math.max(B[0],Math.min(B[1],P.pos.x));P.pos.z=Math.max(B[2],Math.min(B[3],P.pos.z))}
 function collide(){collide0();voxCollide();NET.push()}
 // Luminárias industriais: somente acesas, apagadas ou uma única lâmpada com falha orgânica no corredor do Galpão 01
 const lamps=[],RL=[];

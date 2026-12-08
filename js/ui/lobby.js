@@ -67,8 +67,8 @@ function joinRoom(){
     c.on('data',m=>{
       if(!m||typeof m!=='object')return;
       if(m.t==='init'){clearTimeout(to);onInit(m,code);}
-      else if(m.t==='badmap'){clearTimeout(to);setStatus('Esta sala está em outro mapa ('+(m.mp==='autopsia'?'sala de autópsia':m.mp==='sanatorio'?'sanatório':'galpões')+'). Trocando de mapa…');netReset();
-        if(m.mp==='autopsia'||m.mp==='galpao'||m.mp==='sanatorio'){try{sessionStorage.setItem('iod_join',code);sessionStorage.setItem('iod_pick',m.mp);location.hash=m.mp}catch(e){}setTimeout(()=>location.reload(),600)}}
+      else if(m.t==='badmap'){clearTimeout(to);setStatus('Esta sala está em outro mapa ('+(m.mp==='autopsia'?'sala de autópsia':m.mp==='sanatorio'?'sanatório':m.mp==='ilha'?'ilha':'galpões')+'). Trocando de mapa…');netReset();
+        if(m.mp==='autopsia'||m.mp==='galpao'||m.mp==='sanatorio'||m.mp==='ilha'){try{sessionStorage.setItem('iod_join',code);sessionStorage.setItem('iod_pick',m.mp);location.hash=m.mp}catch(e){}setTimeout(()=>location.reload(),600)}}
       else if(m.t==='full'){clearTimeout(to);setStatus('Sala cheia (máx. '+MAXP+').');netReset();}
       else if(NET.on)handle(m);
     });

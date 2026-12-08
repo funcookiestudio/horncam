@@ -7,10 +7,10 @@ const MSAA=(()=>{const q=new URLSearchParams(location.search).get('msaa'),mx=ren
 const rtOpt={minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter};
 const rt=(MSAA>0&&THREE.WebGLMultisampleRenderTarget)?Object.assign(new THREE.WebGLMultisampleRenderTarget(2,2,rtOpt),{samples:MSAA}):new THREE.WebGLRenderTarget(2,2,rtOpt);
 const post=new THREE.ShaderMaterial({
-  uniforms:{t:{value:rt.texture},time:{value:0},res:{value:new THREE.Vector2(1,1)},shake:{value:0},sig:{value:0},fk:{value:1},glare:{value:0},lpos:{value:new THREE.Vector2(.5,.5)},dk:{value:.6},dbg:{value:0}},
+  uniforms:{t:{value:rt.texture},time:{value:0},res:{value:new THREE.Vector2(1,1)},shake:{value:0},sig:{value:0},fk:{value:1},glare:{value:0},lpos:{value:new THREE.Vector2(.5,.5)},dk:{value:.6},vg:{value:1},dbg:{value:0}},
   vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position,1.);}',
   fragmentShader:`
-  varying vec2 v; uniform sampler2D t; uniform float time,shake,sig,glare,fk,dk,dbg; uniform vec2 res,lpos;
+  varying vec2 v; uniform sampler2D t; uniform float time,shake,sig,glare,fk,dk,vg,dbg; uniform vec2 res,lpos;
   float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
   void main(){
     vec2 c=v-.5; float r2=dot(c,c);
@@ -41,7 +41,7 @@ const post=new THREE.ShaderMaterial({
     if(dbg!=2.)col+=g*.12;
     if(dbg!=2.)col*=.93+.07*sin(v.y*res.y*1.6+time*8.);   // scanlines
     col*=.96+.04*sin(time*60.);              // flicker do sensor
-    if(dbg!=3.)col*=1.-clamp(smoothstep(.12,.92,length(c)*1.25)*(.9+.3*dk),0.,1.); // vinheta forte
+    if(dbg!=3.)col*=1.-clamp(smoothstep(.12,.92,length(c)*1.25)*(.9+.3*dk)*vg,0.,1.); // vinheta forte
     float sn=h(v*res*1.7+fract(time*9.)*61.);
     col=mix(col,vec3(l*.6),sig*.5);
     col+=vec3(.2,.0,.25)*sig*step(.985,h(vec2(floor(v.y*60.),floor(time*20.))));

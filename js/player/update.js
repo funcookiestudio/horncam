@@ -40,7 +40,7 @@ function update(dt){
   camera.position.set(P.pos.x+Math.cos(P.camYaw)*swayX,P.y+P.eye+bobY,P.pos.z-Math.sin(P.camYaw)*swayX);
   // tilt ao mirar: suavemente inclina a camera para a direita
   if(P.aimTilt===undefined)P.aimTilt=0;
-  P.aimTilt+=(-0.055*W.ads-P.aimTilt)*(1-Math.exp(-dt*8));
+  P.aimTilt+=(0-P.aimTilt)*(1-Math.exp(-dt*8));
   camera.rotation.order='YXZ';
   camera.rotation.y=P.camYaw;
   const wk=wakeCam(dt);

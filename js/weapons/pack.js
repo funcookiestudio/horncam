@@ -12,12 +12,15 @@ const wpnCur=()=>PK.key||0;
 const pkPivot=new THREE.Group();pkPivot.visible=false;gun.add(pkPivot);
 const PK_GRIP=new THREE.Vector3(0,-.12,.085); // base da empunhadura no espaço da arma (a mão direita fica em (0,-.075,.075))
 const PK_POUCH=new THREE.Vector3(-.15,-.2,.1);
+const PK_POUCH_MG=new THREE.Vector3(-.3,.33,.3); // minigun fica baixa no corpo: a bolsa fica perto do peito (a padrão ficava fora do alcance do braço)
 const pkHas=()=>Array.isArray(window.IOD_LOADOUT)&&window.IOD_LOADOUT.length===2;
 if(pkHas())pkLoad().then(pk=>{PK.pack=pk;PK.ready=true}).catch(e=>console.error('pack',e));
 const _pk0={eject};
 const pkT0=hs=>hs;
 function pkAmmo(){const d=PK.d;if(!PK.on||!d)return;const t=d.n+' '+W.mag+'/'+W.res+' | '+(d.auto?(W.auto?'AUTO':'SEMI'):'SEMI')+' | LUZ '+(flashOn?'ON':'OFF');if(PK.hudS!==t){PK.hudS=t;ammoEl.textContent=t}}
+const PK_SIL={Usp45:1,Kriss:1,VSS:1}; // armas silenciadas: sem clarão e com tiro abafado
 function sfxPK(d){
+  if(PK_SIL[d.k]){nz(.08,.6,1400,.3,3,.3);tn(240,90,.05,.35);return}
   if(d.t==='shotgun'){nz(.42,1,1800,.7,2.4,.6);nz(.12,.9,5200,.8,3,.3);tn(120,30,.28,1);nz(.9,.5,500,.8,1.6,.8);return}
   if(d.k==='Usp45'){sfx('shot',.3);return}
   sfx('shot');
@@ -26,9 +29,9 @@ function shoot(){
   if(!PK.on)return;
   const d=PK.d;if(PK.rl||PK.sw>=0||W.mag<=0)return;
   if(d.t==='minigun'&&PK.spin<.8)return;
-  W.mag--;W.cd=d.rate;W.rk+=d.rk*.8;W.rz+=d.rk*1.3;W.fl=.05;W.bs++;
+  W.mag--;W.cd=d.rate;W.rk+=d.rk*.8;W.rz+=d.rk*1.3;W.fl=PK_SIL[d.k]?0:.05;W.bs++;
   P.pitch=Math.min(1.45,P.pitch+d.rk*.3);P.yaw+=(Math.random()-.5)*d.rk*.25;
-  sfxPK(d);pkAmmo();NET.send({t:'sh'});
+  sfxPK(d);pkAmmo();NET.send(PK_SIL[d.k]?{t:'sh',s:1}:{t:'sh'});
   if(d.pel>1){const R=(d.t==='shotgun'&&d.k==='Spas12'?.15:.2)*(1-W.ads*.45),asp=innerHeight/innerWidth,a0=Math.random()*6.283,n=d.pel;
     for(let i=0;i<n;i++){if(i===0){hit(0,0);continue}const a=a0+(i-1)/(n-1)*6.283+(Math.random()-.5)*.5,r=R*(.45+.55*Math.random());hit(Math.cos(a)*r*asp,Math.sin(a)*r)}}
   else hit();
@@ -52,6 +55,8 @@ function pkApply(slot){
   PK.on=true;PK.slot=slot;PK.key=key;PK.d=d;PK.p=p;PK.rl=false;PK.spin=0;W.rl=false;
   W.mag=a.mag;W.res=a.res;W.auto=d.auto?a.auto:false;
   pkPivot.visible=true;pkPivot.position.copy(PK_GRIP);
+  {const f=pkPoseFor(key,d.t,p.info).fl,x=f[0]+PK_GRIP.x,y=f[1]+PK_GRIP.y+(d.oy||0),z=f[2]+PK_GRIP.z; // lanterna da arma (posição ajustada no editor de pose)
+   flashlightAttachment.position.set(x,y,z);FL_LENS.set(x,y,z-.08);flash.position.copy(FL_LENS);flash.target.position.set(x,y,-8);if(typeof beam!=='undefined')beam.position.copy(FL_LENS)}
   PK.hudS='';pkAmmo();feed(d.n+' EQUIPADA')}
 function pkSwitch(slot){
   if(!PK.ready||!pkHas()||PH.dead||PK.sw>=0||W.rl||PK.rl)return;
@@ -60,7 +65,7 @@ function pkSwitch(slot){
 addEventListener('keydown',e=>{if(e.repeat||!pkHas())return;
   if(e.code==='Digit1'||e.code==='Numpad1')pkSwitch(0);
   if(e.code==='Digit2'||e.code==='Numpad2')pkSwitch(1)},false);
-addEventListener('wheel',e=>{if(!pkHas()||document.pointerLockElement!==canvas||!PK.on)return;pkSwitch(1-PK.slot)},{passive:true});
+addEventListener('wheel',e=>{if(e.shiftKey)return;if(!pkHas()||document.pointerLockElement!==canvas||!PK.on)return;pkSwitch(1-PK.slot)},{passive:true});
 // botão ARMA (celular): alterna entre as 2 armas do loadout; o rótulo mostra a arma que entra
 (function(){const b=document.querySelector('.btn[data-a="wswap"]');if(!b)return;
   b.addEventListener('pointerdown',e=>{e.preventDefault();if(PK.on)pkSwitch(1-PK.slot)});
@@ -105,17 +110,18 @@ function pkUpdate(dt){
   const fore=new THREE.Vector3(0,I.muzzleY-.045,I.muzzleZ*.5).add(PK_GRIP);
   const pist=d.t==='pistol';
   if(pist)fore.set(-.012,.05,.0).add(PK_GRIP);
+  PK.fore=fore; // ponto padrão da mão de apoio (a 1ª pessoa usa a diferença para a pose gravada, para a recarga sair e voltar da mesma posição da mão parada)
   if(PK.rl){
     PK.rt+=dt;const u=PK.rt/PK.rT;
     const magPos=(I.magPos?I.magPos.clone():new THREE.Vector3(0,.02,0));magPos.y=I.magBottom||magPos.y;magPos.add(PK_GRIP);
     if(p.mag){
       const out=ss(.14,.4,u),inn=ss(.56,.8,u);
-      lhv=fore.clone().lerp(magPos,ss(0,.16,u)).lerp(PK_POUCH,ss(.4,.52,u)).lerp(magPos,ss(.52,.72,u)).lerp(fore,ss(.82,1,u));
+      lhv=fore.clone().lerp(magPos,ss(0,.16,u)).lerp(d.t==='minigun'?PK_POUCH_MG:PK_POUCH,ss(.4,.52,u)).lerp(magPos,ss(.52,.72,u)).lerp(fore,ss(.82,1,u));
       magVis=!(u>.42&&u<.54);magOff=u<.5?-.22*out:-.22*(1-inn);
       p.mag.position.set(0,magOff,u<.5?.03*out:0);
       if(u>=.42&&!PK.rA){PK.rA=true;sfx('rel')}}
     else{ // sem carregador separado: mão leva munição à câmara/janela, arma inclina
-      lhv=fore.clone().lerp(PK_POUCH,ss(0,.3,u)).lerp(fore.clone().add(new THREE.Vector3(.01,-.03,.2)),ss(.35,.7,u)).lerp(fore,ss(.8,1,u));
+      lhv=fore.clone().lerp(d.t==='minigun'?PK_POUCH_MG:PK_POUCH,ss(0,.3,u)).lerp(fore.clone().add(d.t==='minigun'?new THREE.Vector3(.01,.02,.04):new THREE.Vector3(.01,-.03,.2)),ss(.35,.7,u)).lerp(fore,ss(.8,1,u));
       if(u>=.5&&!PK.rA){PK.rA=true;sfx('ins')}}
     if(p.mag)p.mag.visible=magVis;
     if(u>=.78&&!PK.rB){PK.rB=true;const need=d.cap-W.mag,take=Math.min(need,W.res);W.mag+=take;W.res-=take;sfx('ins');pkAmmo()}
@@ -126,9 +132,12 @@ function pkUpdate(dt){
   PK.lhv=lhv;pkLH(lhv||fore,rx*PK.rp,rz*PK.rp);
   if(PK.rl){gun.rotation.z+=-.3*PK.rp;gun.rotation.x+=.18*PK.rp;gun.position.x+=.02*PK.rp;gun.position.y+=.04*PK.rp}
   // mira: leva a linha de mira para a altura da mira da MK4
-  pkPivot.position.y=PK_GRIP.y+(d.oy||0)*(1-W.ads)+(.0725-(PK_GRIP.y+I.topY*.95))*W.ads;
+  pkPivot.position.y=PK_GRIP.y+(d.oy||0);
   // pose do editor (pose.html) na 1ª pessoa: o quanto a posição da arma no corpo (p) foi mexida em relação à pose padrão do tipo desloca a arma na tela (some ao mirar)
-  if(PK._pk!==PK.key){PK._pk=PK.key;const po=pkPoseFor(PK.key,d.t,I).p,pb=pkPoseBase(d.t,I).p;PK._dp=[po[0]-pb[0],po[1]-pb[1],po[2]-pb[2]]}
-  {const k1=1-W.ads;gun.position.x+=PK._dp[0]*k1;gun.position.y+=PK._dp[1]*k1;gun.position.z+=PK._dp[2]*k1}
+  // fpd (pose-data): deslocamento da arma na tela (1ª pessoa) fixo, independente da altura da arma no corpo (p)
+  if(PK._pk!==PK.key){PK._pk=PK.key;const P2=pkPoseFor(PK.key,d.t,I),po=P2.p,pb=pkPoseBase(d.t,I).p;PK._dp=P2.fpd||[po[0]-pb[0],po[1]-pb[1],po[2]-pb[2]];}
+  {const k1=1;gun.position.x+=PK._dp[0]*k1;gun.position.y+=PK._dp[1]*k1;gun.position.z+=PK._dp[2]*k1}
+  if(typeof SCOPE!=='undefined'&&SCOPE.ads>.001){SCOPE.ap=SCOPE.ads;gun.position.addScaledVector(SCOPE.tf,SCOPE.ads)}else if(typeof SCOPE!=='undefined')SCOPE.ap=0 // luneta: ao mirar com sniper, a lente vai para o centro da tela (scope.js)
   if(dn>0){gun.position.y-=.30*dn;gun.rotation.x-=.55*dn}
+  PK._nomOK=dn<.01&&!PK.rl&&W.rk<.01&&Math.abs(W.rz)<.01; // arma parada (referência da pose na 1ª pessoa)
   pkAmmo()}

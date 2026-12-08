@@ -8,10 +8,10 @@ try{const o=JSON.parse(localStorage.getItem('horncam_opt')||'{}'),cl=v=>Math.max
   if(typeof o.lensDirt==='number')OPT.lensDirt=cl(o.lensDirt);if(typeof o.refl==='boolean')OPT.refl=o.refl;if(typeof o.dirt==='boolean')OPT.dirt=o.dirt}catch(e){}
 function visApply(save){
   VIS.exp=1-.4*OPT.dark;LV.gain=1-.25*OPT.dark;
-  scene.fog.density=.018*(1+.9*OPT.dark);post.uniforms.dk.value=OPT.dark;
+  if(!MAP.day)scene.fog.density=.018*(1+.9*OPT.dark);post.uniforms.dk.value=OPT.dark;
   if(save)optApply()}
 // por quadro: efeitos de ambiente só valem dentro da partida (a sala de monitores do menu não leva sujeira nem reflexo)
-function visFrame(){LVU.dirt.value=(active&&OPT.dirt)?1:0;LVU.refl.value=(active&&OPT.refl)?.15+.85*OPT.reflI:0}
+function visFrame(){LVU.dirt.value=(active&&OPT.dirt&&!MAP.day)?1:0;LVU.refl.value=(active&&OPT.refl&&!MAP.day)?.15+.85*OPT.reflI:0}
 {
   const g=id=>document.getElementById(id),dk=g('optdark'),dkv=g('optdarkv'),rb=g('optrefl'),ri=g('optreflI'),riv=g('optreflv'),db=g('optdirt'),ld=g('optlens'),ldv=g('optlensv');
   const ui=()=>{dk.value=Math.round(OPT.dark*100);dkv.textContent=Math.round(OPT.dark*100)+'%';

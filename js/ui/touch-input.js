@@ -33,7 +33,7 @@ addEventListener('touchmove',e=>{
       }else if(ry>20){joy.run=false;}
       joyRunUI(joy.run||ry<-24,joy.run);
     }else if(t.identifier===look.id){
-      P.yaw-=(t.clientX-look.x)*.0055; P.pitch=Math.max(-1.45,Math.min(1.45,P.pitch-(t.clientY-look.y)*.0055));
+      {const q_=window.SC_SENS||1;P.yaw-=(t.clientX-look.x)*.0055*q_; P.pitch=Math.max(-1.45,Math.min(1.45,P.pitch-(t.clientY-look.y)*.0055*q_));}
       look.x=t.clientX;look.y=t.clientY;
     }
   }

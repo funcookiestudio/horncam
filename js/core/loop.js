@@ -19,7 +19,7 @@ function tick(){
   const idleMenu=!active&&(GS.mode==='menu'||GS.mode==='intro'); // menu/transição: o mundo não aparece, então não gasta CPU com ele
   t0=performance.now();if(!idleMenu)fxVox(dt);if(!idleMenu)rebuildTick();visFrame();progWatch();horrorTick(dt);if(active)lvTick(dt);if(!idleMenu)fxRender();if(!idleMenu)ammoBoxTick(dt);ecgTick(dt);if(typeof sanTick==='function')sanTick(dt);runFrameHooks(dt);perfTimes.effects=performance.now()-t0;
   t0=performance.now();expo(dt);{let on=0;for(const L of RL)if(!(L.off&&L.fz<=0))on++;AMB+=((RL.length?on/RL.length:1)-AMB)*(1-Math.exp(-dt*3));}
-  hemi.intensity=(.04+.31*AMB)*EXPO; rim.intensity=(.15+.35*AMB)*EXPO;
+  hemi.intensity=MAP.day?MAP.day.hemi:(.04+.31*AMB)*EXPO; rim.intensity=(.15+.35*AMB)*EXPO;
   if(!idleMenu)lampTick(dt);perfTimes.lighting=performance.now()-t0;
   post.uniforms.time.value=time;
   t0=performance.now();

@@ -48,7 +48,7 @@
   fb.addEventListener('pointermove',e=>{
     if(!fp||e.pointerId!==fp.id)return;
     const dx=e.clientX-fp.x,dy=e.clientY-fp.y;fp.x=e.clientX;fp.y=e.clientY;
-    P.yaw-=dx*.0055;P.pitch=Math.max(-1.45,Math.min(1.45,P.pitch-dy*.0055));
+    P.yaw-=dx*.0055*(window.SC_SENS||1);P.pitch=Math.max(-1.45,Math.min(1.45,P.pitch-dy*.0055*(window.SC_SENS||1)));
   });
   ['pointerup','pointercancel'].forEach(v=>fb.addEventListener(v,e=>{if(fp&&e.pointerId===fp.id)fp=null;}));
 })();

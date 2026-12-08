@@ -20,6 +20,7 @@ function rsSet(r,f){
     const mx=new THREE.AnimationMixer(o),F=re=>gl.animations.find(a=>re.test(a.name));
     const ci=F(/^idle_/)||gl.animations[0],cw=F(/basicWalk|slowWalk/i)||F(/jog/i)||ci,cr=F(/jog|running/i)||cw;
     r.mx=mx;r.act={i:mx.clipAction(ci),w:mx.clipAction(cw),r:mx.clipAction(cr)};
+    {let hd=null;o.traverse(n=>{if(n.isBone&&/_Head$/.test(n.name))hd=n});if(hd){mx.update(0);r.g.updateMatrixWorld(true);if(!r.helm)r.helm=mkHelmet();helmAttach(r.helm,hd,r.g,(f==='little_boy_B'?1.2:f==='elder_Female_A'?1.62:1.78)/1.78)}} // capacete com câmera preso à cabeça do modelo
     for(const k in r.act){r.act[k].play();r.act[k].setEffectLevel?0:0;r.act[k].weight=k==='i'?1:0}
   }).catch(e=>{console.warn('remote-skin',e);r.skinBusy=null})}
 function rsUpdate(r,dt){

@@ -3,26 +3,48 @@
 //   rh/lh [dx,dy,dz,rx,ry,rz,ligado] mão direita/esquerda: deslocamento em relação ao ponto padrão (espaço da arma), rotação da mão (rad) e se a rotação vale
 //   sw [d,e] ângulo da asa do cotovelo (rad; + = levanta/afasta do corpo, − = abaixa/aproxima) · el/ell [x,y,z] direção do cotovelo direito/esquerdo (x é o lado, positivo = para fora) · tw [d,e] torção extra dos antebraços (rad) · rc [fração] alcance máximo do braço (menor = cotovelo mais dobrado) · dr/dl [polegar,dedos] curva dos dedos
 // Editor: pose.html (sliders + exportar). Ajustes feitos no editor ficam em localStorage 'iod_pose' e valem no jogo neste navegador; para valer para todos, exporte e cole aqui.
+// Ajustes do editor ficam em localStorage 'iod_pose'. Cópias antigas (de antes da calibração das mãos) escondiam os padrões novos: só valem se a versão bater.
+const PK_POSE_V='4';
+function pkEdits(){try{if(localStorage.getItem('iod_pose_v')!==PK_POSE_V)return {};return JSON.parse(localStorage.getItem('iod_pose')||'{}')}catch(e){return {}}}
 const PK_POSE={
-  Mp5K:{p:[.06,-.205,-.16],r:[0,0,0],rh:[.06,.01,.085,-1.3666,.1234,-.0016,1],lh:[.17,-.035,-.4,.1234,-.9916,.3284,1],el:[.635,.55,.5],ell:[.555,.415,.365],tw:[0,.02],rc:[.92],sw:[0,.985],dr:[.13,.685],dl:[.015,.805]},
-  Glock17:{p:[.05,-.175,-.385],r:[0,0,0],rh:[.045,.005,.07,-1.6516,.1234,-.0016,1],lh:[.135,-.16,-.4,1.3634,-.1666,.9484,1],el:[.635,.55,.5],ell:[.555,.415,.365],tw:[0,.02],rc:[.92],sw:[0,.985],dr:[.11,.685],dl:[-.005,.725]},
-  Usp45:{p:[.05,-.175,-.385],r:[0,0,0],rh:[.045,-.03,.07,-1.6516,.1234,-.0016,1],lh:[.135,-.2,-.4,1.3634,-.1666,.9484,1],el:[.635,.55,.5],ell:[.555,.415,.365],tw:[0,.02],rc:[.92],sw:[0,.985],dr:[.11,.685],dl:[-.005,.725]},
-  Minigun:{p:[.185,-.605,-.36],r:[.015,.085,0],rh:[.175,.13,.3,-1.5566,.1634,-.2316,1],lh:[.2,.095,-.4,2.4134,-.1666,.1634,1],el:[.6,.55,.5],ell:[.6,.55,.5],tw:[0,0],rc:[.93],sw:[0,0],dr:[-.265,1],dl:[.145,.465]},
-  Usp45_Silenced:{rh:[.045,-.03,.07,-1.6516,.1234,-.0016,1],lh:[.135,-.2,-.4,1.3634,-.1666,.9484,1]} // ajustada no editor: mãos 3 cm/4 cm mais baixas que o padrão de pistola
+  Usp45:{p:[0.05,-0.175,-0.385],r:[0,0,0],rh:[0.045,-0.02,0.07,-1.6516,0.1234,-0.0016,1],lh:[-0.065,-0.04,-0.04,1.1884,-0.0666,0.9484,1],el:[0.635,0.55,0.5],ell:[0.555,0.415,0.365],tw:[0,0.02],rc:[0.92],sw:[0.115,0.115],dr:[0.11,1],dl:[-0.005,0.575],sh:[0,0,0,0,0,0]}, // pose do editor (enviada pelo usuário; o jogo compensa o alcance do braço sozinho)
+  VSS:{p:[0.155,-0.07,-0.13],r:[0.03,0,0],rh:[0.055,-0.01,-0.045,0,0,0,0],lh:[-0.005,0.015,-0.075,0,-0.6616,0,1],el:[0.6,0.55,0.5],ell:[0.6,0.55,0.5],tw:[0,0],rc:[0.93],sw:[0,0],dr:[-0.025,0.48],dl:[0.355,0.905],sh:[0,0,0,0,0,0]}, // pose do editor (enviada pelo usuário; o jogo compensa o alcance do braço sozinho)
+  Barrett:{p:[0.125,-0.155,-0.74],r:[0.03,0,0],rh:[0.025,0.065,0.555,-1.5566,0.0984,0.0684,1],lh:[0.065,0.04,-0.025,0.1634,-1.3216,0.0984,1],el:[0.6,0.55,0.5],ell:[0.6,0.55,0.5],tw:[0,0],rc:[0.93],sw:[0,0],dr:[0.24,0.765],dl:[-0.675,0.7],sh:[0,0,0,0,0,0]}, // pose do editor (enviada pelo usuário; o jogo compensa o alcance do braço sozinho)
+  L115:{p:[0.21,-0.085,-0.165],r:[0.03,0,0],rh:[0.025,0,-0.015,-1.6516,-0.1966,0.1334,1],lh:[0.24,0,-0.48,0.0684,-1.1566,0.1334,1],el:[0.6,0.55,0.5],ell:[0.6,0.55,0.5],tw:[0,0],rc:[0.93],sw:[0,0],dr:[-0.09,0.765],dl:[-0.6,0.67],sh:[0,0,0,0,0,0]}, // pose do editor (enviada pelo usuário; o jogo compensa o alcance do braço sozinho)
+  Kriss:{p:[0.13,-0.04,-0.205],r:[0,0,0],rh:[0.045,-0.02,0.085,-1.3666,0.1234,-0.0016,1],lh:[-0.085,-0.035,-0.055,0.8284,-0.9916,0.3284,1],el:[0.635,0.55,0.5],ell:[0.555,0.415,0.365],tw:[0,0.02],rc:[0.92],sw:[0,0.985],dr:[0.13,0.685],dl:[-0.61,0.805],sh:[0,0,0,-0.04,0.015,-0.025]}, // pose do editor (enviada pelo usuário; o jogo compensa o alcance do braço sozinho)
+  Usp45_Silenced:{p:[.05,-.175,-.385],el:[.635,.55,.5],ell:[.555,.415,.365],tw:[0,.02],rc:[.92],rh:[.045,-.02,.07,-1.6516,.1234,-.0016,1],lh:[-.065,-.04,-.04,1.1884,-.0666,.9484,1]},
+  G36:{fpd:[0,-.135,0],p:[.135,-.03,-.255],r:[0,.02,.02],rh:[.045,.01,-.025,-1.5316,.2884,-.1216,1],lh:[-.04,.01,-.095,-.1216,-1.0766,-.2066,1],el:[.6,.55,.5],ell:[1.335,.4,-.505],tw:[0,-.145],rc:[.93],sw:[0,0],dr:[-.145,.645],dl:[-.53,.605]}, // pose ajustada no editor (enviada pelo usuário)
+  ScarH:{fpd:[0,-.115,-.055],p:[.135,-.01,-.31],r:[.03,.02,.02],rh:[.055,.005,.065,-1.5316,.2884,-.1216,1],lh:[-.015,.025,-.055,.0684,-1.0766,-.2066,1],el:[.6,.55,.5],ell:[1.335,.4,-.505],tw:[0,-.145],rc:[.93],sw:[0,0],dr:[-.145,.645],dl:[-.595,.78]}, // pose ajustada no editor (enviada pelo usuário)
+  M16A4:{fpd:[0,0,0],p:[.135,-.025,-.255],r:[.03,.02,.02],rh:[.055,-.01,.09,-1.5316,.2884,-.1216,1],lh:[-.105,.01,.1,-.1216,-1.0766,-.2066,1],el:[.6,.55,.5],ell:[1.335,.4,-.505],tw:[0,-.145],rc:[.93],sw:[0,0],dr:[-.145,.645],dl:[-.485,.565]}, // pose ajustada no editor (enviada pelo usuário)
+  AK47:{fpd:[0,0,0],p:[.135,-.025,-.255],r:[.03,.02,.02],rh:[.055,-.01,.09,-1.5316,.2884,-.1216,1],lh:[-.085,.015,.09,-.1216,-1.0766,-.2066,1],el:[.6,.55,.5],ell:[.99,-.269,-.505],tw:[0,-.145],rc:[.93],sw:[.07,0],dr:[-.09,.645],dl:[-.515,.795]}, // pose ajustada no editor (enviada pelo usuário)
+  Minigun:{p:[0.105,-0.58,-0.41],r:[0.015,0.085,0],rh:[0.04,0.315,0.43,-1.5566,0.1634,-0.2316,1],lh:[-0.015,0.355,0.065,2.7784,0.0684,0.1634,1],el:[0.6,0.55,0.5],ell:[0.835,0.91,0.54],tw:[0,0],rc:[0.93],sw:[-0.255,0.465],dr:[-0.075,0.825],dl:[0.145,1],sh:[0,0,0,-0.065,0.005,0]}, // pose do editor (enviada pelo usuário; o jogo compensa o alcance do braço sozinho)
 };
+// Calibração numérica: os pontos das mãos que o braço não alcançava (erro > 1 cm; o braço esticava até o limite e a mão só ficava perto da arma)
+// foram regravados onde a mão realmente fica, no mesmo lugar visto pelos outros jogadores. Assim o ponto é alcançável e a 1ª pessoa (alcance maior) não desloca a mão.
+const PK_REACH={
+  Famas:{lh:[-.01,-.015,.1,-0.1216,-1.0766,-0.2066,1]},
+  M1Garand:{lh:[-.01,-.015,.1,-0.1216,-1.0766,-0.2066,1]},
+  Spas12:{lh:[-.01,-.015,.1,0,0,0,0]},
+  AA12:{rh:[0.016,0.009,0.079,0,0,0,0],lh:[-.01,-.015,.1,0,0,0,0]},
+  M249:{rh:[0.004,0.002,0.012,0,0,0,0],lh:[-.01,-.015,.1,0,0,0,0]},
+  M60:{rh:[0.004,0.002,0.012,0,0,0,0],lh:[-.01,-.015,.1,0,0,0,0]},
+
+};
+for(const k in PK_REACH)PK_POSE[k]=Object.assign(PK_POSE[k]||{},PK_REACH[k]);
 function pkPoseBase(t,I){
   const long=t==='rifle'||t==='shotgun'||t==='sniper';
   let p=[.1,-.2,-.32],r=[0,0,0];
   if(t==='pistol')p=[.05,-.17,-.45];
-  else if(t==='smg')p=[.09,-.18,-.36];
-  else if(long){p=[.14,-.17,Math.max(-.56,-.03-(I?I.rearZ:.4))];r=[.03,0,0]}
-  else if(t==='minigun')p=[.12,-.4,-.3];
-  if(t==='rifle')return {p:[.185,-.07,-.155],r:[.03,.02,.02],rh:[.055,-.01,.09,-1.5316,.2884,-.1216,1],lh:[-.005,.035,-.02,-.1216,-1.0766,-.2066,1],el:[.6,.55,.5],ell:[1.335,.4,-.505],tw:[0,-.145],rc:[.93],sw:[0,0],dr:[-.145,.645],dl:[-.36,.565]}; // pose ajustada no editor (AK47) para todos os fuzis de assalto
-  if(t==='pistol')return {p:[.05,-.175,-.385],r:[0,0,0],rh:[.045,.005,.07,-1.6516,.1234,-.0016,1],lh:[.135,-.16,-.4,1.3634,-.1666,.9484,1],el:[.635,.55,.5],ell:[.555,.415,.365],tw:[0,.02],rc:[.92],sw:[0,.985],dr:[.11,.685],dl:[-.005,.725]}; // pose ajustada no editor (Glock17) para todas as pistolas 
-  if(t==='smg')return {p:[.06,-.205,-.16],r:[0,0,0],rh:[.06,.01,.085,-1.3666,.1234,-.0016,1],lh:[.17,-.035,-.4,.1234,-.9916,.3284,1],el:[.635,.55,.5],ell:[.555,.415,.365],tw:[0,.02],rc:[.92],sw:[0,.985],dr:[.13,.685],dl:[.015,.805]}; // pose ajustada no editor (MP5K) para todas as submetralhadoras
+  else if(t==='smg')p=[.13,-.04,-.205];
+  else if(long){p=[.06,-.005,Math.max(-.66,-.13-(I?I.rearZ:.4))];r=[.03,0,0]}
+  else if(t==='minigun')p=[.04,-.235,-.4];
+  if(t==='rifle')return {fpd:[0,0,0],p:[.135,-.025,-.255],r:[.03,.02,.02],rh:[.055,-.01,.09,-1.5316,.2884,-.1216,1],lh:[-.005,.035,-.02,-.1216,-1.0766,-.2066,1],el:[.6,.55,.5],ell:[1.335,.4,-.505],tw:[0,-.145],rc:[.93],sw:[0,0],dr:[-.145,.645],dl:[-.36,.565]}; // pose ajustada no editor (AK47) para todos os fuzis de assalto
+  if(t==='pistol')return {p:[.05,-.175,-.385],r:[0,0,0],rh:[.045,.005,.07,-1.6516,.1234,-.0016,1],lh:[-.065,-.015,-.03,1.1884,-.0666,.9484,1],el:[.635,.55,.5],ell:[.555,.415,.365],tw:[0,.02],rc:[.92],sw:[.115,.115],dr:[.11,1],dl:[-.005,.575],sh:[0,0,0,0,0,0]}; // pose ajustada no editor (Glock17) para todas as pistolas e personagens
+  if(t==='smg')return {p:[.13,-.04,-.205],r:[0,0,0],rh:[.045,-.02,.085,-1.3666,.1234,-.0016,1],lh:[-.085,-.035,-.055,.8284,-.9916,.3284,1],el:[.635,.55,.5],ell:[.555,.415,.365],tw:[0,.02],rc:[.92],sw:[0,.985],dr:[.13,.685],dl:[-.61,.805],sh:[0,0,0,-.04,.015,-.025]}; // pose ajustada no editor (Kriss) para todas as submetralhadoras
   return {p,r,rh:[0,0,0,0,0,0,0],lh:[0,0,0,0,0,0,0],el:[.6,.55,.5],ell:[.6,.55,.5],tw:[0,0],rc:[.93],sw:[0,0],dr:[-.6,-1],dl:[-.6,-1]}}
 function pkPoseFor(key,t,I){
   const b=pkPoseBase(t,I),o=(PK_POSE[key]||{});let u={};
-  try{const j=JSON.parse(localStorage.getItem('iod_pose')||'{}');u=j[key]||{}}catch(e){}
-  for(const k of ['p','r','rh','lh','el','ell','tw','rc','sw','dr','dl']){const v=u[k]||o[k];if(v){const c=v.slice();if((k==='rh'||k==='lh')&&c.length<7){c.length=7;for(let i=0;i<7;i++)if(c[i]===undefined)c[i]=0}b[k]=c}}
+  {const j=pkEdits();u=j[key]||{}}
+  if(!b.fl)b.fl=[.052,.132,-.475]; // lanterna no espaço da arma [x,y,z] (padrão: lado direito do cano)
+  for(const k of ['p','r','rh','lh','el','ell','tw','rc','sw','dr','dl','fpd','sh','fl']){const v=u[k]||o[k];if(v){const c=v.slice();if((k==='rh'||k==='lh')&&c.length<7){c.length=7;for(let i=0;i<7;i++)if(c[i]===undefined)c[i]=0}b[k]=c}}
   return b}

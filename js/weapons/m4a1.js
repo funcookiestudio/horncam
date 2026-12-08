@@ -28,7 +28,7 @@ function weaponUpdate(dt,sprint,sp,amp){
   W.ly+=(P.yaw-W.ly)*k(9); W.lp+=(P.pitch-W.lp)*k(9);
   W.rk*=Math.exp(-dt*14); W.rz*=Math.exp(-dt*12);
   fxTick(dt,sprint,sp);
-  const a=W.ads,s=W.sp,p=0;
+  const a=0,s=W.sp,p=0; // mirar não move mais a arma/braços (W.ads só afeta precisão/zoom)
   const bX=Math.cos(P.bobT)*.012*amp*(1-a*.8),bY=-Math.abs(Math.sin(P.bobT))*.014*amp*(1-a*.7),br=Math.sin(time*1.6)*.002*(1-a*.5);
   gun.position.set(-.1*(1-.55*a)-.02*s+bX+cl((W.ly-P.yaw)*.25,.04),
     -.34+.115*a-.05*s+bY+br-P.landKick*1.2+cl((W.lp-P.pitch)*.25,.04),
@@ -37,7 +37,7 @@ function weaponUpdate(dt,sprint,sp,amp){
     .7*s+cl((W.ly-P.yaw)*.8,.15),
     .15*s);
   camera.rotation.x+=W.rk*.5;
-  fxPost(dt,a);
+  fxPost(dt,W.ads);
   const tH=Math.tan(camera.fov*Math.PI/360)*camera.aspect; helm.position.x=-(.8*tH*.15+.055);
 }
 // capacete: camera presa ao lado direito dele, casco aparece na borda esquerda

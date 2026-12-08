@@ -104,7 +104,7 @@ const snCam=(()=>{const c=document.createElement('canvas');c.width=370;c.height=
 {const im=new Image();im.onload=()=>{const c=autCam.image,g=c.getContext('2d');g.save();g.translate(0,c.height);g.scale(1,-1);g.drawImage(im,150,0,960,720,0,0,c.width,c.height);g.restore();autCam.needsUpdate=true};im.src='assets/cam-feed.jpg'}
 const TV_SCR=[ // m: 0 = câmera, 1 = chiado de pontos, 2 = chiado em linhas, 3 = NO SIGNAL
   {m:1,q:[244,101,353,102,352,188,246,183],r:[110,86],fps:22,b:.9,j:.2},
-  {m:0,q:[433,123,615,138,618,263,437,259],r:[185,140],b:1,j:.05,ph:.3,map:null},   // monitor da SALA DE AUTÓPSIA (antes CH 02)
+  {m:0,q:[433,123,615,138,618,263,437,259],r:[185,140],b:1,j:.05,ph:.3,map:'ilha'},   // monitor da ILHA (antes CH 02; a sala de autópsia continua em #autopsia)
   {m:3,q:[241,224,410,224,410,331,241,331],r:[170,107],b:1,j:.03,ph:.5},   // NO SIGNAL
   {m:0,q:[577,290,712,291,712,376,579,377],r:[135,86],b:1,j:.06,ph:.7,map:'sanatorio'},    // monitor do SANATÓRIO (antes CH 03)
   {m:0,q:[201,393,494,386,496,578,207,611],r:[293,215],b:1,j:.04,ph:.1,map:'galpao'},   // monitor dos GALPÕES (antes CH 01)
@@ -130,7 +130,7 @@ const redG=tvPlane(glowT,480,160,1500,900,0xff2010,THREE.AdditiveBlending,6);
 const TV_REC=[[481.7,405,18,0],[702.7,301.3,13,.5]].map(([x,y,s,ph])=>({mt:tvPlane(dotT,x,y,s,s,0xffffff,THREE.NormalBlending,7),ph}));
 const TV_LED=[[354,200],[410.5,340.5],[714,389],[505.7,617.4],[768.5,575.7],[580,101]].map(([x,y],i)=>({mt:tvPlane(dotT,x,y,9,9,0xffffff,THREE.AdditiveBlending,7),i}));
 // nomes dos mapas sobre os monitores (cobrem o 'CH 0x' da imagem): x,y = canto esquerdo/centro vertical em px da imagem
-const TV_TAG={galpao:'GALPÕES',autopsia:'SALA DE AUTÓPSIA',sanatorio:'SANATÓRIO'};
+const TV_TAG={galpao:'GALPÕES',autopsia:'SALA DE AUTÓPSIA',sanatorio:'SANATÓRIO',ilha:'ILHA'};
 function tvLabel(txt,x,y,fs,w,h){
   const c=document.createElement('canvas');c.width=w*3;c.height=h*3;const g=c.getContext('2d');
   g.fillStyle='rgba(6,10,14,.82)';g.fillRect(0,0,c.width,c.height);
@@ -140,10 +140,10 @@ function tvLabel(txt,x,y,fs,w,h){
   const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),mt);m.position.set(x+w/2,-y,0);m.renderOrder=4;tvIn.add(m);return mt}
 const TV_LBL=[
   {scr:4,mt:tvLabel(TV_TAG.galpao,208,414,19,112,26)},
-  {scr:1,mt:tvLabel('',440,138,13,134,17)},
+  {scr:1,mt:tvLabel(TV_TAG.ilha,440,138,13,134,17)},
   {scr:3,mt:tvLabel(TV_TAG.sanatorio,574,301,9,76,13)} // cobre o 'CH 03'
 ];
-const INTRO_TV={galpao:{cx:349.5,cy:492,w:260,scr:4},autopsia:{cx:525,cy:193,w:165,scr:1},sanatorio:{cx:645,cy:333,w:150,scr:3}}; // centro, largura de enquadramento e índice da tela de cada mapa
+const INTRO_TV={galpao:{cx:349.5,cy:492,w:260,scr:4},autopsia:{cx:525,cy:193,w:165,scr:1},sanatorio:{cx:645,cy:333,w:150,scr:3},ilha:{cx:525,cy:193,w:165,scr:1}}; // centro, largura de enquadramento e índice da tela de cada mapa
 // foco do menu: ao escolher um mapa a câmera desliza até o monitor dele (suave, independente do FPS); MBASE = pose base da imagem inteira
 let selMap=null;const MBASE={s:1,x:0,y:0},FOC={e:0,tgt:0,cx:0,cy:0,w:260,tx:0,ty:0,tw:260};
 function menuFocus(id){const tv=INTRO_TV[id];if(!tv)return;selMap=id;

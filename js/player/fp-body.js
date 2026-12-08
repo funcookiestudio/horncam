@@ -7,7 +7,7 @@ const FB_AX=new THREE.Vector3(),FB_Q=[new THREE.Quaternion(),new THREE.Quaternio
 function fbLoad(f){
   if(FB.f===f||FB.busy===f||typeof CHARS==='undefined'||!CHARS.some(c=>c.f===f))return;FB.busy=f;
   csLoader().then(()=>csGLB(f)).then(gl=>{
-    if(FB.busy!==f)return;FB.f=f;if(FB.g)scene.remove(FB.g);
+    if(FB.busy!==f)return;FB.f=f;scene.attach(FB_HELM);if(FB.g)scene.remove(FB.g);
     const o=gl.scene;csFix(o);o.updateMatrixWorld(true);cpApply(o,window.IOD_CUST||cpGet(f));
     o.traverse(m=>{if(m.isMesh){m.frustumCulled=false;m.castShadow=true;m.receiveShadow=false}});
     const b=csBox(o),h=(b.max.y-b.min.y)||1,s=(f==='little_boy_B'?1.2:f==='elder_Female_A'?1.62:1.78)/h;
@@ -19,17 +19,12 @@ function fbLoad(f){
     const ci=F(/^idle_/)||gl.animations[0],cw=F(/basicWalk|slowWalk/i)||F(/jog/i)||ci,cr=F(/jog|running/i)||cw;
     FB.mx=mx;FB.act={i:mx.clipAction(ci),w:mx.clipAction(cw),r:mx.clipAction(cr)};
     for(const k in FB.act){FB.act[k].play();FB.act[k].weight=k==='i'?1:0}
-    mx.update(0);g.updateMatrixWorld(true);if(FB.head)FB.hh=Math.max(.8,FB.head.getWorldPosition(FB_V).y);
+    mx.update(0);g.updateMatrixWorld(true);if(FB.head)FB.hh=Math.max(.8,FB.head.getWorldPosition(FB_V).y);if(FB.head)FB.hp0=FB.head.position.clone();if(FB.head)FB.hq0=FB.head.getWorldQuaternion(new THREE.Quaternion()).premultiply(g.quaternion.clone().invert());if(FB.head)helmAttach(FB_HELM,FB.head,g,(f==='little_boy_B'?1.2:f==='elder_Female_A'?1.62:1.78)/1.78);
     FB.warm=0;fbWarm()
   }).catch(e=>{console.warn('fp-body',e);FB.busy=null})}
 // capacete na cabeça (calota + suporte da câmera no lado direito): a câmera do jogo fica na lateral dele
-const FB_HELM=new THREE.Group();
-{const hm=new THREE.MeshStandardMaterial({color:0x1d201a,roughness:.75,metalness:.1}),gy=new THREE.MeshStandardMaterial({color:0x2c2e30,roughness:.6,metalness:.3});
-  const dome=new THREE.Mesh(new THREE.SphereGeometry(1,20,14),hm);dome.scale.set(.125,.105,.14);dome.position.set(0,.025,.0);
-  const rim=new THREE.Mesh(new THREE.CylinderGeometry(.118,.126,.03,20),hm);rim.position.set(0,-.045,-.005);rim.scale.z=1.1;
-  const arm=new THREE.Mesh(new THREE.BoxGeometry(.03,.025,.07),gy);arm.position.set(.13,.0,-.03);
-  const cam=new THREE.Mesh(new THREE.BoxGeometry(.03,.03,.05),gy);cam.position.set(.15,.0,-.06);
-  FB_HELM.add(dome,rim,arm,cam);FB_HELM.traverse(m=>{if(m.isMesh){m.castShadow=true;m.frustumCulled=false}});FB_HELM.visible=false;scene.add(FB_HELM)}
+const FB_SHMIN=.32,FB_REACH=.86; // fração do comprimento do braço (ombro→mão) na 1ª pessoa
+const FB_HELM=mkHelmet();FB_HELM.visible=false;scene.add(FB_HELM); // preso ao osso da cabeça do modelo em fbLoad (helmAttach)
 const FB_HQ=new THREE.Quaternion(),FB_HE=new THREE.Euler();
 // Pré-aquecimento: o programa de shader do corpo/capacete (MeshStandard com 15 luzes) só era compilado no 1º quadro da partida = trava na transição.
 // Agora compila durante a tela de loadout (as duas variantes de luzes, como em shader-warmup.js) e sobe as texturas para a GPU.
@@ -47,6 +42,15 @@ function fbBend(bone,ang){
   bone.parent.getWorldQuaternion(FB_Q[2]).invert();bone.quaternion.copy(FB_Q[2].multiply(FB_Q[0]));bone.updateWorldMatrix(true,true)}
 const FB_QQ=new THREE.Quaternion(),FB_E=new THREE.Euler(),FB_M=[new THREE.Matrix4(),new THREE.Matrix4(),new THREE.Matrix4()],FB_V3=new THREE.Vector3(),FB_V4=new THREE.Vector3();
 const FB_PROC=()=>[rh,lh,upperArmBone,foreArmBone,elbowJoint];
+function fbLockHead(g,pit){
+  if(FB.head&&FB.hq0){
+    const bk=-PK_HELM[2]+.36*Math.max(0,-pit)/1.2,sd=PK_HELM[0]; // câmera exatamente no suporte do capacete (15 cm à ESQUERDA, 6 cm à frente do centro da cabeça)
+    FB_V.set(camera.position.x+Math.sin(P.camYaw)*bk-Math.cos(P.camYaw)*sd,camera.position.y-(.11+PK_HELM[1])*g.scale.y,camera.position.z+Math.cos(P.camYaw)*bk+Math.sin(P.camYaw)*sd);
+    FB.head.parent.updateWorldMatrix(true,false);FB.head.position.copy(FB.head.parent.worldToLocal(FB_V.clone()));
+    FB_HE.set(pit*.8,0,0,'YXZ');FB_QQ.setFromEuler(FB_HE);FB_QQ.premultiply(g.quaternion).multiply(FB.hq0);
+    FB.head.parent.getWorldQuaternion(FB_Q[2]).invert();FB.head.quaternion.copy(FB_Q[2].multiply(FB_QQ));FB.head.updateWorldMatrix(true,true);
+  }
+}
 onFrame(dt=>{
   const play=GS.mode==='play'&&active&&typeof pkHas==='function'&&pkHas();
   if(play&&window.IOD_CHAR)fbLoad(window.IOD_CHAR);
@@ -63,24 +67,49 @@ onFrame(dt=>{
   // tronco acompanha a mira
   FB_AX.set(Math.cos(P.camYaw),0,-Math.sin(P.camYaw));
   const pit=Math.max(-1.3,Math.min(1.3,P.camPitch));fbBend(FB.sp0,pit*.45);fbBend(FB.sp1,pit*.35);
+  if(FB.head&&FB.hp0)FB.head.position.copy(FB.hp0); // desfaz a trava de cabeça do quadro anterior: o corpo se alinha pela cabeça animada, sem acumular deslocamento
   g.updateMatrixWorld(true);
   // alinha: a cabeça (escondida) fica logo atrás da câmera, o peito aparece ao olhar para baixo
   if(FB.head){FB.head.getWorldPosition(FB_V);
-    const bk=.1+.32*Math.max(0,-pit)/1.2; // olhando para baixo a cabeça recua e sai do campo de visão
-    const sd=.15; // a câmera fica na lateral direita do capacete
+    const bk=.04-PK_HELM[2]+.32*Math.max(0,-pit)/1.2; // olhando para baixo a cabeça recua e sai do campo de visão
+    const sd=PK_HELM[0]; // a câmera fica na lateral esquerda do capacete
     g.position.x+=camera.position.x+Math.sin(P.camYaw)*bk-Math.cos(P.camYaw)*sd-FB_V.x;g.position.z+=camera.position.z+Math.cos(P.camYaw)*bk+Math.sin(P.camYaw)*sd-FB_V.z;g.updateMatrixWorld(true)}
-  if(FB.head){FB.head.getWorldPosition(FB_V);FB_HELM.position.set(FB_V.x,FB_V.y+.11*g.scale.y,FB_V.z);
-    FB_HE.set(pit*.8,P.camYaw,0,'YXZ');FB_HELM.quaternion.setFromEuler(FB_HE);FB_HELM.scale.setScalar(1)}
+  // cabeça e capacete travados na câmera: a animação de andar/correr balançava a cabeça 6-12 cm e a levava para a frente da lente, e o capacete (objeto solto) não acompanhava.
+  // Agora a cabeça fica num ponto fixo atrás da câmera, com a orientação da câmera, e o capacete é posto exatamente nela.
+  fbLockHead(g,pit);
   // braços por IK até a arma
   camera.updateMatrixWorld(true);
-  const p=PK.p,I=p.info,T=PK.d.t,P0=pkPoseFor(PK.key,T,I),Pf=Object.assign({},P0,{rc:[.99]});
-  // minigun: a arma fica presa ao corpo exatamente como no editor de pose (ombro + p/r da pose); o enquadramento da arma vira o do corpo
-  if(T==='minigun'&&gun.parent){
-    g.updateMatrixWorld(true);pkPivot.updateMatrix();
-    FB_E.set(P0.r[0],P0.r[1],P0.r[2]);FB_M[0].compose(FB_V3.set(P0.p[0],1.36+P0.p[1],P0.p[2]),FB_QQ.setFromEuler(FB_E),FB_V4.set(1,1,1));
-    FB_M[1].multiplyMatrices(g.matrixWorld,FB_M[0]).multiply(FB_M[2].copy(pkPivot.matrix).invert()); // mundo da arma
-    gun.parent.updateMatrixWorld(true);FB_M[1].premultiply(FB_M[2].copy(gun.parent.matrixWorld).invert());
-    FB_M[1].decompose(gun.position,gun.quaternion,gun.scale);gun.updateMatrixWorld(true)}
-  const fp=FB.fp;fp.w=0;fp.tl=null;
-  if(PK.rl&&PK.lhv&&PK.rp>.01){fp.tl=gun.localToWorld(PK.lhv.clone());fp.w=PK.rp}
-  rigHold(g,p.grp,FB.bn,Pf,I,T,0,0,fp)});
+  const p=PK.p,I=p.info,T=PK.d.t,P0=pkPoseFor(PK.key,T,I),Pf=P0; // mesma pose (e alcance) do editor
+  // a arma e o corpo ficam EXATAMENTE como no editor de pose: a arma sai do ombro (1,36 m do corpo) com a posição/rotação p,r da pose, e esse enquadramento (calculado uma vez por arma, em relação à câmera) vira a posição da arma na tela.
+  // As animações do jogo (recuo, balanço, recarga, troca) continuam: valem a diferença em relação à pose parada.
+  if(gun.parent){
+    if(FB.edKey!==PK.key||FB.edG!==g){FB.edKey=PK.key;FB.edG=g;FB.nom=null;FB.Ecam=null;FB.sm=null}
+    gun.scale.set(1,1,1);gun.updateMatrix(); // escala volta ao normal a cada quadro (a pose do editor pode trazer escala)
+    if(!FB.nom&&PK._nomOK)FB.nom=gun.matrix.clone();
+    if(FB.nom){
+      if(!FB.Ecam){g.updateMatrixWorld(true);pkPivot.updateMatrix();
+        FB_E.set(P0.r[0],P0.r[1],P0.r[2]);FB_M[0].compose(FB_V3.set(P0.p[0],1.36+P0.p[1],P0.p[2]),FB_QQ.setFromEuler(FB_E),FB_V4.set(1,1,1));
+        FB_M[1].multiplyMatrices(g.matrixWorld,FB_M[0]).multiply(FB_M[2].copy(pkPivot.matrix).invert()); // mundo da arma no editor
+        FB_E.set(0,P.camYaw,0);FB_M[2].compose(camera.position,FB_QQ.setFromEuler(FB_E),FB_V4.set(1,1,1)); // câmera sem inclinação (só o giro)
+        FB.Ecam=FB_M[1].premultiply(FB_M[2].invert()).clone()}
+      FB_M[0].copy(gun.matrix).multiply(FB_M[1].copy(FB.nom).invert()).multiply(FB.Ecam); // animação × pose do editor
+      FB_M[0].decompose(gun.position,gun.quaternion,gun.scale);gun.updateMatrixWorld(true)}}
+  FB.dd=0;const fp=FB.fp;fp.w=0;fp.tl=null;
+  fp.fo=null;if(PK.rl&&PK.lhv&&PK.rp>.01){fp.tl=gun.localToWorld(PK.lhv.clone());fp.w=PK.rp;fp.fo=PK.fore?gun.localToWorld(PK.fore.clone()):null}
+  // Erro de alcance do editor: se a pose do editor pede uma mão fora do alcance do braço, no editor a mão fica onde o braço chega (não no ponto gravado).
+  // Medimos esse erro uma vez por arma, com a arma exatamente na pose do editor, e o corpo passa a levar a mão até (ponto + erro), então a mão fica igual ao editor.
+  if(!FB.sm&&FB.Ecam&&p.grp){const sv=gun.matrix.clone(),f0={w:0,tl:null,fo:null},rg=p.grp;
+    FB_M[0].copy(FB.Ecam).decompose(gun.position,gun.quaternion,gun.scale);gun.updateMatrixWorld(true);
+    rigHold(g,rg,FB.bn,Pf,I,T,0,0,f0);
+    const m=(h,t)=>rg.worldToLocal(h.getWorldPosition(FB_V3).clone()).sub(rg.worldToLocal(t.clone()));
+    FB.sm=[m(FB.bn.handR,RS_T[0]),m(FB.bn.handL,RS_T[1])];
+    sv.decompose(gun.position,gun.quaternion,gun.scale);gun.updateMatrixWorld(true)}
+  fp.so=FB.sm||null;
+  rigHold(g,p.grp,FB.bn,Pf,I,T,0,0,fp);
+  // giro rápido: a arma balança em relação ao corpo e o braço já esticado não alcança. O corpo (invisível, só braços) acompanha a mão de apoio até 25 cm, então a mão não solta da arma.
+  if(!window.FB_NODD){const rg=p.grp,z0=rg.localToWorld(FB_V4.set(0,0,0)).clone(),sm=FB.sm||[FB_V4.set(0,0,0).clone(),FB_V4.clone()],
+    sw=[rg.localToWorld(sm[0].clone()).sub(z0),rg.localToWorld(sm[1].clone()).sub(z0)],
+    eL=RS_T[1].clone().sub(FB.bn.handL.getWorldPosition(FB_V3)),eR=RS_T[0].clone().sub(FB.bn.handR.getWorldPosition(FB_V3));
+    if(eL.length()>.0015||eR.length()>.0015){const dd=eR.length()>eL.length()?eR:eL;
+    dd.clampLength(0,.8);FB.dd=dd.length();g.position.add(dd);g.updateMatrixWorld(true);rigHold(g,p.grp,FB.bn,Pf,I,T,0,0,fp)}}
+  fbLockHead(g,pit)});
