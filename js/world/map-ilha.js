@@ -176,7 +176,42 @@ function buildRoads(){
  roadGroup=new THREE.Group();const rc=new THREE.Raycaster(),dn=new THREE.Vector3(0,-1,0),o=new THREE.Vector3();
  const surf=(x,z)=>triY(x,z);
  const mk=f=>new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,flatShading:true,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:f,polygonOffsetUnits:f});
- const mA=mk(-4),mB=mk(-2);mA.polygonOffsetUnits=-40;mB.polygonOffsetUnits=-20; // near .03 + far 7000 = pouca precisão de profundidade: o desvio em unidades impede o terreno de "vazar" por cima da pista com a distância
+const ROAD_FS=`varying vec4 vRd;varying vec3 vRw;
+float rh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float rn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(rh(i),rh(i+vec2(1,0)),f.x),mix(rh(i+vec2(0,1)),rh(i+vec2(1,1)),f.x),f.y);}
+float rf(vec2 p){return rn(p)*.55+rn(p*2.3+7.1)*.3+rn(p*5.1+3.3)*.15;}
+`,ROAD_USE=`float zMud=0.;
+if(vRd.w>.5){
+ vec2 p=vRw.xz;float dist=length(vViewPosition),nr=1.-smoothstep(28.,70.,dist);
+ float lat=vRd.x,core=max(vRd.y,.5),al=abs(lat),edge=al/core,s=vRd.z;vec3 c=diffuseColor.rgb;
+ float t1=rf(p*.07),t2=rf(p*.23+11.);
+ c*=.86+.3*t1;
+ c=mix(c,c*vec3(.66,.62,.58),smoothstep(.58,.74,rf(p*.045+40.))*.8);       // trechos úmidos
+ c=mix(c,c*vec3(1.2,1.15,1.05),smoothstep(.62,.78,rf(p*.05+90.))*.5);      // trechos secos e claros
+ float off=min(.95+.12*sin(s*.045+1.3)+.08*sin(s*.13),core*.5),d=abs(al-off);
+ float rut=(1.-smoothstep(.22,.55,d))*(1.-smoothstep(.85,1.,edge));         // trilhas das rodas
+ float tire=(1.-smoothstep(.02,.07,abs(d-.2)))*rut*nr*(.5+.5*step(.5,rn(vec2(s*.8,al*3.))));
+ c*=1.-.28*rut;c*=1.-.25*tire;
+ float mud=clamp(smoothstep(.62,.78,rf(p*.11+5.3))*rut+smoothstep(.76,.86,rf(p*.03+70.))*.6*(1.-smoothstep(.9,1.05,edge)),0.,1.);
+ c=mix(c,vec3(.2,.14,.09)*(.8+.4*t2),mud*.85);zMud=mud;                      // lama e poças
+ float crown=(1.-smoothstep(.15,.6,al))*(1.-rut);
+ c=mix(c,vec3(.3,.36,.16)*(.7+.5*t2),smoothstep(.72,.8,rf(p*1.6+3.))*crown*.75*(1.-mud)); // mato ralo no meio
+ float eg=smoothstep(.72,1.,edge);
+ c=mix(c,c*.7,eg*.6);c=mix(c,vec3(.27,.33,.15)*(.75+.5*t2),eg*smoothstep(.45,.75,rf(p*2.2+17.))*.8); // beira com grama
+ vec2 gc=floor(p*6.5),gf=fract(p*6.5)-.5;float g=rh(gc);                    // cascalho
+ float peb=step(.9,g)*(1.-smoothstep(.12,.34,length(gf)))*nr;
+ c=mix(c,mix(vec3(.66,.6,.5),vec3(.34,.3,.26),step(.5,rh(gc+3.)))*(.8+.4*rh(gc+9.)),peb*.85*(1.-mud*.7));
+ vec2 lc=floor(p*1.7),lf=fract(p*1.7)-.5;float ang=rh(lc+5.)*6.283;         // galhos e folhas
+ float dl=abs(lf.x*sin(ang)-lf.y*cos(ang)),al2=abs(lf.x*cos(ang)+lf.y*sin(ang));
+ float twig=step(.94,rh(lc+13.))*(1.-smoothstep(.01,.028,dl))*(1.-smoothstep(.18,.26,al2))*nr;
+ float leaf=step(.955,rh(lc+21.))*(1.-smoothstep(.04,.1,length(lf-(vec2(rh(lc),rh(lc+2.))-.5)*.5)))*nr;
+ c=mix(c,vec3(.22,.15,.08),twig*.9);c=mix(c,mix(vec3(.42,.28,.1),vec3(.3,.2,.07),rh(lc+8.)),leaf*.9);
+ diffuseColor.rgb=c;}
+`;
+function roadSh(sh){
+  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 aRd;varying vec4 vRd;varying vec3 vRw;').replace('#include <begin_vertex>','#include <begin_vertex>\nvRd=aRd;vRw=position;');
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\n'+ROAD_FS).replace('#include <color_fragment>','#include <color_fragment>\n'+ROAD_USE).replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.5,zMud);')}
+ const mA=mk(-4),mB=mk(-2);mA.polygonOffsetUnits=-40;mB.polygonOffsetUnits=-20;mA.onBeforeCompile=mB.onBeforeCompile=roadSh; // near .03 + far 7000 = pouca precisão de profundidade: o desvio em unidades impede o terreno de "vazar" por cima da pista com a distância
  const postG=new THREE.BoxGeometry(.9,5,.9),postM=new THREE.MeshStandardMaterial({color:0x2c1d10,roughness:1,flatShading:true});
  const dirt=[.52,.43,.30],edge=[.26,.19,.11],wood=[.40,.27,.15],woodD=[.20,.13,.07];let len=0,verts=0;
  let ri_=-1;for(const[w,flat]of ROADS){ri_++;const pts=[];for(let i=0;i<flat.length;i+=2)pts.push(new THREE.Vector3(flat[i],0,flat[i+1]));
@@ -199,11 +234,12 @@ function buildRoads(){
    const top=Math.max(ya,yb,1.6);
    for(let k=a;k<=b;k++){const t=(k-a+1)/(b-a+2),e=Math.min(1,Math.min(k-a+1,b-k+1)/3);DK[k]=Math.max(1.5,lerp(ya,yb,t)*(1-.0)+ (top-Math.max(ya,yb))*0)+0}
    for(let k=a;k<=b;k++){const t=(k-a+1)/(b-a+2);DK[k]=Math.max(Math.max(ya,yb,1.8)>0?Math.min(ya,yb)>1.5?lerp(ya,yb,t):lerp(Math.max(ya,1.6),Math.max(yb,1.6),t):1.6,1.6)}}
-  const tc=[0,0,0];const strip=(width,dy,bdy,cd,cb,mat,soft)=>{const pos=[],col=[],idx=[];
-   for(let i=0;i<=n;i++){const p=P[i],[nx,nz,ys]=N[i];for(let k=0;k<2;k++){const sd=k?1:-1;const ww=width*(.8+.4*vn(p.x*.02,p.z*.02))*(ROADFL[ri_]?ROADFL[ri_][i]:1);{const ex=p.x+nx*(BR[i]?width:ww)/2*sd,ez=p.z+nz*(BR[i]?width:ww)/2*sd;pos.push(ex,BR[i]?DK[i]+bdy:hh[i]+dy,ez)};let c=BR[i]?(i%2?cb:[cb[0]*.78,cb[1]*.78,cb[2]*.78]):cd;if(soft&&!BR[i]){const ex=pos[pos.length-3],ez=pos[pos.length-1];colorAt(ex,ez,pos[pos.length-2],1,tc);c=[lerp(tc[0],cd[0],.35),lerp(tc[1],cd[1],.35),lerp(tc[2],cd[2],.35)]}const v=.88+.24*vn(p.x*.03,p.z*.03);col.push(c[0]*v,c[1]*v,c[2]*v)}
+  const tc=[0,0,0];const SL=[0];for(let i=1;i<=n;i++)SL[i]=SL[i-1]+Math.hypot(P[i].x-P[i-1].x,P[i].z-P[i-1].z);
+  const strip=(width,dy,bdy,cd,cb,mat,soft)=>{const pos=[],col=[],idx=[],rd=[];
+   for(let i=0;i<=n;i++){const p=P[i],[nx,nz,ys]=N[i];for(let k=0;k<2;k++){const sd=k?1:-1;const ww=width*(.8+.4*vn(p.x*.02,p.z*.02))*(ROADFL[ri_]?ROADFL[ri_][i]:1);{const ex=p.x+nx*(BR[i]?width:ww)/2*sd,ez=p.z+nz*(BR[i]?width:ww)/2*sd;pos.push(ex,BR[i]?DK[i]+bdy:hh[i]+dy,ez)};let c=BR[i]?(i%2?cb:[cb[0]*.78,cb[1]*.78,cb[2]*.78]):cd;if(soft&&!BR[i]){const ex=pos[pos.length-3],ez=pos[pos.length-1];colorAt(ex,ez,pos[pos.length-2],1,tc);c=[lerp(tc[0],cd[0],.35),lerp(tc[1],cd[1],.35),lerp(tc[2],cd[2],.35)]}const v=.88+.24*vn(p.x*.03,p.z*.03);col.push(c[0]*v,c[1]*v,c[2]*v);rd.push(sd*(BR[i]?width:ww)/2,wd*(.8+.4*vn(p.x*.02,p.z*.02))*(ROADFL[ri_]?ROADFL[ri_][i]:1)/2,SL[i],BR[i]?0:1)}
     if(i<n){const q=i*2;idx.push(q,q+1,q+2,q+1,q+3,q+2)}}
    verts+=pos.length/3;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
-   g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setIndex(idx);g.computeVertexNormals();roadGroup.add(new THREE.Mesh(g,mat))};
+   g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setAttribute('aRd',new THREE.Float32BufferAttribute(rd,4));g.setIndex(idx);g.computeVertexNormals();roadGroup.add(new THREE.Mesh(g,mat))};
   // chão caminhável: convés das pontes, rampas de entrada/saída e a própria faixa da estrada (rente ao terreno + a altura em que ela é desenhada)
   {const ry=i=>hh[i]+.05;
    for(let i=0;i<n;i++){const a=BR[i],b=BR[i+1];
@@ -214,7 +250,7 @@ function buildRoads(){
   for(let i=3;i<=n-3;i+=3){if(BR[i]||BR[i-2]||BR[i+2]||BR[i-3]||BR[i+3])continue;const a=P[i-1],b=P[i+1];SPAWNC.push([P[i].x,P[i].z,Math.atan2(-(b.x-a.x),-(b.z-a.z)),w,ri_])}
   strip(wd+3.2,.02,-.25,dirt,woodD,mB,true);strip(wd,.04,0,dirt,wood,mA);
   if(ri_===ROADS.length-1){const disc=(j,r,dy,mat,soft)=>{const pos=[j.x,j.y+dy,j.z],col=[],idx=[],K=28;col.push(dirt[0],dirt[1],dirt[2]);for(let k=0;k<K;k++){const an=k/K*Math.PI*2,rr=r*(.92+.16*vn(j.x*.05+k*.7,j.z*.05));const ex=j.x+Math.cos(an)*rr,ez=j.z+Math.sin(an)*rr;pos.push(ex,j.y+dy,ez);let c=dirt;if(soft){colorAt(ex,ez,j.y,1,tc);c=[lerp(tc[0],dirt[0],.35),lerp(tc[1],dirt[1],.35),lerp(tc[2],dirt[2],.35)]}const v=.88+.24*vn(ex*.03,ez*.03);col.push(c[0]*v,c[1]*v,c[2]*v);idx.push(0,1+k,1+(k+1)%K)}
-   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setIndex(idx);g.computeVertexNormals();roadGroup.add(new THREE.Mesh(g,mat))};
+   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));{const rd=[];for(let q=0;q<=K;q++)rd.push(0,2,0,1);g.setAttribute('aRd',new THREE.Float32BufferAttribute(rd,4))}g.setIndex(idx);g.computeVertexNormals();roadGroup.add(new THREE.Mesh(g,mat))};
    for(const j of JUNC){disc(j,j.r+1.8,.02,mB,true);disc(j,j.r*1.02,.04,mA,false)}}
   for(let i=0;i<=n;i+=2)if(BR[i]){for(const sd of[-1,1]){const post=new THREE.Mesh(postG,postM);const h=DK[i]+1.7;post.scale.y=h/5;post.position.set(P[i].x+N[i][0]*(wd/2+.2)*sd,(DK[i]-1.3)/2,P[i].z+N[i][1]*(wd/2+.2)*sd);roadGroup.add(post);
    const rp=new THREE.Mesh(postG,postM);rp.scale.set(.5,.24,.5);rp.position.set(P[i].x+N[i][0]*(wd/2+.2)*sd,DK[i]+1.1,P[i].z+N[i][1]*(wd/2+.2)*sd);roadGroup.add(rp)}}
@@ -247,6 +283,11 @@ function addTrees(){
   const qd=new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(dx,dy,dz));g.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(qd));
   dparts.push([g,[.15,.125,.11],dx*hl+Math.cos(az)*.1,hh+dy*hl,dz*hl+Math.sin(az)*.1,1,1,1,.1])}
  const dead=mg(dparts);
+ // copas separadas do tronco (a árvore que levar tiro vira tronco em voxel + copa; ver trees-voxel.js)
+ const pineC=mg([[new THREE.ConeGeometry(3.3,6,6),pg,0,6.4,0,1,1,1,.9],[new THREE.ConeGeometry(2.6,5.5,6),pg2,0,9.9,0,1,1,1,.8],[new THREE.ConeGeometry(1.7,5,6),pg,0,13.4,0,1,1,1,.6]]);
+ const roundC=mg([[new THREE.IcosahedronGeometry(3.6,0),rg,0,7.6,0,1,.9,1,1.1],[new THREE.IcosahedronGeometry(2.4,0),[.18,.24,.12],1.6,9.6,.6,1,1,1,.8]]);
+ const deadC=mg(dparts.slice(1));
+ const TRE=[],TGRID=new Map();
  const mat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,flatShading:true});
  
  const hash={};for(const[x,z,w]of ROADPTS){const k=Math.floor(x/40)+','+Math.floor(z/40);(hash[k]=hash[k]||[]).push([x,z,w])}
@@ -257,18 +298,19 @@ function addTrees(){
   if(riverD(x,z)<24||nearRoad(x,z))continue;
   const ti=triInfo(x,z),y=ti.y,ny=ti.ny;
   if(y<1.2||ny<.62)continue;
-  solids.push({minX:x-.7,maxX:x+.7,minZ:z-.7,maxZ:z+.7});
-  (type?P1:(h2(Math.floor(x*.53)+11,Math.floor(z*.61)+5)<.24?P3:P2)).push([x,y,z,r]);
+  const sd={minX:x-.7,maxX:x+.7,minZ:z-.7,maxZ:z+.7};solids.push(sd);
+  (type?P1:(h2(Math.floor(x*.53)+11,Math.floor(z*.61)+5)<.24?P3:P2)).push([x,y,z,r,sd]);
  }
- const mk=(geo,L,seed)=>{if(!L.length)return;const im=new THREE.InstancedMesh(geo,mat,L.length),m=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),c=new THREE.Color();
-  L.forEach(([x,y,z,r],i)=>{const s=1.25+1.1*r*r+.3*h2(Math.floor(x),Math.floor(z));const sc=s*(y>160?.75:1);const hz=h2(Math.floor(x*.31)+7,Math.floor(z*.47)+3),hl=h2(Math.floor(x*.9)+1,Math.floor(z*.8)+5),wd=.85+.3*hl;
+ const mk=(geo,L,seed)=>{if(!L.length)return;const ty=geo===pine?1:geo===dead?2:0;const im=new THREE.InstancedMesh(geo,mat,L.length),m=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),c=new THREE.Color();
+  L.forEach(([x,y,z,r,sd],i)=>{const s=1.25+1.1*r*r+.3*h2(Math.floor(x),Math.floor(z));const sc=s*(y>160?.75:1);const hz=h2(Math.floor(x*.31)+7,Math.floor(z*.47)+3),hl=h2(Math.floor(x*.9)+1,Math.floor(z*.8)+5),wd=.85+.3*hl;
    e.set((hl-.5)*.1,r*40,(hz-.5)*.1);q.setFromEuler(e);m.compose(new THREE.Vector3(x,y-.4,z),q,new THREE.Vector3(sc*wd,sc*(.9+.3*r),sc*(2-wd)*.95));im.setMatrixAt(i,m);
    const v=.75+.4*h2(Math.floor(x*.7),Math.floor(z*.7)),dead=hz>.8?(hz-.8)*5:0; // ~20% das árvores amareladas/secas
-   c.setRGB(v*(.95+.1*r+.55*dead),v*(1+.2*dead),v*(.95+.1*(1-r)-.3*dead));im.setColorAt(i,c)});
+   c.setRGB(v*(.95+.1*r+.55*dead),v*(1+.2*dead),v*(.95+.1*(1-r)-.3*dead));im.setColorAt(i,c);
+   {const t={x,y:y-.4,z,sx:sc*wd,sy:sc*(.9+.3*r),sz:sc*(2-wd)*.95,yaw:r*40,tx:(hl-.5)*.1,tz:(hz-.5)*.1,type:ty,im,i,sd,cc:c.clone(),ch:null};TRE.push(t);const gk=Math.floor(x/8)+','+Math.floor(z/8);let ga=TGRID.get(gk);if(!ga)TGRID.set(gk,ga=[]);ga.push(t)}});
   im.instanceMatrix.needsUpdate=true;if(im.instanceColor)im.instanceColor.needsUpdate=true;im.frustumCulled=false;im.receiveShadow=true;im.castShadow=false;{let a=1e9,b=1e9,c=-1e9,d=-1e9;for(const q of L){a=Math.min(a,q[0]);c=Math.max(c,q[0]);b=Math.min(b,q[2]);d=Math.max(d,q[2])}im.userData.c=[(a+c)/2,(b+d)/2];im.userData.b=[a-8,b-8,c+8,d+8]}treeGroup.add(im)};
  const cells=new Map();for(const[L,t]of[[P1,1],[P2,0],[P3,2]])for(const q of L){const k=Math.floor(q[0]/256)+','+Math.floor(q[2]/256)+','+t;let a=cells.get(k);if(!a)cells.set(k,a=[]);a.push(q)}
  for(const[k,L]of cells)mk(k.endsWith('1')?pine:k.endsWith('2')?dead:round,L);
- TREES_N=P1.length+P2.length+P3.length;scene.add(treeGroup); return TREES_N}
+ TREES_N=P1.length+P2.length+P3.length;ILHA.trees={TRE,grid:TGRID,pineC,roundC,deadC,mat};scene.add(treeGroup); return TREES_N}
 function smoothAll(){const o=G.slice();for(let j=1;j<HH-1;j++)for(let i=1;i<W-1;i++){const k=j*W+i,v=o[k];if(v<3)continue;G[k]=(v*4+o[k-1]+o[k+1]+o[k-W]+o[k+W])/8}}
 function smoothInterior(){for(let pass=0;pass<2;pass++){const o=G.slice();
  for(let j=1;j<HH-1;j++)for(let i=1;i<W-1;i++){const k=j*W+i,v=o[k];if(v<9)continue;const a=o[k-1],b=o[k+1],c=o[k-W],d=o[k+W];
@@ -470,7 +512,7 @@ if(VEG_ON){
    if(c.nP&&(fn%c.ev===0||c.dirty)){c.dirty=false;const A=c.mesh.instanceMatrix.array,P_=c.P,n=c.nP,sw=c.sw,R=c.R,f0=R*.7,t=tt;
     for(let i=0;i<n;i++){const x=P_[i*4],y=P_[i*4+1],z=P_[i*4+2],d=Math.hypot(x-cp.x,z-cp.z),m=i*16;
      let sc=P_[i*4+3];if(d>=R)sc=0;else if(d>f0){const u=(d-f0)/(R-f0);sc*=1-u*u*(3-2*u)}   // some suave na borda
-     const sx=((Math.sin(t*1.6+x*.27+z*.19)+.35*Math.sin(t*2.9+x*.6-z*.45))*sw)*sc,sz=Math.sin(t*1.3+z*.23-x*.11)*sw*.7*sc;
+     const nw=d<22,sx=nw?((Math.sin(t*1.6+x*.27+z*.19)+.35*Math.sin(t*2.9+x*.6-z*.45))*sw)*sc:0,sz=nw?Math.sin(t*1.3+z*.23-x*.11)*sw*.7*sc:0; // vento só nos 22 m ao redor (longe a grama fica parada: sem custo de seno)
      A[m]=sc;A[m+1]=0;A[m+2]=0;A[m+3]=0;A[m+4]=sx;A[m+5]=sc;A[m+6]=sz;A[m+7]=0;A[m+8]=0;A[m+9]=0;A[m+10]=sc;A[m+11]=0;A[m+12]=x;A[m+13]=y;A[m+14]=z;A[m+15]=1}
     c.mesh.instanceMatrix.needsUpdate=true}}
   first=false});

@@ -13,8 +13,8 @@ window.ILHA_CICLO=CY;
 const C=h=>new THREE.Color(h),cl01=x=>Math.max(0,Math.min(1,x));
 // paletas: noite / entardecer / dia (dia já meio nublado e esverdeado: ilha menos "alegre")
 const PAL={
- night:{top:C(0x02040a),mid:C(0x060a14),haze:C(0x0a0f17),hs:C(0x1c2a4a),hg:C(0x0a0e14),sun:C(0xaec4ff),sunI:0,hemi:.4,fog:.0007,vg:.85},
- dusk: {top:C(0x1f2340),mid:C(0x6a4448),haze:C(0x8a6048),hs:C(0x6a5870),hg:C(0x2a2218),sun:C(0xff9a55),sunI:.55,hemi:.42,fog:.0005,vg:.62},
+ night:{top:C(0x02040a),mid:C(0x060a14),haze:C(0x0a0f17),hs:C(0x1c2a4a),hg:C(0x0a0e14),sun:C(0xaec4ff),sunI:0,hemi:.4,fog:.0016,vg:.85},
+ dusk: {top:C(0x1f2340),mid:C(0x6a4448),haze:C(0x8a6048),hs:C(0x6a5870),hg:C(0x2a2218),sun:C(0xff9a55),sunI:.55,hemi:.42,fog:.0009,vg:.62},
  day:  {top:C(0x4f6e8c),mid:C(0x8aa0ae),haze:C(0xa3b4ba),hs:C(0xbccbd6),hg:C(0x6a6a54),sun:C(0xf2ead2),sunI:1.05,hemi:.8,fog:.00032,vg:.4}};
 const cur={top:C(0),mid:C(0),haze:C(0),hs:C(0),hg:C(0),sun:C(0)};let curN={sunI:0,hemi:0,fog:0,vg:0};
 function mixPal(a,b,k){for(const q of['top','mid','haze','hs','hg','sun'])cur[q].copy(a[q]).lerp(b[q],k);for(const q of['sunI','hemi','fog','vg'])curN[q]=a[q]+(b[q]-a[q])*k}

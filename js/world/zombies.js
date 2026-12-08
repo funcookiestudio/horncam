@@ -144,7 +144,7 @@ function armUp(rig,k,yaw,lift){
 // ---- zumbis lógicos ----
 let nid=1;
 function mkZ(x,z,wander){const e={id:nid++,x,z,y:gnd(x,z,60),h:Math.random()*TAU,hp:100,st:'idle',tm:rnd(1,6),v:Math.floor(Math.random()*VAR.length),spd:rnd(.85,1.15),tier:'C',rig:null,pend:false,
-  tx:0,tz:0,hx:0,hz:0,hT:0,sx:0,sz:0,sT:0,at:0,sn:Math.random()*.3,acc:0,stun:0,stuck:0,mv:0,dead:false,dt:0,gr:rnd(4,12),turn:0,hx0:x,hz0:z};
+  tx:0,tz:0,hx:0,hz:0,hT:0,sx:0,sz:0,sT:0,at:0,sn:Math.random()*.3,acc:0,stun:0,stuck:0,mv:0,dead:false,dt:0,gr:rnd(4,12),sentry:Math.random()<.14,stareOK:false,turn:0,hx0:x,hz0:z};
   e.y=gnd(x,z,e.y+1);Z.list.push(e);return e}
 function farSpot(minD){for(let i=0;i<60;i++){const b=MAP.bounds,x=rnd(b[0],b[1]),zz=rnd(b[2],b[3]);if(Math.hypot(x-P.pos.x,zz-P.pos.z)<minD||!okSpot(x,zz))continue;return[x,zz]}return null}
 let seedLeft=0,seedTry=0,spawnPts=null;
@@ -174,7 +174,7 @@ Z.hit=function(e,part,h,dir){
   if(e.dead)return;
   NV.copy(h.face?h.face.normal:dir).transformDirection(h.object.matrixWorld);
   for(let i=0;i<6;i++)deb1(h.point,NV,'blood',R2(.004,.01),3.2,.55);
-  const base=window.BAL_DMG||28;let dmg=part==='h'?Math.min(300,Math.round(base*(window.BAL_HM||2))):part==='l'?Math.round(base*.6):base;
+  const base=window.BAL_DMG||28;let dmg=part==='h'?9999:part==='l'?Math.round(base*.6):base;
   e.hp-=dmg;
   e.sx=P.pos.x;e.sz=P.pos.z;e.sT=MEM_SEE;if(e.st!=='attack')e.st='chase';e.stun=part==='h'?.5:.28;e.flin=1;
   if(e.hp<=0)die(e,part==='h'?1:0,dir)};
@@ -214,13 +214,20 @@ function think(e,dt,P0,alive,night,flash){
       const near=dp<(crouch?2.5:spd>3.4?13:spd>.5?6:3);        // passos / respiração
       let seen=false;
       if((dp<R&&(cone>.42||dp<4))||near){seen=los(e.x,e.y+1.6,e.z,P0.x,P.y+(crouch?1.1:1.6),P0.z)||dp<2.2}
-      if(seen){e.sx=P0.x;e.sz=P0.z;e.sT=MEM_SEE;e.seen=true;if(e.st!=='attack'&&e.st!=='chase'){e.st='chase';e.grT=0}}
-      else e.seen=false}
-    else e.seen=false}
+      if(seen){e.sx=P0.x;e.sz=P0.z;e.sT=MEM_SEE;e.seen=true;if(e.st!=='attack'&&e.st!=='chase'){e.st='chase';e.sentry=false}}
+      else e.seen=false;
+      if(e.sentry&&e.st==='idle'&&dp<62)e.stareOK=los(e.x,e.y+1.6,e.z,P0.x,P.y+1.6,P0.z);else if(e.st==='stare'&&dp<75)e.stareOK=los(e.x,e.y+1.6,e.z,P0.x,P.y+1.6,P0.z)}
+    else{e.seen=false;e.stareOK=false}}
   if(e.sT>0&&!e.seen)e.sT-=dt;if(e.hT>0&&e.st!=='investigate')e.hT-=dt;
   switch(e.st){
   case'idle':
-    e.mv=0;e.tm-=dt;if(e.tm<=0){if(pickWander(e)){e.st='wander';e.tm=40}else e.tm=rnd(2,5)}else e.h=wrap(e.h+Math.sin((e.id*13+e.tm)*.7)*dt*.25);break;
+    e.mv=0;if(e.sentry){if(e.stareOK&&dp>26&&alive){e.st='stare';e.tm=rnd(4,9);break}e.h=wrap(e.h+Math.sin(e.id*3+e.tm)*dt*.03);e.tm=5;break}
+    e.tm-=dt;if(e.tm<=0){if(pickWander(e)){e.st='wander';e.tm=40}else e.tm=rnd(2,5)}else e.h=wrap(e.h+Math.sin((e.id*13+e.tm)*.7)*dt*.25);break;
+  case'stare':{ // parado, encarando o jogador de longe; depois de alguns segundos começa a andar até ele
+    e.mv=0;e.tm-=dt;e.h=wrap(e.h+cl(wrap(Math.atan2(dxp,dzp)-e.h),-1.4*dt,1.4*dt));
+    if(!alive||!e.stareOK||dp>75){e.st='idle';e.tm=3;break}
+    if(dp<=26||e.tm<=0){e.st='chase';e.sentry=false;e.sx=P0.x;e.sz=P0.z;e.sT=MEM_SEE;e.seen=true}
+    break}
   case'wander':{
     const d=Math.hypot(e.tx-e.x,e.tz-e.z);e.tm-=dt;
     if(d<2||e.tm<=0||e.stuck>1.6){e.st='idle';e.tm=rnd(2,9);e.stuck=0;e.mv=0;break}
@@ -254,8 +261,8 @@ function think(e,dt,P0,alive,night,flash){
     if(e.at>.55&&!e.hitD){e.hitD=true;if(dp<1.9){hurt(Math.round(rnd(10,19)));const k=2.4/Math.max(.5,dp);P.vel.x+=dxp/Math.max(.5,dp)*k;P.vel.z+=dzp/Math.max(.5,dp)*k}}
     if(e.at>1.35){e.at=0;e.hitD=false}
     break}}
-  // passos: um a cada ~0,8 m andados; volume cai com a distância
-  if(e.tier==='A'&&e.mv>.2){e.fs=(e.fs||0)+e.mv*dt;if(e.fs>=.8){e.fs-=.8;if(dp<46&&Z.gt<4){Z.gt++;const k=1-dp/46;nz(.1,.5*k*k+.01,rnd(190,300),.7,4,0)}}}}
+  // passos em estéreo: sndAt posiciona o som (lado e volume pela distância)
+  if(e.tier==='A'&&e.mv>.2){e.fs=(e.fs||0)+e.mv*dt;if(e.fs>=.8){e.fs-=.8;if(dp<62&&Z.gt<4){Z.gt++;sndAt({x:e.x,z:e.z},()=>nz(.11,.8,cl(300-dp*2.2,150,300)*rnd(.8,1.2),.7,4,0),.14)}}}}
 Z.gt=0;
 // ---- quadro ----
 let tierT=0,initDone=false,respT=8;

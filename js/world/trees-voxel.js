@@ -1,0 +1,90 @@
+// [HORNCAM] js/world/trees-voxel.js — troncos de árvore DESTRUTÍVEIS (ilha), com o mesmo sistema de voxel das paredes e pilares dos galpões.
+// As árvores seguem instanciadas (baratas). A que levar tiro (ou explosão) é convertida na hora:
+//   · a instância some; no lugar entram o TRONCO em voxels (carvável, com a mesma escavação/estilhaços das paredes) e a COPA (malha própria);
+//   · quando uma fatia do tronco some por completo, o tronco se parte: a parte de cima (copa + toco de cima) tomba para o lado do tiro e cai no chão;
+//   · o tronco restante vira toco. A colisão do jogador e dos zumbis com a árvore inteira (caixa de 1,4 m) é removida quando ela cai.
+// Multiplayer: a conversão e a queda são locais (cada jogador vê a árvore inteira até acertá-la); a sincronização vem depois.
+(function(){
+if(typeof ILHA==='undefined'||MAP.id!=='ilha'||typeof mkChunk==='undefined')return;
+const V=THREE.Vector3,UPV=new V(0,1,0),VSZ=.12,BARK=0x4a3d30;
+const SPEC=[{rt:.38,rb:.62,h:5.2},{rt:.32,rb:.55,h:4.2},{rt:.22,rb:.6,h:7.2}]; // 0 redonda · 1 pinheiro · 2 morta (cilindro do tronco, antes da escala)
+const TR=()=>ILHA.trees;
+const rad=(t,u)=>{const s=SPEC[t.type];return(s.rb+(s.rt-s.rb)*u)*(t.sx+t.sz)/2};
+const crownGeo=t=>t.type===1?TR().pineC:t.type===2?TR().deadC:TR().roundC;
+const falling=[];
+// ---- conversão: instância → tronco em voxels + copa ----
+function convert(t){
+  if(t.ch)return t.ch;
+  const s=SPEC[t.type],H=s.h*t.sy,R0=rad(t,0)+.03;
+  const c=mkChunk(new V(t.x-R0,t.y,t.z-R0),new V(t.x+R0,t.y+H,t.z+R0),'conc',decMat('m',BARK),VSZ);
+  c.free=true;c.hard=.45;c.dcode=BARK+2;c.tree=t;
+  voxAlloc(c);
+  {const nx=c.n[0],ny=c.n[1],nz=c.n[2],vs=c.vs,a=c.a;
+   for(let iy=0;iy<ny;iy++){const r=rad(t,(iy+.5)/ny)+.02;
+     for(let iz=0;iz<nz;iz++)for(let ix=0;ix<nx;ix++){const dx=c.min.x+(ix+.5)*vs-t.x,dz=c.min.z+(iz+.5)*vs-t.z;if(dx*dx+dz*dz>r*r)a[(iy*nz+iz)*nx+ix]=0}}}
+  rebuild(c);
+  spatialInsert(spatialVoxels,c,c.min.x,c.max.x,c.min.z,c.max.z);
+  // a instância some; a copa passa a ser uma malha própria no mesmo lugar
+  t.im.setMatrixAt(t.i,INST_ZERO);t.im.instanceMatrix.needsUpdate=true;
+  const cm=new THREE.Mesh(crownGeo(t),new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,flatShading:true,color:t.cc}));
+  const grp=new THREE.Group();grp.position.set(t.x,t.y,t.z);
+  cm.quaternion.setFromEuler(new THREE.Euler(t.tx,t.yaw,t.tz));cm.scale.set(t.sx,t.sy,t.sz);cm.receiveShadow=true;cm.castShadow=true;
+  grp.add(cm);scene.add(grp);t.cm=cm;t.grp=grp;t.ch=c;return c}
+// ---- teste de tiro contra troncos ainda inteiros (instâncias não estão na lista de acertos): converte a árvore atingida ----
+const KEYS=new Set();
+function hitTrees(o,d,L,objs){
+  const grid=TR().grid;if(!grid)return;
+  const n=Math.max(1,Math.ceil(L/6));KEYS.clear();
+  for(let i=0;i<=n;i++){const t=L*i/n;KEYS.add(Math.floor((o.x+d.x*t)/8)+','+Math.floor((o.z+d.z*t)/8))}
+  const dx=d.x,dz=d.z,a=dx*dx+dz*dz;
+  for(const k of KEYS){const A=grid.get(k);if(!A)continue;
+    for(const t of A){if(t.ch)continue;
+      const H=SPEC[t.type].h*t.sy,px=o.x-t.x,pz=o.z-t.z;
+      let tt=a>1e-8?-(px*dx+pz*dz)/a:0;tt=Math.max(0,Math.min(L,tt));
+      const qx=px+dx*tt,qz=pz+dz*tt,qy=o.y+d.y*tt-t.y;
+      if(qy<-.1||qy>H)continue;
+      if(qx*qx+qz*qz>Math.pow(rad(t,Math.min(1,Math.max(0,qy/H)))+.12,2))continue;
+      const c=convert(t);if(c.mesh&&objs.indexOf(c.mesh)<0)objs.push(c.mesh)}}}
+{const _sr=spatialRaycast;spatialRaycast=function(rc,objs,rec){
+  if(TR()&&isFinite(rc.far))hitTrees(rc.ray.origin,rc.ray.direction,Math.min(rc.far,90),objs);
+  return _sr(rc,objs,rec)}}
+// ---- quebra: se alguma fatia do tronco ficou sem voxel, a parte de cima tomba ----
+function sever(t){
+  const c=t.ch;if(!c||t.fell||!c.a)return;
+  const nx=c.n[0],ny=c.n[1],nzz=c.n[2],a=c.a,lay=nx*nzz;let ys=-1;
+  for(let iy=0;iy<ny;iy++){let any=0;for(let i=iy*lay,e=i+lay;i<e;i++)if(a[i]){any=1;break}if(!any){ys=iy;break}}
+  if(ys<0)return;
+  t.fell=true;const vs=c.vs,H=SPEC[t.type].h*t.sy,cutH=Math.min(H,(ys+.5)*vs);
+  a.fill(0,(ys+1)*lay);c.fr.fill(0,(ys+1)*lay);rebuild(c); // some a parte de cima do tronco; fica o toco
+  const pv=new THREE.Group();pv.position.set(t.x,t.y+cutH,t.z);
+  t.grp.remove(t.cm);t.cm.position.set(0,-cutH,0);pv.add(t.cm);
+  if(H-cutH>.35){const s=SPEC[t.type],lg=new THREE.Mesh(new THREE.CylinderGeometry(rad(t,1),rad(t,cutH/H),H-cutH,7),new THREE.MeshStandardMaterial({color:BARK,roughness:1,flatShading:true}));
+    lg.position.set(0,(H-cutH)/2,0);lg.castShadow=true;pv.add(lg);t.lg=lg}
+  scene.remove(t.grp);scene.add(pv);t.pv=pv;
+  let dx=t.ld?t.ld[0]:Math.random()-.5,dz=t.ld?t.ld[1]:Math.random()-.5;const L=Math.hypot(dx,dz)||1;dx/=L;dz/=L;
+  falling.push({t,pv,dx,dz,th:0,w:.12,cut:cutH,y0:t.y+cutH,age:0,hit:false});
+  t.sd.minX=t.sd.maxX=t.sd.minZ=t.sd.maxZ=1e7; // a colisão da árvore inteira some (o toco continua sólido pelos voxels)
+  tn(90,40,.5,.5,'sawtooth');nz(.5,.5,400,.6,2.5,.4)}
+const AX=new V(),QQ=new THREE.Quaternion();
+onFrame(dt=>{
+  dt=Math.min(dt,.05);
+  for(let i=falling.length-1;i>=0;i--){const f=falling[i];f.age+=dt;
+    if(!f.hit){f.w+=dt*2.8*Math.sin(f.th+.3);f.th=Math.min(1.5,f.th+f.w*dt);
+      AX.set(f.dz,0,-f.dx);QQ.setFromAxisAngle(AX,f.th);f.pv.quaternion.copy(QQ);
+      const u=f.th/1.5;f.pv.position.y=f.y0-f.cut*u*u;
+      if(f.th>=1.5){f.hit=true;f.age=0;const p=f.pv.position.clone().addScaledVector(new V(f.dx,0,f.dz),5);
+        for(let k=0;k<5;k++)puff(p.clone().add(new V(R2(-2,2),R2(0,1.5),R2(-2,2))),UPV,R2(1.8,3.2),0xb4b09c,R2(2,3.4),.55,.2);
+        nz(.9,1,150,.8,2,.9);tn(60,26,.5,.9);
+        const dd=Math.hypot(P.pos.x-p.x,P.pos.z-p.z);if(dd<4&&typeof hurt==='function')hurt(35)}}
+    else if(f.age>40){const k=Math.max(0,1-(f.age-40)/1.5);f.pv.scale.setScalar(k);if(k<=0){scene.remove(f.pv);f.pv.traverse(m=>{if(m.isMesh){m.material.dispose()}});falling.splice(i,1)}}}
+  // explosões escavam sem passar pelo tiro: confere os troncos convertidos de vez em quando
+  TRV.acc+=dt;if(TRV.acc>.4){TRV.acc=0;for(const t of TRV.list)if(!t.fell)sever(t)}});
+const TRV={acc:0,list:[]};
+{const _cv=convert;convert=function(t){const had=!!t.ch,c=_cv(t);if(!had)TRV.list.push(t);return c}}
+// ---- ganchos: tiro e explosão ----
+{const _d=dispatchHit;dispatchHit=function(h,dir){_d(h,dir);const c=h.object&&h.object.userData&&h.object.userData.chunk;if(c&&c.tree){c.tree.ld=[dir.x,dir.z];sever(c.tree)}}}
+{const _b=decBlast;decBlast=function(pt,R,quiet){
+  if(TR()&&TR().grid){const rr=R*3.7+1;for(let x=Math.floor((pt.x-rr)/8);x<=Math.floor((pt.x+rr)/8);x++)for(let z=Math.floor((pt.z-rr)/8);z<=Math.floor((pt.z+rr)/8);z++){const A=TR().grid.get(x+','+z);if(A)for(const t of A){if(!t.ch&&Math.hypot(t.x-pt.x,t.z-pt.z)<rr){const c=convert(t);t.ld=[t.x-pt.x,t.z-pt.z]}}}}
+  _b(pt,R,quiet)}}
+window.TREEV={convert,sever,falling,list:TRV.list};
+})();

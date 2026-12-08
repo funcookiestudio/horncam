@@ -8,7 +8,7 @@
 (function(){
   const FB=WH.map(w=>[w.x,w.z,21,26]);if(MAP.room)FB.push([MAP.room.cx,MAP.room.cz,MAP.room.W/2+3.4,MAP.room.D/2+3.4]); // sala de autópsia conta como "dentro"
   const boxes=FB.map(b=>`vec4(${b[0].toFixed(1)},${b[1].toFixed(1)},${b[2].toFixed(1)},${b[3].toFixed(1)})`).join(',');
-  const SC=THREE.ShaderChunk;
+  const SC=THREE.ShaderChunk,ISL=MAP.id==='ilha';
   SC.fog_pars_vertex=`#ifdef USE_FOG
 varying float fogDepth;varying vec3 fogW;
 #endif`;
@@ -27,8 +27,7 @@ float fogInside(vec2 p){ // 1 dentro de algum galpão (borda suave de 3 m), 0 fo
   SC.fog_fragment=`#ifdef USE_FOG
 { float ins=fogInside(fogW.xz);
   if(ins>0.0)ins*=fogInside(cameraPosition.xz); // por fora, as paredes e o telhado dos galpões levam a neblina densa; a névoa fina só vale quando a câmera também está dentro
-  float lay=mix(1.5,.6,smoothstep(.0,14.0,fogW.y));                       // mais densa perto do chão
-  float cl=1.0+.32*sin(fogW.x*.037+fogW.z*.021)*sin(fogW.z*.043-fogW.x*.017); // manchas largas
+  ${ISL?`float lay=mix(1.45,.95,smoothstep(.0,90.0,fogW.y));float cl=1.0+.5*sin(fogW.x*.021+fogW.z*.013)*sin(fogW.z*.027-fogW.x*.011)+.22*sin(fogW.x*.061-fogW.z*.047);`:`float lay=mix(1.5,.6,smoothstep(.0,14.0,fogW.y));float cl=1.0+.32*sin(fogW.x*.037+fogW.z*.021)*sin(fogW.z*.043-fogW.x*.017);`} // ilha: a neblina cobre a ilha toda (a altura do terreno não a afina); bolsões largos mais densos
   float dOut=fogDensity*2.1*lay*cl;
   float dn=mix(dOut,fogDensity,ins);
   float fogFactor=1.0-exp(-dn*dn*fogDepth*fogDepth);
