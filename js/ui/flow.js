@@ -44,7 +44,7 @@ function flMap(){
   FL.step='map';FL.map=window.MAPA;
   const host=FL.mode==='host';
   flRender(flStepsFor(0)+'<div class="fl-title">'+(host?'MAPA DA SALA':'ESCOLHA O MAPA')+'</div><div class="fl-sub">'+(host?'Todos na sala jogam neste mapa.':'Cada mapa é um monitor da sala de vigilância.')+'</div>'+
-    '<div class="fl-cards">'+FL_MAPS.map(m=>'<button class="fl-card'+(m.id===FL.map?' on':'')+'" data-m="'+m.id+'" type="button"><b>'+m.n+'</b><small>'+m.d+'</small></button>').join('')+'</div>'+
+    '<div class="fl-cards">'+FL_MAPS.filter(m=>m.id==='ilha').map(m=>'<button class="fl-card'+(m.id===FL.map?' on':'')+'" data-m="'+m.id+'" type="button"><b>'+m.n+'</b><small>'+m.d+'</small></button>').join('')+'</div>'+
     '<div class="fl-act"><button class="fl-btn pri" data-a="go" type="button">'+(host?'CRIAR SALA':'CONTINUAR')+' ›</button><button class="fl-btn sec" data-a="back" type="button">‹ VOLTAR</button></div>',
     el=>{selectMap(FL.map);
       flClk(el,e=>{const c=e.target.closest('[data-m]');

@@ -130,7 +130,7 @@
   </div>
 </div>
 
-<script>window.MAPA=(function(){var h=location.hash.slice(1),q=new URLSearchParams(location.search).get('mapa');return (h==='ilha'||(h!=='galpao'&&h!=='autopsia'&&h!=='sanatorio'&&q==='ilha'))?'ilha':(h==='sanatorio'||(h!=='galpao'&&h!=='autopsia'&&q==='sanatorio'))?'sanatorio':(h==='autopsia'||(h!=='galpao'&&q==='autopsia'))?'autopsia':'galpao'})();
+<script>window.MAPA=(function(){var h=location.hash.slice(1),q=new URLSearchParams(location.search).get('mapa');return (h==='ilha'||(h!=='galpao'&&h!=='autopsia'&&h!=='sanatorio'&&q==='ilha'))?'ilha':(h==='sanatorio'||(h!=='galpao'&&h!=='autopsia'&&q==='sanatorio'))?'sanatorio':(h==='autopsia'||(h!=='galpao'&&q==='autopsia'))?'autopsia':(h==='galpao'||q==='galpao')?'galpao':'ilha'})(); /* sem hash: ilha (galpões e sanatório ficam ocultos do menu; ainda abrem por #galpao / #sanatorio) */
 (function(){var au=window.MAPA==='autopsia';
 try{var p=sessionStorage.getItem('iod_pick');if(p){sessionStorage.removeItem('iod_pick');if(p===window.MAPA){window.IOD_SEL=p;document.getElementById('ov').classList.add('pick')}}}catch(x){}
 if(au)document.getElementById('sub').textContent='FPV · SALA DE AUTÓPSIA';if(window.MAPA==='sanatorio')document.getElementById('sub').textContent='FPV · SANATÓRIO BLACKRIDGE';if(window.MAPA==='ilha')document.getElementById('sub').textContent='FPV · ILHA BLACKRIDGE'})()</script>
