@@ -129,6 +129,8 @@ function useDoor(){const d=nearDoor();if(!d||d.broken)return;
 addEventListener('keydown',e=>{if(e.code==='KeyG')useAct();});
 const hint=document.createElement('div');hint.style.cssText='position:fixed;left:0;right:0;bottom:34%;text-align:center;font:bold 14px Courier New,monospace;letter-spacing:2px;color:#e8e8e8;text-shadow:0 0 2px #000,0 0 5px #000,0 0 10px #000,0 0 16px #000,1px 1px 0 #000;pointer-events:none;z-index:4;display:none';document.body.appendChild(hint);
 const useBtn=document.getElementById('btn-use');
+{const cl=useBtn.classList,P=DOMTokenList.prototype; // só mexe no DOM quando a classe realmente muda (antes mexia ~20x/s)
+ cl.add=function(c){if(!this.contains(c))P.add.call(this,c)};cl.remove=function(c){if(this.contains(c))P.remove.call(this,c)};cl.toggle=function(c,f){return f===undefined?P.toggle.call(this,c):(f?this.add(c):this.remove(c),f)}}
 useBtn.addEventListener('pointerdown',e=>{e.preventDefault();useAct();});
 // portas duplas de mapas fechados (sala de autópsia): folhas criadas em map-autopsy.js entram no mesmo sistema (tecla G, rede, colisão)
 if(MAP.room&&MAP.room.leaves){const ds=MAP.room.leaves.map(L=>({g:L.g,sw:L.sw,hx:L.hx,hz:L.hz,cx:L.cx,cz:L.cz,open:false,a:0,sol:L.sol,sOn:true}));MAP.room.leaves.forEach((L,i)=>{const j=L.pi!==undefined?L.pi:(i^1);if(ds[j])ds[i].pair=ds[j]});for(const d of ds)doors.push(d)}

@@ -33,7 +33,7 @@ NET.push=function(){
 };
 function netTick(dt){
   lightTick(dt);deathTick(dt);
-  hurtV=Math.max(0,hurtV-dt*1.6);hurtEl.style.opacity=hurtV;
+  hurtV=Math.max(0,hurtV-dt*1.6);if(hurtV!==hurtEl._o){hurtEl._o=hurtV;hurtEl.style.opacity=hurtV}
   if(!NET.on){if(!PH.dead)msgEl.style.display='none';return;}
   NET.acc+=dt;if(NET.acc>=SEND_DT){NET.acc=0;sendState();}
   if(PH.dead){

@@ -104,7 +104,7 @@ onFrame(dt=>{
  sea.material.color.copy(seaNight).lerp(seaDay,1-nightK);deep.material.color.copy(dpNight).lerp(dpDay,1-nightK);
  // lanterna rende mais à noite
  if(typeof flash!=='undefined'){flash.distance=30+45*nightK;if(typeof flashOn!=='undefined'&&flashOn)flash.intensity=2.6+2*nightK}
- if(clk)clk.textContent=fmt(T);
+ if(clk){const tx=fmt(T);if(clk._t!==tx){clk._t=tx;clk.textContent=tx}}
  if((saveT+=dt)>8){saveT=0;save();if(CY.ui)CY.ui()}
 });
 })();

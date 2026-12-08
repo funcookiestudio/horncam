@@ -31,7 +31,7 @@ function sanDraw(dt,v){
   if(!ex2)return;
   const k=1-v/100,col=v>66?'#6df':v>33?'#b9f':'#f36';
   eAcc+=dt*170;const n=Math.floor(eAcc);eAcc-=n;
-  ex2.strokeStyle=col;ex2.lineWidth=2.5;ex2.lineJoin='round';ex2.shadowColor=col;ex2.shadowBlur=5;
+  ex2.strokeStyle=col;ex2.lineWidth=2.5;ex2.lineJoin='round';ex2.shadowColor=col;ex2.shadowBlur=(matchMedia('(pointer:coarse)').matches?0:5);
   for(let i=0;i<n;i++){
     ePh+=(.22+k*.5)*(1+.3*Math.sin(ecx2*.05));
     let y=Math.sin(ePh)*(.12+k*.18)+Math.sin(ePh*.37+1.3)*.06;

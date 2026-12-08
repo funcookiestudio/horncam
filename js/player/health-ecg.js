@@ -14,7 +14,7 @@ function ecgTick(dt){
   const hp=MENU_ON?20:PH.hp,col=PH.dead?'#e22':hp>66?'#3f3':hp>33?'#fd2':'#f33';
   const bpm=PH.dead?0:Math.round(60+(1-hp/100)*95);
   ecgAcc+=dt*ESP;const n=Math.floor(ecgAcc);ecgAcc-=n;
-  ex.strokeStyle=col;ex.lineWidth=2.5;ex.lineJoin='round';ex.shadowColor=col;ex.shadowBlur=5;
+  ex.strokeStyle=col;ex.lineWidth=2.5;ex.lineJoin='round';ex.shadowColor=col;ex.shadowBlur=(matchMedia('(pointer:coarse)').matches?0:5);
   for(let i=0;i<n;i++){
     if(!PH.dead){eph+=(bpm/60)/ESP;if(eph>=1){eph-=1;ebeat=false;}
       if(!ebeat&&eph>=.285){ebeat=true;}}
