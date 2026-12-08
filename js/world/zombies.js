@@ -80,13 +80,20 @@ const pk=(a,r)=>a[Math.floor(r()*a.length)];
 // ---- corpo (rig) ----
 function mkRig(vi,e){
   const[f,H]=VAR[vi];
-  return zGLB(f).then(gl=>{
+  return (typeof UAL!=='undefined'?UAL.ready:Promise.resolve()).then(()=>zGLB(f)).then(gl=>{
     const o=gl.scene;csFix(o);o.updateMatrixWorld(true);
     const bb=csBox(o),h=(bb.max.y-bb.min.y)||1,sc=H*1.05/h;
     const grp=new THREE.Group(),w=new THREE.Group();w.add(o);w.scale.setScalar(sc);w.position.y=-bb.min.y*sc;grp.add(w);
     o.traverse(m=>{if(m.isMesh){m.frustumCulled=false;m.castShadow=true}});
     const mx=new THREE.AnimationMixer(o),F=re=>gl.animations.find(a=>re.test(a.name)),ci=F(/^idle_/)||gl.animations[0],cs=F(/slowWalk/i)||F(/basicWalk/i)||ci,cb=F(/basicWalk/i)||cs;
-    const act={i:mx.clipAction(ci),s:mx.clipAction(cs),b:mx.clipAction(cb)};for(const k in act){act[k].play();act[k].weight=k==='i'?1:0}
+    const act={i:mx.clipAction(ci),s:mx.clipAction(cs),b:mx.clipAction(cb)};
+    if(typeof UAL!=='undefined'&&UAL.data){try{ // animações do Universal Animation Library (retarget para este esqueleto)
+      const C=(n)=>UAL.clip(o,f,n);if(C('idle')&&C('walkF')&&C('walk')){
+        act.i=mx.clipAction(C('idle'));act.s=mx.clipAction(C('walkF'));act.b=mx.clipAction(C('walk'));
+        act.a=mx.clipAction(C('jab'));act.c=mx.clipAction(C('cross'));
+        act.h=mx.clipAction(C('hitC'));act.hh=mx.clipAction(C('hitH'));
+        for(const k of['h','hh']){act[k].setLoop(THREE.LoopOnce,1);act[k].clampWhenFinished=true}}}catch(er){console.warn('ual',er)}}
+    for(const k in act){act[k].play();act[k].weight=k==='i'?1:0}
     const rig={vi,grp,w,o,mx,act,bb,h,sc,bones:null,u:null,mats:[],px:null,e:null,t:Math.random()*10,vis:true,sh:true,sp:0};
     grp.visible=false;scene.add(grp);
     // faz a primeira cópia da textura (paleta) e prepara os materiais
@@ -288,7 +295,7 @@ Z.hit=function(e,part,h,dir){
   let dmg=part==='h'?9999:part==='l'?Math.round(base*.6):base;
   e.hp-=dmg;
   cutRoll(e,part,h.point,base,e.hp<=0,{x:dir.x,z:dir.z});
-  e.sx=P.pos.x;e.sz=P.pos.z;e.sT=MEM_SEE;if(e.st!=='attack')e.st='chase';e.stun=part==='h'?.5:.28;e.flin=1;
+  e.sx=P.pos.x;e.sz=P.pos.z;e.sT=MEM_SEE;if(e.st!=='attack')e.st='chase';e.stun=part==='h'?.5:.28;e.flin=1;e.hitH=part==='h';
   if(e.hp<=0)die(e,part==='h'?1:0,dir)};
 function die(e,head,dir){
   if(typeof NET!=='undefined'&&NET.on&&NET.host)NET.send({t:'zk',i:e.id,h:head?1:0});
@@ -418,7 +425,7 @@ Z.net=function(m){
     case'zh':{if(!host)break;const e=ZM.get(m.i),r=NET.rem[m.f];if(!e||e.dead||!r||!Number.isFinite(m.n)||!['b','h','l'].includes(m.p))break;
       const dmg=m.p==='h'?9999:m.p==='l'?Math.round(m.n*.6):m.n;e.hp-=dmg;
       if(Number.isFinite(m.x)&&Number.isFinite(m.y)&&Number.isFinite(m.z)&&Math.hypot(m.x-e.x,m.z-e.z)<2.5){const dx0=e.x-r.cur.x,dz0=e.z-r.cur.z,L0=Math.hypot(dx0,dz0)||1;cutRoll(e,m.p,new V3(m.x,m.y,m.z),m.n,e.hp<=0,{x:dx0/L0,z:dz0/L0})}
-      e.sx=r.cur.x;e.sz=r.cur.z;e.sT=MEM_SEE;if(e.st!=='attack')e.st='chase';e.stun=m.p==='h'?.5:.28;e.flin=1;
+      e.sx=r.cur.x;e.sz=r.cur.z;e.sT=MEM_SEE;if(e.st!=='attack')e.st='chase';e.stun=m.p==='h'?.5:.28;e.flin=1;e.hitH=m.p==='h';
       if(e.hp<=0){const dx=e.x-r.cur.x,dz=e.z-r.cur.z,L=Math.hypot(dx,dz)||1;die(e,m.p==='h'?1:0,{x:dx/L,z:dz/L})}break}
     case'zd':{if(m.to===NET.id&&Number.isFinite(m.n)&&m.n>0&&m.n<=40&&typeof hurt==='function'){NET.lastBy=null;hurt(m.n);if(Number.isFinite(m.kx)&&Number.isFinite(m.kz)){P.vel.x+=cl(m.kx,-4,4);P.vel.z+=cl(m.kz,-4,4)}}break}
     case'zlq':{if(!host)break;const e=ZM.get(m.i);let w=m.f;if(e){if(e.srch&&e.srch!==m.f)w=e.srch;else e.srch=m.f}NET.send({t:'zlr',i:m.i,w});break}
@@ -480,7 +487,16 @@ function tick(dt){
     const sp=e.mv,fast=e.st==='chase'||e.st==='attack';
     const wk=cl(sp/.6,0,1);
     r.sp+=(sp-r.sp)*Math.min(1,dt*6);const w2=cl(r.sp/.6,0,1);
-    r.act.i.weight=1-w2;r.act.s.weight=w2*(fast?0:1);r.act.b.weight=w2*(fast?1:0);
+    if(r.act.a){ // clipes UAL: ataque (soco) e reação a tiro por cima do andar
+      const at=e.st==='attack'?1:0;r.aw=(r.aw||0)+(at-(r.aw||0))*Math.min(1,dt*8);const aw=r.aw,k1=1-aw;
+      r.act.i.weight=(1-w2)*k1;r.act.s.weight=w2*(fast?0:1)*k1;r.act.b.weight=w2*(fast?1:0)*k1;
+      r.act.a.weight=aw*(Math.sin(e.at*3.2)>0?1:0);r.act.c.weight=aw*(Math.sin(e.at*3.2)>0?0:1);   // alterna jab e cruzado
+      r.act.a.timeScale=r.act.c.timeScale=1.1;
+      const fl0=e.flin||0;
+      if(fl0>.95&&!r.hitOn){r.hitOn=true;const h=e.hitH?r.act.hh:r.act.h;h.reset();h.play();r.hitA=h}
+      if(fl0===0)r.hitOn=false;
+      r.act.h.weight=r.act.hh.weight=0;if(r.hitA&&fl0>0)r.hitA.weight=Math.min(1,fl0*2.2)}
+    else{r.act.i.weight=1-w2;r.act.s.weight=w2*(fast?0:1);r.act.b.weight=w2*(fast?1:0)}
     r.mx.update(dt*(w2>.05?cl(r.sp/(fast?1.4:.95),.5,1.5):.8));cutScales(r,e);
     if(e.cuts&&e.mv>.05&&((e.bt=(e.bt||0)-dt)<0)&&e.cuts.some(k=>/thigh|calf/.test(k))){e.bt=.45;GORE.pool(e.x,e.z,.2,.4,0,e.y)} // rastro de sangue
     // postura: curvado à frente, balançando; recua ao levar tiro
@@ -495,7 +511,7 @@ function tick(dt){
       if(r.px){const pr=e.crl>.5;if(pr!==!!r.prn){r.prn=pr;const q=r.px,P0=pr?[[.85,.2],[1.5,.22],[.3,.2]]:[[0,1.15],[0,1.66],[0,.4]];for(let i=0;i<3;i++){q[i].position.set(0,P0[i][1],pr?P0[i][0]:0);q[i].rotation.x=pr?Math.PI/2:0}}}}
     r.grp.updateMatrixWorld(true);
     const lift=e.st==='attack'?.25+Math.abs(Math.sin(e.at*3.2))*.5:fast?.2:e.st==='alert'||e.st==='investigate'?.1:-.05;
-    armUp(r,e.st==='attack'?1:fast?.92:e.st==='idle'||e.st==='wander'?.35:.7,e.h,lift)}
+    armUp(r,r.act.a?(e.st==='attack'?.22:fast?.6:e.st==='idle'||e.st==='wander'?.3:.5):e.st==='attack'?1:fast?.92:e.st==='idle'||e.st==='wander'?.35:.7,e.h,lift)}
   if(MP&&NET.host){snapT-=dt;if(snapT<=0){snapT=.125;sendSnap()}}
   // sombra só para os próximos (ajuste a cada 0.2 s junto da troca de camadas)
   if(tierT>.19)for(const r of Z.rigs){const e=r.e;if(!e)continue;const s=Math.hypot(e.x-P0.x,e.z-P0.z)<34;if(s!==r.sh){r.sh=s;r.o.traverse(m=>{if(m.isMesh)m.castShadow=s})}}
