@@ -17,7 +17,7 @@ const pkHas=()=>Array.isArray(window.IOD_LOADOUT)&&window.IOD_LOADOUT.length===2
 if(pkHas())pkLoad().then(pk=>{PK.pack=pk;PK.ready=true}).catch(e=>console.error('pack',e));
 const _pk0={eject};
 const pkT0=hs=>hs;
-function pkAmmo(){const d=PK.d;if(!PK.on||!d)return;const t=d.n+' '+W.mag+'/'+W.res+' | '+(d.auto?(W.auto?'AUTO':'SEMI'):'SEMI')+' | LUZ '+(flashOn?'ON':'OFF');if(PK.hudS!==t){PK.hudS=t;ammoEl.textContent=t}}
+function pkAmmo(){const d=PK.d;if(!PK.on||!d)return;const t=(window.FIST&&FIST.on)?'PUNHOS | LUZ '+(flashOn?'ON':'OFF'):d.n+' '+W.mag+'/'+W.res+' | '+(d.auto?(W.auto?'AUTO':'SEMI'):'SEMI')+' | LUZ '+(flashOn?'ON':'OFF');if(PK.hudS!==t){PK.hudS=t;ammoEl.textContent=t}}
 const PK_SIL={Usp45:1,Kriss:1,VSS:1}; // armas silenciadas: sem clarão e com tiro abafado
 function sfxPK(d){
   if(PK_SIL[d.k]){nz(.08,.6,1400,.3,3,.3);tn(240,90,.05,.35);return}
@@ -26,7 +26,7 @@ function sfxPK(d){
   sfx('shot');
   if(d.t==='sniper'||d.t==='lmg'||d.k==='Deagle'){nz(.3,1,900,.7,2,.5);tn(90,28,.2,1)}}
 function shoot(){
-  if(!PK.on)return;
+  if(!PK.on||(window.FIST&&FIST.on))return;
   const d=PK.d;if(PK.rl||PK.sw>=0||W.mag<=0)return;
   if(d.t==='minigun'&&PK.spin<.8)return;
   W.mag--;W.cd=d.rate;W.rk+=d.rk*.8;W.rz+=d.rk*1.3;W.fl=PK_SIL[d.k]?0:.05;W.bs++;
@@ -38,7 +38,7 @@ function shoot(){
   if(d.t!=='minigun'||(W.bs%3===0))eject();
   if(W.mag===0)W.lock=true}
 function reload(){
-  if(!PK.on)return;
+  if(!PK.on||(window.FIST&&FIST.on))return;
   const d=PK.d;if(PK.rl||PK.sw>=0||W.mag>=d.cap||W.res<=0||PH.dead)return;
   PK.rl=true;PK.rt=0;PK.rA=false;W.trig=false;
   PK.rT=d.t==='pistol'?1.5:d.t==='smg'?1.8:d.t==='lmg'?3.6:d.t==='sniper'?2.6:d.t==='minigun'?3.5:d.p0?2:(PK.p&&PK.p.mag?2.1:2.4)}
@@ -52,6 +52,7 @@ function pkApply(slot){
   while(pkPivot.children.length)pkPivot.remove(pkPivot.children[0]);
   pkPivot.add(p.grp);if(p.mag)p.mag.position.set(0,0,0);p.mag&&(p.mag.visible=true);
   const a=PK.ammo[key]||(PK.ammo[key]={mag:d.cap,res:d.res,auto:d.auto});
+  if(window.FIST&&FIST.on)FIST.on=false;
   PK.on=true;PK.slot=slot;PK.key=key;PK.d=d;PK.p=p;PK.rl=false;PK.spin=0;W.rl=false;
   W.mag=a.mag;W.res=a.res;W.auto=d.auto?a.auto:false;
   pkPivot.visible=true;pkPivot.position.copy(PK_GRIP);
@@ -68,8 +69,8 @@ addEventListener('keydown',e=>{if(e.repeat||!pkHas())return;
 addEventListener('wheel',e=>{if(e.shiftKey)return;if(!pkHas()||document.pointerLockElement!==canvas||!PK.on)return;pkSwitch(1-PK.slot)},{passive:true});
 // botão ARMA (celular): alterna entre as 2 armas do loadout; o rótulo mostra a arma que entra
 (function(){const b=document.querySelector('.btn[data-a="wswap"]');if(!b)return;
-  b.addEventListener('pointerdown',e=>{e.preventDefault();if(PK.on)pkSwitch(1-PK.slot)});
-  setInterval(()=>{const l=b.querySelector('span');if(!l||!pkHas())return;const o=PK_BY[window.IOD_LOADOUT[PK.on?1-PK.slot:1]];const t=o?o.n:'ARMA';if(l.textContent!==t)l.textContent=t},400)})();
+  b.addEventListener('pointerdown',e=>{e.preventDefault();if(window.FIST&&FIST.on){fistSet(false);pkSwitch(0);return}if(PK.on){if(PK.slot===1)fistSet(true);else pkSwitch(1)}});
+  setInterval(()=>{const l=b.querySelector('span');if(!l||!pkHas())return;const o=PK_BY[window.IOD_LOADOUT[PK.on?1-PK.slot:1]];const t=(window.FIST&&FIST.on)?(PK_BY[window.IOD_LOADOUT[0]]||{n:'ARMA'}).n:(PK.on&&PK.slot===1)?'PUNHOS':o?o.n:'ARMA';if(l.textContent!==t)l.textContent=t},400)})();
 // ---- cores dos braços: manga e pele do personagem escolhido (amostradas da textura do GLB) ----
 let pkCharDone=null;
 function pkCharArms(){
@@ -140,4 +141,5 @@ function pkUpdate(dt){
   if(typeof SCOPE!=='undefined'&&SCOPE.ads>.001){SCOPE.ap=SCOPE.ads;gun.position.addScaledVector(SCOPE.tf,SCOPE.ads)}else if(typeof SCOPE!=='undefined')SCOPE.ap=0 // luneta: ao mirar com sniper, a lente vai para o centro da tela (scope.js)
   if(dn>0){gun.position.y-=.30*dn;gun.rotation.x-=.55*dn}
   PK._nomOK=dn<.01&&!PK.rl&&W.rk<.01&&Math.abs(W.rz)<.01; // arma parada (referência da pose na 1ª pessoa)
+  if(window.FIST&&FIST.on)pkPivot.visible=false; // punhos: sem arma na mão
   pkAmmo()}

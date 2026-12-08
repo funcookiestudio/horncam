@@ -285,6 +285,7 @@ function cutRoll(e,part,pt,base,fatal,dir){ // decide e aplica; devolve true se 
   if(Math.random()>p)return false;const k=cutPick(e,pt);if(!k)return false;
   cutDo(e,k,dir);if(typeof NET!=='undefined'&&NET.on&&NET.host)NET.send({t:'zc',i:e.id,k});return true}
 const NV=new V3();
+Z.kill=function(e,dir){if(e.dead)return;e.hp=0;die(e,0,dir)}; // atropelamento (veiculos.js)
 Z.hit=function(e,part,h,dir){
   if(e.dead)return;
   NV.copy(h.face?h.face.normal:dir).transformDirection(h.object.matrixWorld);
@@ -292,7 +293,7 @@ Z.hit=function(e,part,h,dir){
   GORE.hit(h.point,dir,part==='h'?2:part==='l'?.8:1.2);
   const base=window.BAL_DMG||28;
   if(typeof NET!=='undefined'&&NET.on&&!NET.host){e.flin=1;NET.send({t:'zh',i:e.id,p:part,n:Math.min(200,Math.max(1,Math.round(base))),x:+h.point.x.toFixed(2),y:+h.point.y.toFixed(2),z:+h.point.z.toFixed(2)});return} // cliente: o anfitrião aplica o dano
-  let dmg=part==='h'?9999:part==='l'?Math.round(base*.6):base;
+  let dmg=part==='h'?(window.PUNCH?Math.round(base*1.7):9999):part==='l'?Math.round(base*.6):base;
   e.hp-=dmg;
   cutRoll(e,part,h.point,base,e.hp<=0,{x:dir.x,z:dir.z});
   e.sx=P.pos.x;e.sz=P.pos.z;e.sT=MEM_SEE;if(e.st!=='attack')e.st='chase';e.stun=part==='h'?.5:.28;e.flin=1;e.hitH=part==='h';

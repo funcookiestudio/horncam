@@ -79,6 +79,7 @@ onFrame(dt=>{
   fbLockHead(g,pit);
   // braços por IK até a arma
   camera.updateMatrixWorld(true);
+  if(window.FIST&&FIST.on&&typeof fistArms==='function'){fistArms(g);return} // punhos: guarda e socos (fists.js)
   const p=PK.p,I=p.info,T=PK.d.t,P0=pkPoseFor(PK.key,T,I),Pf=P0; // mesma pose (e alcance) do editor
   // a arma e o corpo ficam EXATAMENTE como no editor de pose: a arma sai do ombro (1,36 m do corpo) com a posição/rotação p,r da pose, e esse enquadramento (calculado uma vez por arma, em relação à câmera) vira a posição da arma na tela.
   // As animações do jogo (recuo, balanço, recarga, troca) continuam: valem a diferença em relação à pose parada.

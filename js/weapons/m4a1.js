@@ -20,10 +20,11 @@ function weaponUpdate(dt,sprint,sp,amp){
   if(!W.trig)W.tl=false;
   if(W.trig&&W.bz>.5&&brkUse&&!W.tl&&!PH.dead){W.tl=true;useAct();} // na pose do painel, o clique (ou botão de atirar) também liga/desliga a chave sob a mira
   if(W.trig&&!PH.dead&&!sprint&&W.wp<.5&&!(W.bz>.5)){
-    if(!W.rl&&W.cd<=0&&(W.auto||!W.tl)){W.tl=true;if(W.mag>0)shoot();else if(W.res>0)reload();else{sfx('rel');W.cd=.25;}}
+    if(window.FIST&&FIST.on){fistPunch()}
+    else if(!W.rl&&W.cd<=0&&(W.auto||!W.tl)){W.tl=true;if(W.mag>0)shoot();else if(W.res>0)reload();else{sfx('rel');W.cd=.25;}}
   }
   fl.visible=W.fl>0; fli.intensity=W.fl>0?4:0; fl.rotation.z=Math.random()*3;
-  W.ads+=((W.aim&&!W.rl&&!sprint&&W.wp<.5&&!(W.bz>.5)?1:0)-W.ads)*k(12);
+  W.ads+=((W.aim&&!(window.FIST&&FIST.on)&&!W.rl&&!sprint&&W.wp<.5&&!(W.bz>.5)?1:0)-W.ads)*k(12);
   W.sp+=((sprint&&!W.rl?1:0)-W.sp)*k(8);
   W.ly+=(P.yaw-W.ly)*k(9); W.lp+=(P.pitch-W.lp)*k(9);
   W.rk*=Math.exp(-dt*14); W.rz*=Math.exp(-dt*12);

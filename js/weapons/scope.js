@@ -41,7 +41,7 @@ addEventListener('keydown',e=>{if(e.code==='KeyZ'&&!e.repeat&&SCOPE.cur){const n
 addEventListener('wheel',e=>{if(!e.shiftKey||!SCOPE.cur)return;e.preventDefault();scZoom((e.deltaY||e.deltaX)>0?-1:1)},{passive:false}); // Shift + scroll: troca o aumento da luneta
 onFrame(dt=>{
   if(typeof PK==='undefined'||!SCOPE.on)return;
-  const key=(PK.on&&PK.ready&&PK.p&&SC_DEF[PK.key])?PK.key:null;
+  const key=(PK.on&&PK.ready&&PK.p&&SC_DEF[PK.key]&&!(window.FIST&&FIST.on))?PK.key:null;
   if(!key){SCOPE.cur=null;SCOPE.ads=0;SCOPE.sens=1;window.SC_SENS=1;return}
   const def=SC_DEF[key],b=scBuild(key);SCOPE.cur=key;SCOPE.ads=W.ads;
   // posição: a arma é deslocada (pkUpdate usa SCOPE.tf×ads) até a lente ficar a SC_DIST do olho, no centro. Medida quando a arma está parada (sem recuo).

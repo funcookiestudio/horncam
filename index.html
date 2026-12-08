@@ -107,6 +107,10 @@
     <div class="row" id="pwarow" hidden><span>APP</span><button id="optinstall" type="button">INSTALAR</button></div>
     <p class="hint" id="pwahint" hidden>iPhone/iPad: toque em Compartilhar › Adicionar à Tela de Início.</p>
     <div class="row" id="edrow" hidden><span>CONTROLES</span><button id="opted" type="button">EDITAR LAYOUT</button></div>
+    <h3 class="sec" id="vehsec">VEÍCULOS (TESTE)</h3>
+    <div class="row vrow"><span>CARROS</span><button type="button" data-veh="carR">VERMELHO</button><button type="button" data-veh="carB">AZUL</button><button type="button" data-veh="carY">AMARELO</button></div>
+    <div class="row vrow"><span>OUTROS</span><button type="button" data-veh="pick">PICAPE</button><button type="button" data-veh="van">VAN</button><button type="button" data-veh="truck">CAMINHÃO</button></div>
+    <p class="hint">Cada botão leva o veículo ao ponto de origem dele no mapa e te teleporta até lá. G entra/sai; guarda a arma ao entrar.</p>
     <div class="row"><span>POSE ARMAS</span><button id="optpose" type="button" onclick="location.href='pose.html'">EDITOR</button></div>
     <div class="row"><span>AJUDA</span><button id="helpbtn" type="button">COMO JOGAR</button></div>
     <div class="opbtns"><button id="optclose" type="button">FECHAR</button><button id="opthome" type="button">INÍCIO</button></div>
@@ -152,7 +156,7 @@ if(au)document.getElementById('sub').textContent='FPV · SALA DE AUTÓPSIA';if(w
 <script src="js/rendering/lv-shader.js"></script>
 <script src="js/world/instancing.js"></script>
 <script src="js/world/voxel-system.js"></script>
-<script>document.write('<script src="js/world/map-'+(window.MAPA==='autopsia'?'autopsy':window.MAPA==='sanatorio'?'sanatorio':window.MAPA==='ilha'?'ilha':'warehouse')+'.js"><\/script>'+(window.MAPA==='ilha'?'<script src="js/world/ilha-ciclo.js"><\/script><script src="js/world/casa-blackridge.js"><\/script>':''))</script>
+<script>document.write('<script src="js/world/map-'+(window.MAPA==='autopsia'?'autopsy':window.MAPA==='sanatorio'?'sanatorio':window.MAPA==='ilha'?'ilha':'warehouse')+'.js"><\/script>'+(window.MAPA==='ilha'?'<script src="js/world/ilha-ciclo.js"><\/script><script src="js/world/casa-blackridge.js"><\/script><script src="js/world/postes-ilha.js"><\/script>':''))</script>
 <script src="js/world/spatial-manager.js"></script>
 <script src="js/world/rebar.js"></script>
 <script src="js/effects/debris.js"></script>
@@ -185,6 +189,7 @@ if(au)document.getElementById('sub').textContent='FPV · SALA DE AUTÓPSIA';if(w
 <script src="js/weapons/shot-effects.js"></script>
 <script src="js/audio/menu-sound.js"></script>
 <script src="js/player/weapon-body.js"></script>
+<script src="js/weapons/fists.js"></script>
 <script src="js/player/breaker-hand.js"></script>
 <script src="js/world/scenery-doors.js"></script>
 <script src="js/world/ammo-crates.js"></script>
@@ -226,6 +231,7 @@ if(au)document.getElementById('sub').textContent='FPV · SALA DE AUTÓPSIA';if(w
 <script src="js/world/moon.js"></script>
 <script src="js/world/ual.js"></script>
 <script src="js/world/zombies.js"></script>
+<script src="js/world/veiculos.js"></script>
 <script src="js/world/loot.js"></script>
 <script src="js/world/trees-voxel.js"></script>
 <script src="js/pwa.js"></script>

@@ -1,0 +1,204 @@
+// [HORNCAM] js/world/veiculos.js — veículos PSX da ilha (carros R/B/Y, picape, van, caminhão): spawn em pontos fixos do mapa, direção arcade, atropela zumbis.
+// G entra/sai (botão USAR no celular). Ao entrar a arma/punhos são guardados e voltam ao sair. W/S acelera/ré, A/D esterça, ESPAÇO freia, V troca a câmera.
+(function(){
+if(window.MAPA!=='ilha'){document.querySelectorAll('.vrow,#vehsec,#vehsec~.hint').forEach(e=>e.hidden=true);return}
+const D={ // L = comprimento em metros; mx = vel. máx. (m/s); ac = aceleração; tr = esterço
+  carR:{n:'CARRO VERMELHO',f:'Car_1_R',t:'Car_1_R_128x128_Color.png',L:4.3,mx:30,ac:9,tr:.62,sx:-130,sz:-635},
+  carB:{n:'CARRO AZUL',f:'Car_1_B',t:'Car_1_B_128x128_Color.png',L:4.3,mx:30,ac:9,tr:.62,sx:523,sz:-241},
+  carY:{n:'CARRO AMARELO',f:'Car_1_Y',t:'Car_1_Y_128x128_Color.png',L:4.3,mx:30,ac:9,tr:.62,sx:-657,sz:63},
+  pick:{n:'PICAPE',f:'Pick_Up_1',t:'Pick_Up_1_128x128_Color.png',L:5.3,mx:26,ac:7.5,tr:.55,sx:674,sz:1009},
+  van:{n:'VAN',f:'Van_1',t:'Van_1_128x128_Color.png',L:5.2,mx:24,ac:6.5,tr:.5,sx:987,sz:640},
+  truck:{n:'CAMINHÃO',f:'Truck_1',t:'Truck_1_128x128_Color.png',L:7.6,mx:20,ac:5,tr:.42,sx:-983,sz:-520}};
+const V=window.VEH={D,list:[],cur:null,ready:false,cam:0};
+const TAU=Math.PI*2,cl=(x,a,b)=>x<a?a:x>b?b:x;
+const SRC=['fflate.min.js','NURBSUtils.js','NURBSCurve.js','FBXLoader.js'];
+function scr(u){return new Promise((a,b)=>{const s=document.createElement('script');s.src=u;s.onload=a;s.onerror=b;document.head.appendChild(s)})}
+let LP=null;const MOD={};
+function loader(){return LP||(LP=(async()=>{if(!THREE.FBXLoader)for(const f of SRC)await scr('js/vendor/'+f);return new THREE.FBXLoader()})())}
+async function model(k){
+  if(MOD[k])return MOD[k];const d=D[k];
+  return MOD[k]=(async()=>{
+    const L=await loader();
+    let g;
+    try{g=await new Promise((a,b)=>L.load('assets/veh/'+d.f+'.fbx',a,undefined,b))}
+    catch(e){await scr('assets/veh/'+d.f+'.js');const b=atob(window.IOD_VEH[d.f]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);g=L.parse(u.buffer,'')}
+    const tex=await new Promise((a,b)=>new THREE.TextureLoader().load('assets/veh/'+d.t,a,undefined,b));
+    tex.magFilter=THREE.NearestFilter;tex.minFilter=THREE.NearestFilter;tex.generateMipmaps=false;tex.flipY=true;tex.encoding=THREE.sRGBEncoding;tex.needsUpdate=true;
+    const mat=new THREE.MeshLambertMaterial({map:tex});
+    g.traverse(o=>{if(o.isMesh){o.material=mat;o.castShadow=false;o.receiveShadow=false;o.frustumCulled=true}});
+    g.updateMatrixWorld(true);
+    let bb=new THREE.Box3().setFromObject(g),sz=bb.getSize(new THREE.Vector3());
+    const s=d.L/Math.max(sz.z,sz.x);g.scale.multiplyScalar(s);g.updateMatrixWorld(true);
+    bb=new THREE.Box3().setFromObject(g);sz=bb.getSize(new THREE.Vector3());const c=bb.getCenter(new THREE.Vector3());
+    const root=new THREE.Group();g.position.set(-c.x,-bb.min.y,-c.z);root.add(g);
+    return{root,w:Math.min(sz.x,sz.z),l:Math.max(sz.x,sz.z),h:sz.y}})()}
+function gnd(x,z,y){return MAP.groundAt?MAP.groundAt(x,z,y===undefined?99:y):0}
+// ponto de nascimento: vértice da estrada, deslocado para o lado, alinhado com a pista
+function anchor(sx,sz){
+  const R=window.ILHA&&ILHA.dbg&&ILHA.dbg.ROADS;let best=null,bd=1e9;
+  if(R)for(const[w,f]of R)for(let i=0;i<f.length;i+=2){const d=Math.hypot(f[i]-sx,f[i+1]-sz);if(d<bd){bd=d;best={f,i}}}
+  if(!best)return{x:sx,z:sz,yaw:0};
+  const f=best.f,i=best.i,a=i>0?i-2:i,b=i<f.length-2?i+2:i;let tx=f[b]-f[a],tz=f[b+1]-f[a+1];const L=Math.hypot(tx,tz)||1;tx/=L;tz/=L;
+  const off=3.2; // metade da pista + folga: o veículo nasce na faixa da direita
+  return{x:f[i]-tz*off,z:f[i+1]+tx*off,yaw:Math.atan2(-tx,-tz)}}
+function place(v,x,z,yaw){v.x=x;v.z=z;v.yaw=yaw;v.y=gnd(x,z);v.vy=0;v.sp=0;v.st=0;v.pit=0;v.rol=0;v.sy=0;apply(v)}
+function apply(v){v.g.position.set(v.x,v.y,v.z);v.g.rotation.set(v.pit,v.yaw,v.rol,'YXZ')}
+async function spawn(k,here){
+  const d=D[k];if(!d)return;
+  const m=await model(k);
+  let v=V.list.find(q=>q.k===k);
+  if(!v){const root=m.root.clone();root.traverse(o=>{if(o.isMesh)o.frustumCulled=false});
+    v={k,d,g:root,w:m.w,l:m.l,h:m.h,x:0,z:0,y:0,yaw:0,sp:0,st:0,pit:0,rol:0,vy:0,sy:0};scene.add(root);V.list.push(v)}
+  if(V.cur===v)exit(true);
+  if(here){const yaw=P.yaw,fx=-Math.sin(yaw),fz=-Math.cos(yaw),x=P.pos.x+fx*(v.l*.5+3),z=P.pos.z+fz*(v.l*.5+3);place(v,x,z,yaw+Math.PI/2*0)}
+  else{const a=anchor(d.sx,d.sz);place(v,a.x,a.z,a.yaw)}
+  return v}
+V.spawn=spawn;
+V.spawnAll=async()=>{for(const k in D)await spawn(k).catch(e=>console.warn('[veh]',k,e));V.ready=true};
+// ---------- entrar / sair ----------
+const SAVE={};
+function enter(v){
+  if(V.cur||PH.dead)return;V.cur=v;V.cam=V.cam||0;
+  SAVE.fist=!!(window.FIST&&FIST.on);
+  W.trig=false;W.aim=false;if(window.FIST){FIST.t=-1;FIST.done=true}
+  v.sp=0;v.occ=true;V.orb=0;V.lastYaw=P.yaw;ui('');
+  try{feed('ENTROU: '+v.d.n)}catch(e){}}
+function exit(quiet){
+  const v=V.cur;if(!v)return;V.cur=null;v.occ=false;
+  // sai pela esquerda; se o lado estiver bloqueado, tenta a direita
+  const rx=Math.cos(v.yaw),rz=-Math.sin(v.yaw),off=v.w*.5+.9;let ok=false;
+  for(const sg of[-1,1]){const x=v.x+rx*off*sg,z=v.z+rz*off*sg,g=gnd(x,z);if(g>-.4){P.pos.set(x,0,z);P.y=g;ok=true;break}}
+  if(!ok){P.pos.set(v.x,0,v.z);P.y=v.y}
+  P.vel.set(0,0,0);P.vy=0;P.onGround=true;P.yaw=P.camYaw=v.yaw;P.pitch=P.camPitch=0;
+  gun.visible=true;if(typeof pkPivot!=='undefined')pkPivot.visible=!(window.FIST&&FIST.on);
+  if(window.FIST)FIST.cd=.4;if(typeof pkAmmo==='function')pkAmmo();
+  if(!quiet)try{feed(window.FIST&&FIST.on?'PUNHOS':(PK&&PK.d?PK.d.n+' EQUIPADA':''))}catch(e){}}
+V.exit=exit;
+function near(){let b=null,bd=4.2;for(const v of V.list){const d=Math.hypot(v.x-P.pos.x,v.z-P.pos.z)-v.l*.25;if(d<bd){bd=d;b=v}}return b}
+function toggle(){if(V.cur){exit();return true}const v=near();if(v){enter(v);return true}return false}
+addEventListener('keydown',e=>{
+  if(typeof active==='undefined'||!active||GS.mode!=='play')return;
+  if(e.code==='KeyG'&&!e.repeat&&toggle()){e.stopImmediatePropagation();e.preventDefault();return}
+  if(!V.cur)return;
+  if(e.code==='KeyV'&&!e.repeat)V.cam^=1;
+  if(/^(Digit[1-9]|Numpad[1-9]|KeyR|KeyF|KeyQ|KeyE|KeyC|KeyB|KeyX)$/.test(e.code)){e.stopImmediatePropagation()}},true);
+{const _u=useAct;useAct=function(){if(toggle())return;_u()}}
+// bloqueios enquanto dirige
+{const _s=shoot;shoot=function(){if(V.cur)return;return _s.apply(this,arguments)}}
+{const _r=reload;reload=function(){if(V.cur)return;return _r.apply(this,arguments)}}
+if(typeof fistPunch==='function'){const _p=fistPunch;window.fistPunch=fistPunch=function(){if(V.cur)return;return _p.apply(this,arguments)}}
+if(typeof fistSet==='function'){const _f=fistSet;window.fistSet=fistSet=function(on){if(V.cur)return;return _f.apply(this,arguments)}}
+// ---------- física ----------
+const _upd=update;
+update=function(dt){
+  if(!V.cur){_upd(dt);return}
+  const v=V.cur,d=v.d;
+  let th=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-joy.y;
+  let sd=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+joy.x;
+  const br=!!(keys.Space||input.jump);th=cl(th,-1,1);sd=cl(sd,-1,1);
+  // o jogador fica parado enquanto o resto do update (armas, saúde, sons) segue normal
+  const sv=[keys.KeyW,keys.KeyS,keys.KeyA,keys.KeyD,keys.ArrowUp,keys.ArrowDown,keys.ArrowLeft,keys.ArrowRight,keys.Space,joy.x,joy.y,input.jump,input.sprint,joy.run];
+  keys.KeyW=keys.KeyS=keys.KeyA=keys.KeyD=keys.ArrowUp=keys.ArrowDown=keys.ArrowLeft=keys.ArrowRight=keys.Space=false;joy.x=joy.y=0;input.jump=false;input.sprint=false;joy.run=false;
+  _upd(dt);
+  keys.KeyW=sv[0];keys.KeyS=sv[1];keys.KeyA=sv[2];keys.KeyD=sv[3];keys.ArrowUp=sv[4];keys.ArrowDown=sv[5];keys.ArrowLeft=sv[6];keys.ArrowRight=sv[7];keys.Space=sv[8];joy.x=sv[9];joy.y=sv[10];input.jump=false;input.sprint=sv[12];joy.run=sv[13];
+  drive(v,dt,th,sd,br);
+  P.pos.x=v.x;P.pos.z=v.z;P.y=v.y;P.vel.set(0,0,0);P.vy=0;P.onGround=true;
+  W.trig=false;W.aim=false};
+function hitSolids(v,x,z,r){
+  let hit=false;const q=spatialQuery(spatialSolids,x-r,x+r,z-r,z+r);
+  for(const b of q){
+    if(b.fy!==undefined&&Math.abs(v.y-b.fy)>1.7)continue;
+    if(b.maxY!==undefined&&b.maxY<v.y+.25)continue;
+    const cx=cl(x,b.minX,b.maxX),cz=cl(z,b.minZ,b.maxZ),dx=x-cx,dz=z-cz,dd=Math.hypot(dx,dz);
+    if(dd<r){const p=dd>1e-4?(r-dd):r;if(dd>1e-4){v.x+=dx/dd*p;v.z+=dz/dd*p}else v.x+=r;hit=true}}
+  return hit}
+function drive(v,dt,th,sd,br){
+  const d=v.d;
+  // aceleração / freio / resistência
+  const f=v.sp;
+  if(th>0){v.sp+=(f<0?d.ac*2.2:d.ac*(1-Math.max(0,f)/d.mx))*th*dt}
+  else if(th<0){v.sp+=(f>0?-d.ac*2.6:-d.ac*.8*(1+f/(d.mx*.35)))*-th*dt}
+  else v.sp-=Math.sign(v.sp)*Math.min(Math.abs(v.sp),(2.2+Math.abs(v.sp)*.12)*dt);
+  if(br)v.sp-=Math.sign(v.sp)*Math.min(Math.abs(v.sp),22*dt);
+  v.sp=cl(v.sp,-d.mx*.3,d.mx);
+  // esterço (diminui com a velocidade) e giro proporcional ao deslocamento
+  const lim=d.tr/(1+Math.abs(v.sp)*.05);
+  v.st+=(sd*lim-v.st)*(1-Math.exp(-dt*7));
+  const yr=v.sp/(v.l*.62)*Math.tan(v.st);
+  v.yaw=(v.yaw-yr*dt)%TAU;
+  const fx=-Math.sin(v.yaw),fz=-Math.cos(v.yaw),ox=v.x,oz=v.z;
+  v.x+=fx*v.sp*dt;v.z+=fz*v.sp*dt;
+  // colisão: três círculos ao longo do comprimento
+  const r=v.w*.5,hl=v.l*.5-r;let crash=false;
+  for(const t of[-hl,0,hl]){if(hitSolids(v,v.x+fx*t,v.z+fz*t,r)){crash=true}}
+  // não entra no mar
+  const g0=gnd(v.x+fx*hl,v.z+fz*hl,v.y),g1=gnd(v.x-fx*hl,v.z-fz*hl,v.y);
+  if(g0<-.45||g1<-.45){v.x=ox;v.z=oz;v.sp*=-.2;crash=true}
+  if(crash){const s=Math.abs(v.sp);if(s>6&&!v.cd){try{nz(.2,.7,500,.6,3,.2);tn(90,40,.12,.5)}catch(e){}v.cd=.35;try{if(s>14)hurt(Math.round((s-12)*.9))}catch(e){}}v.sp*=.35}
+  if(v.cd>0)v.cd-=dt;
+  // altura/inclinação: quatro rodas
+  const hw=v.w*.4,rx=Math.cos(v.yaw),rz=-Math.sin(v.yaw);
+  const yF=gnd(v.x+fx*hl,v.z+fz*hl,v.y+1),yB=gnd(v.x-fx*hl,v.z-fz*hl,v.y+1),yL=gnd(v.x-rx*hw,v.z-rz*hw,v.y+1),yR=gnd(v.x+rx*hw,v.z+rz*hw,v.y+1);
+  const ty=(yF+yB+yL+yR)/4,tp=Math.atan2(yF-yB,hl*2),tr=Math.atan2(yR-yL,hw*2);
+  v.y+=(ty-v.y)*(1-Math.exp(-dt*14));
+  v.pit+=(tp-v.pit)*(1-Math.exp(-dt*8));v.rol+=(-tr+(-yr*v.sp*.012)-v.rol)*(1-Math.exp(-dt*6));
+  v.pit=cl(v.pit,-.7,.7);v.rol=cl(v.rol,-.5,.5);
+  apply(v);
+  // atropela zumbis
+  if(window.ZOM&&Math.abs(v.sp)>3.5&&typeof ZOM.kill==='function'){
+    const cx=v.x+fx*v.l*.1,cz=v.z+fz*v.l*.1,rr=v.l*.5+.4;
+    for(const e of ZOM.list){if(e.dead)continue;const dx=e.x-cx,dz=e.z-cz;if(dx*dx+dz*dz>rr*rr)continue;
+      const lx=dx*fx+dz*fz,ly=dx*rx+dz*rz;if(Math.abs(lx)<v.l*.5+.2&&Math.abs(ly)<v.w*.5+.35){ZOM.kill(e,{x:fx,z:fz});v.sp*=.93;try{nz(.12,.8,260,.5,3,.1)}catch(e2){}}}}
+  engine(v,th)}
+// ---------- som do motor ----------
+let EN=null;
+function engine(v,th){
+  try{const A=ac();if(!A)return;
+    if(!EN){const o=A.createOscillator(),o2=A.createOscillator(),g=A.createGain(),f=A.createBiquadFilter();o.type='sawtooth';o2.type='square';f.type='lowpass';f.frequency.value=380;g.gain.value=0;
+      o.connect(f);o2.connect(f);f.connect(g);g.connect(A.destination);o.start();o2.start();EN={o,o2,g,f}}
+    const k=Math.abs(v.sp)/v.d.mx,vol=V.cur===v?(.05+.05*Math.abs(th)+.03*k):0;
+    EN.o.frequency.value=38+k*95+Math.abs(th)*14;EN.o2.frequency.value=EN.o.frequency.value*.5;EN.f.frequency.value=260+k*520;
+    EN.g.gain.value=vol*(typeof SV==='number'?SV:1)}catch(e){}}
+// ---------- câmera, corpo escondido, aviso ----------
+const hint=document.createElement('div');hint.style.cssText='position:fixed;left:0;right:0;bottom:34%;text-align:center;font:bold 14px Courier New,monospace;letter-spacing:2px;color:#e8e8e8;text-shadow:0 0 2px #000,0 0 5px #000,0 0 10px #000;pointer-events:none;z-index:4;display:none';document.body.appendChild(hint);
+function ui(t){if(hint.textContent!==t){hint.textContent=t;hint.style.display=t?'block':'none'}}
+const _cp=new THREE.Vector3(),_cq=new THREE.Vector3();
+onFrame(dt=>{
+  if(typeof active==='undefined'||!active||GS.mode!=='play'){if(EN)EN.g.gain.value=0;return}
+  const v=V.cur;
+  if(!v){if(EN)EN.g.gain.value=0;
+    const n=near();ui(n&&!PH.dead?'G — ENTRAR ('+n.d.n+')':'');return}
+  if(PH.dead){exit(true);return}
+  ui('G — SAIR   ·   V — CÂMERA');
+  gun.visible=false;if(typeof pkPivot!=='undefined')pkPivot.visible=false;
+  if(FB.g)FB.g.visible=false;if(typeof FB_HELM!=='undefined')FB_HELM.visible=false;
+  // órbita: o movimento do mouse gira a câmera em volta do carro e volta sozinho
+  let dy=P.yaw-V.lastYaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));V.orb=(V.orb||0)+dy;
+  if(Math.abs(dy)<1e-4)V.orb*=Math.exp(-dt*1.6);V.orb=cl(V.orb,-2.6,2.6);
+  const yaw=v.yaw+V.orb;P.yaw=P.camYaw=yaw;V.lastYaw=yaw;
+  const fx=-Math.sin(v.yaw),fz=-Math.cos(v.yaw);
+  if(V.cam===0){
+    const dist=v.l*.5+4.6+Math.abs(v.sp)*.05,hh=v.h+1.4-P.pitch*3;
+    const cx=v.x+Math.sin(yaw)*dist,cz=v.z+Math.cos(yaw)*dist;
+    const gy=gnd(cx,cz,v.y+3);const cy=Math.max(v.y+hh,gy+.7);
+    camera.position.set(cx,cy,cz);camera.lookAt(v.x+fx*1.5,v.y+v.h*.7,v.z+fz*1.5);
+  }else{ // capô/cabine
+    const ex=v.x+fx*v.l*.05,ez=v.z+fz*v.l*.05;
+    camera.position.set(ex,v.y+v.h*.82,ez);
+    camera.rotation.order='YXZ';camera.rotation.set(P.camPitch*.6,yaw,0)}
+  camera.updateMatrixWorld(true)});
+// ---------- botões do painel de opções ----------
+function bind(){
+  for(const b of document.querySelectorAll('[data-veh]')){
+    b.addEventListener('click',()=>{
+      const k=b.dataset.veh;b.disabled=true;const t=b.textContent;b.textContent='...';
+      spawn(k,false).then(v=>{if(v&&typeof feed==='function')feed(D[k].n+' NO MAPA');
+        // teleporta o jogador para perto do veículo, para o teste ser rápido
+        if(v&&typeof GS!=='undefined'){const ax=v.x-Math.cos(v.yaw)*(v.w*.5+2.2),az=v.z+Math.sin(v.yaw)*(v.w*.5+2.2);P.pos.set(ax,0,az);P.y=gnd(ax,az);P.vel.set(0,0,0);P.yaw=P.camYaw=v.yaw}
+      }).catch(e=>console.warn('[veh]',e)).finally(()=>{b.disabled=false;b.textContent=t});
+      const o=document.getElementById('opt');if(o&&o.classList)o.classList.remove('on')});}
+  const all=document.getElementById('vehall');if(all)all.addEventListener('click',()=>{V.spawnAll()})}
+if(document.readyState==='loading')addEventListener('DOMContentLoaded',bind);else bind();
+// spawn automático dos 6 veículos ao começar a partida (carrega os modelos aos poucos, em segundo plano)
+let started=false;onFrame(()=>{if(started||typeof active==='undefined'||!active||GS.mode!=='play')return;started=true;setTimeout(()=>V.spawnAll(),2500)});
+})();
