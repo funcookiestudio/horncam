@@ -82,7 +82,8 @@ onFrame(dt=>{
  // hemisfério, céu e neblina
  MAP.day.hemi=curN.hemi+lf*2.2;hemi.color.copy(cur.hs);hemi.groundColor.copy(cur.hg);
  if(lf>0)SUN.intensity+=lf*.8;
- tmp.copy(cur.haze).lerp(BOLTH,cl01(lf)*.7);HAZE.copy(tmp);scene.background.copy(tmp);scene.fog.color.copy(tmp);scene.fog.density=curN.fog;
+ tmp.copy(cur.haze).lerp(BOLTH,cl01(lf)*.7);HAZE.copy(tmp);scene.background.copy(tmp);scene.fog.color.copy(tmp);{const fh=T,fr=fh>=17?ss(17,18.5,fh):fh<6?1:1-ss(6,8,fh);scene.fog.density=curN.fog*(1-fr)+Math.max(curN.fog,.0021)*fr} // neblina densa: sobe das 17h às 18:30, fica a noite toda e se dissipa das 6h às 8h
+ 
  if(typeof post!=='undefined'&&post.uniforms.vg)post.uniforms.vg.value=curN.vg;
  // gradiente do céu (a cada ~8 quadros)
  if(++skyT>=8){skyT=0;const col=sc.array;for(let i=0;i<sp.count;i++){const h=sp.getY(i)/4600;let c;
