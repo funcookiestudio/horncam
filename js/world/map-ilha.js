@@ -290,6 +290,7 @@ function addTrees(){
   const qd=new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(dx,dy,dz));g.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(qd));
   dparts.push([g,[.15,.125,.11],dx*hl+Math.cos(az)*.1,hh+dy*hl,dz*hl+Math.sin(az)*.1,1,1,1,.1])}
  const dead=mg(dparts);
+ const pineLo=mg([[new THREE.CylinderGeometry(.32,.55,4.2,4),tr,0,2.1,0,1,1,1,0],[new THREE.ConeGeometry(3.0,12.5,5),pg,0,9.6,0,1,1,1,0]]),roundLo=mg([[new THREE.CylinderGeometry(.38,.62,5.2,4),tr,0,2.6,0,1,1,1,0],[new THREE.IcosahedronGeometry(3.6,0),rg,0,7.8,0,1,.9,1,0]]),deadLo=mg([[new THREE.CylinderGeometry(.22,.6,7.2,4),[.17,.14,.12],0,3.6,0,1,1,1,0]]);
  // copas separadas do tronco (a árvore que levar tiro vira tronco em voxel + copa; ver trees-voxel.js)
  const pineC=mg([[new THREE.ConeGeometry(3.3,6,6),pg,0,6.4,0,1,1,1,.9],[new THREE.ConeGeometry(2.6,5.5,6),pg2,0,9.9,0,1,1,1,.8],[new THREE.ConeGeometry(1.7,5,6),pg,0,13.4,0,1,1,1,.6]]);
  const roundC=mg([[new THREE.IcosahedronGeometry(3.6,0),rg,0,7.6,0,1,.9,1,1.1],[new THREE.IcosahedronGeometry(2.4,0),[.18,.24,.12],1.6,9.6,.6,1,1,1,.8]]);
@@ -314,7 +315,8 @@ function addTrees(){
    const v=.75+.4*h2(Math.floor(x*.7),Math.floor(z*.7)),dead=hz>.8?(hz-.8)*5:0; // ~20% das árvores amareladas/secas
    c.setRGB(v*(.95+.1*r+.55*dead),v*(1+.2*dead),v*(.95+.1*(1-r)-.3*dead));im.setColorAt(i,c);
    {const t={x,y:y-.4,z,sx:sc*wd,sy:sc*(.9+.3*r),sz:sc*(2-wd)*.95,yaw:r*40,tx:(hl-.5)*.1,tz:(hz-.5)*.1,type:ty,im,i,sd,cc:c.clone(),ch:null};TRE.push(t);const gk=Math.floor(x/8)+','+Math.floor(z/8);let ga=TGRID.get(gk);if(!ga)TGRID.set(gk,ga=[]);ga.push(t)}});
-  im.instanceMatrix.needsUpdate=true;if(im.instanceColor)im.instanceColor.needsUpdate=true;im.frustumCulled=false;im.receiveShadow=true;im.castShadow=false;{let a=1e9,b=1e9,c=-1e9,d=-1e9;for(const q of L){a=Math.min(a,q[0]);c=Math.max(c,q[0]);b=Math.min(b,q[2]);d=Math.max(d,q[2])}im.userData.c=[(a+c)/2,(b+d)/2];im.userData.b=[a-8,b-8,c+8,d+8]}treeGroup.add(im)};
+  im.instanceMatrix.needsUpdate=true;if(im.instanceColor)im.instanceColor.needsUpdate=true;im.frustumCulled=false;im.receiveShadow=true;im.castShadow=false;{let a=1e9,b=1e9,c=-1e9,d=-1e9;for(const q of L){a=Math.min(a,q[0]);c=Math.max(c,q[0]);b=Math.min(b,q[2]);d=Math.max(d,q[2])}im.userData.c=[(a+c)/2,(b+d)/2];im.userData.b=[a-8,b-8,c+8,d+8]}treeGroup.add(im);
+  {const lo=new THREE.InstancedMesh(geo===pine?pineLo:geo===dead?deadLo:roundLo,mat,L.length);lo.instanceMatrix=im.instanceMatrix;if(im.instanceColor)lo.instanceColor=im.instanceColor;lo.frustumCulled=false;lo.castShadow=false;lo.receiveShadow=true;lo.userData={c:im.userData.c,b:im.userData.b,lod:true};lo.visible=false;treeGroup.add(lo)}};
  const cells=new Map();for(const[L,t]of[[P1,1],[P2,0],[P3,2]])for(const q of L){const k=Math.floor(q[0]/256)+','+Math.floor(q[2]/256)+','+t;let a=cells.get(k);if(!a)cells.set(k,a=[]);a.push(q)}
  for(const[k,L]of cells)mk(k.endsWith('1')?pine:k.endsWith('2')?dead:round,L);
  TREES_N=P1.length+P2.length+P3.length;ILHA.trees={TRE,grid:TGRID,pineC,roundC,deadC,mat};scene.add(treeGroup); return TREES_N}
@@ -476,7 +478,8 @@ onFrame(dt=>{
   sky.position.copy(cp);sunM.position.copy(cp).addScaledVector(SUNDIR,4300);sunM.lookAt(cp);
   const sx=Math.round(cp.x/200)*200,sz=Math.round(cp.z/200)*200;sea.position.set(sx,0,sz);deep.position.set(sx,-96,sz);
   if(fr%6===0&&treeGroup){camera.getWorldDirection(FW);
-    for(const im of treeGroup.children){const c=im.userData.c,B=im.userData.b,dx=c[0]-cp.x,dz=c[1]-cp.z,d=Math.hypot(dx,dz),nx=Math.max(B[0]-cp.x,0,cp.x-B[2]),nz=Math.max(B[1]-cp.z,0,cp.z-B[3]),dn=Math.hypot(nx,nz);im.visible=dn<(MOB?280:420)||(d<(MOB?950:1500)&&dx*FW.x+dz*FW.z>(MOB?-60:-260));im.castShadow=SH_ON&&dn<SH_R*1.6+130}} // só árvores perto projetam sombra
+    const ZM=(typeof SCOPE!=='undefined'&&SCOPE.cur&&SCOPE.ads>.4&&SCOPE.cam)?Math.max(1,60/SCOPE.cam.fov):1,LD=(MOB?150:260)*ZM; // LOD das árvores: perto = malha cheia; longe = malha simples; com a luneta o raio cheio cresce com o zoom
+    for(const im of treeGroup.children){const c=im.userData.c,B=im.userData.b,dx=c[0]-cp.x,dz=c[1]-cp.z,d=Math.hypot(dx,dz),nx=Math.max(B[0]-cp.x,0,cp.x-B[2]),nz=Math.max(B[1]-cp.z,0,cp.z-B[3]),dn=Math.hypot(nx,nz);const vis=dn<420||(d<1500&&dx*FW.x+dz*FW.z>-260),hi=dn<LD;im.visible=vis&&(im.userData.lod?!hi:hi);im.castShadow=!im.userData.lod&&SH_ON&&dn<SH_R*1.6+130}} // só árvores perto projetam sombra
   if(SH_ON){const st=2*SH_R/SH_N,a=Math.round(cp.dot(SX)/st)*st,b=Math.round(cp.dot(SY)/st)*st,c=cp.dot(SUNDIR);
     SUN.target.position.set(0,0,0).addScaledVector(SX,a).addScaledVector(SY,b).addScaledVector(SUNDIR,c);SUN.target.updateMatrixWorld();
     SUN.position.copy(SUN.target.position).addScaledVector(SUNDIR,250);SUN.updateMatrixWorld();
