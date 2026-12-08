@@ -73,5 +73,5 @@ let last=performance.now();
   if(LOOT.b){const b=LOOT.b;
     if(PH.dead||PH.hp<b.hp||P.sprinting){LOOT.b=null;msg('BANDAGEM INTERROMPIDA')}
     else{b.t+=el;show('APLICANDO BANDAGEM '+bar(b.t/T_BAND),false);if(b.t>=T_BAND){LOOT.b=null;LOOT.band--;heal(30);hud();msg('BANDAGEM · VIDA +30')}return}}
-  if(LOOT.tgt)show((isTouch?'SEGURE USE':'SEGURE [G]')+' REVISTAR CORPO',true)}}
+  if(LOOT.tgt)show((isTouch?'SEGURE USE':'SEGURE [G]')+' REVISTAR '+kind(LOOT.tgt),true)}}
 })();
