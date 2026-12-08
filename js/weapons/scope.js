@@ -6,11 +6,11 @@
 const SCOPE={ads:0,tf:new THREE.Vector3(),zi:0,built:{},cur:null,sens:1,fr:0,on:true};
 try{if(localStorage.getItem('iod_luneta')==='0')SCOPE.on=false}catch(e){}
 // z = [zoom 1, zoom 2]; zone = faixa do eixo Z (cano) onde fica a luneta no modelo, para achar a ponta traseira da lente
-const SC_DEF={L115:{z:[6,8],zone:[-.6,-.05]},Barrett:{z:[6,8,10],zone:[.18,.57]},VSS:{z:[6],zone:[-.4,-.05]}};
+const SC_DEF={L115:{z:[10,16,25],zone:[-.6,-.05]},Barrett:{z:[8,12,16],zone:[.18,.57]},VSS:{z:[8],zone:[-.4,-.05]}};
 const SC_MOB=(typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches)||Math.min(innerWidth,innerHeight)<500;
 // distância olho→lente ao mirar: ri/.2 (≈ lente com ~40% da altura da tela); define o tamanho da lente na tela
 SCOPE.rt=new THREE.WebGLRenderTarget(SC_MOB?320:512,SC_MOB?320:512,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,depthBuffer:true});
-SCOPE.cam=new THREE.PerspectiveCamera(5,1,.4,3000);
+SCOPE.cam=new THREE.PerspectiveCamera(5,1,.4,7000);
 SCOPE.matGlass=new THREE.MeshBasicMaterial({color:0x0b1519});
 SCOPE.matView=new THREE.MeshBasicMaterial({map:SCOPE.rt.texture,toneMapped:false});
 const SC_BLACK=new THREE.MeshBasicMaterial({color:0x050505,side:THREE.DoubleSide}),SC_RED=new THREE.MeshBasicMaterial({color:0xe03020,side:THREE.DoubleSide});

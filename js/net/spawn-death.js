@@ -23,7 +23,7 @@ NET.hitPlayer=function(rp,pt,n){
   const r=NET.rem[rp.id];if(!r||r.dead)return;
   for(let i=0;i<5;i++)deb1(pt,n,'blood',R2(.004,.009),3,.5);
   tn(1500,900,.05,.12,'square');
-  NET.send({t:'dm',to:rp.id,n:rp.head?30:14,h:rp.head?1:0});
+  {const b=window.BAL_DMG||14,n=rp.head?Math.min(200,Math.round(b*(window.BAL_HM||2.1))):b;NET.send({t:'dm',to:rp.id,n,h:rp.head?1:0})} // dano da arma × distância (ballistics.js)
 };
 NET.push=function(){
   if(!NET.on||PH.dead)return;

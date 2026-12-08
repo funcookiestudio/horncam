@@ -14,7 +14,7 @@ function netValid(m,relay){
     case 'vi':case 'di':case 'sr':return fin3(m.p)&&fin3(m.n)&&fin3(m.d);
     case 'dh':case 'pi':return fin3(m.p)&&fin3(m.n);
     case 'bl':return fin3(m.p)&&fin3(m.n)&&Number.isFinite(m.r)&&m.r>0&&m.r<=12;
-    case 'dm':return (relay||m.to===NET.id)&&typeof m.to==='string'&&Number.isFinite(m.n)&&m.n>0&&m.n<=40; // o jogo só envia 14 ou 30
+    case 'dm':return (relay||m.to===NET.id)&&typeof m.to==='string'&&Number.isFinite(m.n)&&m.n>0&&m.n<=200; // dano por arma/distância (ballistics.js)
     default:return true;
   }
 }

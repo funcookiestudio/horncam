@@ -364,7 +364,7 @@ let GS_y=null,GS_t=0;
 function groundSmooth(x,z,py){const g=groundAt(x,z,py),now=performance.now();
   if(GS_y===null||Math.abs(g-GS_y)>1.3||now-GS_t>250){GS_y=g;GS_t=now;return g}
   const dt=Math.min(.1,(now-GS_t)/1000);GS_t=now;if(dt<=0)return GS_y;GS_y+=(g-GS_y)*(1-Math.exp(-dt*12));return GS_y}
-MAP.groundAt=groundSmooth;ILHA.dbg={JUNC,ROADPROF,DECKS,ROADS,triY,colorAt,rch:RCH.size,trees:()=>treeGroup};
+MAP.groundAt=groundSmooth;ILHA.rawGround=groundAt;ILHA.dbg={JUNC,ROADPROF,DECKS,ROADS,triY,colorAt,rch:RCH.size,trees:()=>treeGroup};
 
 /* ===== Pontos de nascimento: trechos secos e planos das estradas ===== */
 {const c=SPAWNC.filter(q=>{const t=triInfo(q[0],q[1]);return t.y>2.5&&t.ny>.95}).sort((a,b)=>h2(Math.round(a[0]),Math.round(a[1]))-h2(Math.round(b[0]),Math.round(b[1])));
