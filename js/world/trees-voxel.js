@@ -22,6 +22,9 @@ function convert(t){
   {const nx=c.n[0],ny=c.n[1],nz=c.n[2],vs=c.vs,a=c.a;
    for(let iy=0;iy<ny;iy++){const r=rad(t,(iy+.5)/ny)+.02;
      for(let iz=0;iz<nz;iz++)for(let ix=0;ix<nx;ix++){const dx=c.min.x+(ix+.5)*vs-t.x,dz=c.min.z+(iz+.5)*vs-t.z;if(dx*dx+dz*dz>r*r)a[(iy*nz+iz)*nx+ix]=0}}}
+  // tronco redondo: os vértices da casca vão para o círculo e a luz usa a normal radial; o miolo escavado segue em voxel
+  c.shape=(P,N)=>{const h=c.n[1]*c.vs;for(let i=0;i<P.length;i+=3){const dx=P[i]-t.x,dz=P[i+2]-t.z,d=Math.hypot(dx,dz),r=rad(t,(P[i+1]-c.min.y)/h)+.02;
+    if(d<1e-4||Math.abs(d-r)>c.vs*.75)continue;P[i]=t.x+dx/d*r;P[i+2]=t.z+dz/d*r;if(!N[i+1]){N[i]=dx/d;N[i+2]=dz/d}}};
   rebuild(c);
   spatialInsert(spatialVoxels,c,c.min.x,c.max.x,c.min.z,c.max.z);
   // a instância some; a copa passa a ser uma malha própria no mesmo lugar
@@ -58,7 +61,7 @@ function sever(t){
   a.fill(0,(ys+1)*lay);c.fr.fill(0,(ys+1)*lay);rebuild(c); // some a parte de cima do tronco; fica o toco
   const pv=new THREE.Group();pv.position.set(t.x,t.y+cutH,t.z);
   t.grp.remove(t.cm);t.cm.position.set(0,-cutH,0);pv.add(t.cm);
-  if(H-cutH>.35){const s=SPEC[t.type],lg=new THREE.Mesh(new THREE.CylinderGeometry(rad(t,1),rad(t,cutH/H),H-cutH,7),new THREE.MeshStandardMaterial({color:BARK,roughness:1,flatShading:true}));
+  if(H-cutH>.35){const s=SPEC[t.type],lg=new THREE.Mesh(new THREE.CylinderGeometry(rad(t,1),rad(t,cutH/H),H-cutH,10),new THREE.MeshStandardMaterial({color:BARK,roughness:1,flatShading:true}));
     lg.position.set(0,(H-cutH)/2,0);lg.castShadow=true;pv.add(lg);t.lg=lg}
   scene.remove(t.grp);scene.add(pv);t.pv=pv;
   let dx=t.ld?t.ld[0]:Math.random()-.5,dz=t.ld?t.ld[1]:Math.random()-.5;const L=Math.hypot(dx,dz)||1;dx/=L;dz/=L;

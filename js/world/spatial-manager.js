@@ -49,7 +49,7 @@ function rebuild(c){
   const emit=(d,u,v,sg,kp,i,j,w,h,m)=>{const k=m==2?1.35:1,b=P.length/3;nn[0]=nn[1]=nn[2]=0;nn[d]=sg;
     for(let t=0;t<4;t++){qv[d]=kp;qv[u]=(t===1||t===2)?i+w:i;qv[v]=t>=2?j+h:j;P.push(c.min.x+qv[0]*vs,c.min.y+qv[1]*vs,c.min.z+qv[2]*vs);NM.push(nn[0],nn[1],nn[2]);CO.push(k,k,k)}
     if(sg>0)IX.push(b,b+1,b+2,b,b+2,b+3);else IX.push(b,b+2,b+1,b,b+3,b+2)};
-  const emitW=(d,u,v,sg,kp,i,j,w,h,m)=>{if(!c.warps||(w<3&&h<3)){emit(d,u,v,sg,kp,i,j,w,h,m);return}for(let jj=0;jj<h;jj+=2)for(let ii=0;ii<w;ii+=2)emit(d,u,v,sg,kp,i+ii,j+jj,Math.min(2,w-ii),Math.min(2,h-jj),m)};
+  const emitW=(d,u,v,sg,kp,i,j,w,h,m)=>{if(c.shape){for(let jj=0;jj<h;jj++)for(let ii=0;ii<w;ii++)emit(d,u,v,sg,kp,i+ii,j+jj,1,1,m);return}if(!c.warps||(w<3&&h<3)){emit(d,u,v,sg,kp,i,j,w,h,m);return}for(let jj=0;jj<h;jj+=2)for(let ii=0;ii<w;ii+=2)emit(d,u,v,sg,kp,i+ii,j+jj,Math.min(2,w-ii),Math.min(2,h-jj),m)};
   for(let d=0;d<3;d++){const u=(d+1)%3,v=(d+2)%3,dd=dims[d],du=dims[u],dv=dims[v],mask=new Int32Array(du*dv);
     for(let sg=-1;sg<=1;sg+=2)for(let k=0;k<dd;k++){const kn=k+sg,edge=kn<0||kn>=dd;let any=0;
       for(let j=0;j<dv;j++)for(let i=0;i<du;i++){const bi=k*st[d]+i*st[u]+j*st[v];
@@ -63,6 +63,7 @@ function rebuild(c){
   if(!P.length)return;
   let UV=null;if(c.uvf){UV=[];for(let i=0;i<P.length;i+=3){const t=c.uvf(P[i],P[i+1],P[i+2]);UV.push(t[0],t[1])}}
   if(c.warps)warpP(c,P);
+  if(c.shape)c.shape(P,NM); // molda a casca (ex.: tronco redondo)
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(P,3));geo.setAttribute('normal',new THREE.Float32BufferAttribute(NM,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(CO,3));if(UV)geo.setAttribute('uv',new THREE.Float32BufferAttribute(UV,2));
   geo.setIndex(IX);if(c.warps)geo.computeVertexNormals();geo.computeBoundingSphere();
   const mesh=new THREE.Mesh(geo,VM[c.mk]);mesh.castShadow=mesh.receiveShadow=true;mesh.userData.chunk=c;freezeObj(mesh);scene.add(mesh);hitMeshes.push(mesh);c.mesh=mesh}

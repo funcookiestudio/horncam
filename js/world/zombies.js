@@ -20,9 +20,12 @@ const gnd=(x,z,py)=>ILHA.rawGround(x,z,py);
 function inBounds(x,z){const b=MAP.bounds;return x>b[0]&&x<b[1]&&z>b[2]&&z<b[3]}
 function insideSolid(x,z,r){if(typeof spatialQuery==='undefined')return false;
   for(const b of spatialQuery(spatialSolids,x-r,x+r,z-r,z+r)){if(b.fy!==undefined)continue;const cx=cl(x,b.minX,b.maxX),cz=cl(z,b.minZ,b.maxZ);if(Math.hypot(x-cx,z-cz)<r)return true}return false}
+// encosta: compara o chão em 8 direções, perto (3 m) e mais longe (9 m, pega barrancos e fundos de vala)
+function flat(x,z,g){for(let k=0;k<8;k++){const a=k*Math.PI/4,sx=Math.sin(a),sz=Math.cos(a);
+  if(Math.abs(gnd(x+sx*3,z+sz*3,g+1)-g)>1.1||Math.abs(gnd(x+sx*9,z+sz*9,g+4)-g)>3.2)return false}return true}
 function okSpot(x,z){
   if(!inBounds(x,z))return false;const g=gnd(x,z,60);if(!(g>1.7&&g<140))return false;
-  if(Math.abs(gnd(x+4,z,g+1)-g)>2.2||Math.abs(gnd(x-4,z,g+1)-g)>2.2||Math.abs(gnd(x,z+4,g+1)-g)>2.2||Math.abs(gnd(x,z-4,g+1)-g)>2.2)return false;
+  if(!flat(x,z,g))return false;
   return!insideSolid(x,z,1.2)}
 // linha de visada: terreno e construções (sólidos largos) entre os olhos
 function los(ax,ay,az,bx,by,bz){
@@ -191,12 +194,13 @@ function step(e,dx,dz,sp,dt){
   for(let k=0;k<5&&!ok;k++){const hh=e.h+offs[k]*(k?Math.sign(e.turn||1):0),nx=e.x+Math.sin(hh)*st,nz=e.z+Math.cos(hh)*st;
     if(!inBounds(nx,nz))continue;const gy=gnd(nx,nz,e.y+1);
     if(gy<WATER_Y||Math.abs(gy-e.y)>st*1.3+.3)continue;
+    if(gnd(e.x+Math.sin(hh)*1.5,e.z+Math.cos(hh)*1.5,e.y+1.5)-e.y>.9)continue; // não sobe encosta íngreme
     if(insideSolid(nx,nz,.38)){continue}
     e.y+=(gy-e.y)*Math.min(1,dt*9+(dt>.1?1:0));e.x=nx;e.z=nz;ok=true;if(k)e.turn=offs[k]>0?1:-1}
   if(!ok){e.stuck+=dt;return 0}e.stuck=Math.max(0,e.stuck-dt*2);return st/dt}
 function pickWander(e){
   for(let i=0;i<8;i++){const far=Math.random()<.22,d=far?rnd(60,170):rnd(8,32),a=Math.random()*TAU,x=e.x+Math.sin(a)*d,z=e.z+Math.cos(a)*d;
-    if(!inBounds(x,z))continue;const g=gnd(x,z,e.y+30);if(g<WATER_Y+.4)continue;
+    if(!inBounds(x,z))continue;const g=gnd(x,z,e.y+30);if(g<WATER_Y+.4||!flat(x,z,g))continue;
     if(far){let bad=false;for(let k=1;k<5;k++){const t=k/5;if(gnd(e.x+(x-e.x)*t,e.z+(z-e.z)*t,e.y+30)<WATER_Y){bad=true;break}}if(bad)continue}
     e.tx=x;e.tz=z;return true}
   return false}

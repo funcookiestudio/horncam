@@ -248,10 +248,10 @@ function roadSh(sh){
      else if(a&&!b)DECKS.push([P[i].x,P[i].z,DK[i],P[i+1].x,P[i+1].z,ry(i+1),wd/2+.4]);
      else DECKS.push([P[i].x,P[i].z,ry(i),P[i+1].x,P[i+1].z,ry(i+1),wd*.45,1])}}
   for(let i=3;i<=n-3;i+=3){if(BR[i]||BR[i-2]||BR[i+2]||BR[i-3]||BR[i+3])continue;const a=P[i-1],b=P[i+1];SPAWNC.push([P[i].x,P[i].z,Math.atan2(-(b.x-a.x),-(b.z-a.z)),w,ri_])}
-  strip(wd+3.2,.02,-.25,dirt,woodD,mB,true);strip(wd,.04,0,dirt,wood,mA);
+  strip(wd+3.2,.02,-.25,dirt,woodD,mB,true);strip(wd,.04+ri_*.003,0,dirt,wood,mA);
   if(ri_===ROADS.length-1){const disc=(j,r,dy,mat,soft)=>{const pos=[j.x,j.y+dy,j.z],col=[],idx=[],K=28;col.push(dirt[0],dirt[1],dirt[2]);for(let k=0;k<K;k++){const an=k/K*Math.PI*2,rr=r*(.92+.16*vn(j.x*.05+k*.7,j.z*.05));const ex=j.x+Math.cos(an)*rr,ez=j.z+Math.sin(an)*rr;pos.push(ex,j.y+dy,ez);let c=dirt;if(soft){colorAt(ex,ez,j.y,1,tc);c=[lerp(tc[0],dirt[0],.35),lerp(tc[1],dirt[1],.35),lerp(tc[2],dirt[2],.35)]}const v=.88+.24*vn(ex*.03,ez*.03);col.push(c[0]*v,c[1]*v,c[2]*v);idx.push(0,1+k,1+(k+1)%K)}
    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));{const rd=[];for(let q=0;q<=K;q++)rd.push(0,2,0,1);g.setAttribute('aRd',new THREE.Float32BufferAttribute(rd,4))}g.setIndex(idx);g.computeVertexNormals();roadGroup.add(new THREE.Mesh(g,mat))};
-   for(const j of JUNC){disc(j,j.r+1.8,.02,mB,true);disc(j,j.r*1.02,.04,mA,false)}}
+   for(const j of JUNC){disc(j,j.r+1.8,.02,mB,true);disc(j,j.r*1.02,.085,mA,false)}}
   for(let i=0;i<=n;i+=2)if(BR[i]){for(const sd of[-1,1]){const post=new THREE.Mesh(postG,postM);const h=DK[i]+1.7;post.scale.y=h/5;post.position.set(P[i].x+N[i][0]*(wd/2+.2)*sd,(DK[i]-1.3)/2,P[i].z+N[i][1]*(wd/2+.2)*sd);roadGroup.add(post);
    const rp=new THREE.Mesh(postG,postM);rp.scale.set(.5,.24,.5);rp.position.set(P[i].x+N[i][0]*(wd/2+.2)*sd,DK[i]+1.1,P[i].z+N[i][1]*(wd/2+.2)*sd);roadGroup.add(rp)}}
   for(const sd of[-1,1]){let run=[];const flush=()=>{if(run.length>1){const pos=[],idx=[];run.forEach((i,k)=>{const x=P[i].x+N[i][0]*(wd/2+.2)*sd,z=P[i].z+N[i][1]*(wd/2+.2)*sd;for(const dy of[.15,.55,1.0,1.2])pos.push(x,DK[i]+dy,z);if(k<run.length-1){const q=k*4;for(const r of[0,2]){idx.push(q+r,q+r+1,q+r+4,q+r+1,q+r+5,q+r+4)}}});
@@ -275,9 +275,9 @@ function addTrees(){
     pos.push(x*(sx||1)+tx,y*(sy||1)+ty,z*(sz||1)+tz);col.push(c[0]*k,c[1]*k,c[2]*k)}}
   const G2=new THREE.BufferGeometry();G2.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));G2.setAttribute('color',new THREE.Float32BufferAttribute(col,3));G2.computeVertexNormals();return G2};
  const tr=[.20,.16,.13],pg=[.07,.15,.10],pg2=[.09,.18,.11],rg=[.15,.21,.11]; // troncos acinzentados, copas escuras e doentias
- const pine=mg([[new THREE.CylinderGeometry(.32,.55,4.2,5),tr,0,2.1,0,1,1,1,.28],[new THREE.ConeGeometry(3.3,6,6),pg,0,6.4,0,1,1,1,.9],[new THREE.ConeGeometry(2.6,5.5,6),pg2,0,9.9,0,1,1,1,.8],[new THREE.ConeGeometry(1.7,5,6),pg,0,13.4,0,1,1,1,.6]]);
- const round=mg([[new THREE.CylinderGeometry(.38,.62,5.2,5),tr,0,2.6,0,1,1,1,.3],[new THREE.IcosahedronGeometry(3.6,0),rg,0,7.6,0,1,.9,1,1.1],[new THREE.IcosahedronGeometry(2.4,0),[.18,.24,.12],1.6,9.6,.6,1,1,1,.8]]);
- const dparts=[[new THREE.CylinderGeometry(.22,.6,7.2,5),[.17,.14,.12],0,3.6,0,1,1,1,.3]];
+ const pine=mg([[new THREE.CylinderGeometry(.32,.55,4.2,10),tr,0,2.1,0,1,1,1,.28],[new THREE.ConeGeometry(3.3,6,6),pg,0,6.4,0,1,1,1,.9],[new THREE.ConeGeometry(2.6,5.5,6),pg2,0,9.9,0,1,1,1,.8],[new THREE.ConeGeometry(1.7,5,6),pg,0,13.4,0,1,1,1,.6]]);
+ const round=mg([[new THREE.CylinderGeometry(.38,.62,5.2,10),tr,0,2.6,0,1,1,1,.3],[new THREE.IcosahedronGeometry(3.6,0),rg,0,7.6,0,1,.9,1,1.1],[new THREE.IcosahedronGeometry(2.4,0),[.18,.24,.12],1.6,9.6,.6,1,1,1,.8]]);
+ const dparts=[[new THREE.CylinderGeometry(.22,.6,7.2,10),[.17,.14,.12],0,3.6,0,1,1,1,.3]];
  for(const[hh,az,len,tl]of[[3.6,.4,3.4,.95],[4.8,2.3,3.0,.85],[5.8,4.0,2.6,1.05],[6.8,5.4,2.0,.75],[4.2,3.3,2.2,.9],[7.0,1.2,1.7,.7]]){
   const dx=Math.sin(tl)*Math.cos(az),dz=Math.sin(tl)*Math.sin(az),dy=Math.cos(tl),hl=len/2,g=new THREE.CylinderGeometry(.04,.15,len,4);
   const qd=new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(dx,dy,dz));g.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(qd));
@@ -357,6 +357,17 @@ function junctions(RD){
    if(sA<70&&!A.wat[i])A.hs[i]=lerp(A.hs[i],f.tgt,1-ss(0,70,sA));
    if(sA<26)ROADFL[f.a][i]=Math.max(ROADFL[f.a][i],1+.5*(1-ss(0,26,sA)))}
   if(!JUNC.some(q=>Math.hypot(q.x-f.x,q.z-f.z)<4))JUNC.push({x:f.x,z:f.z,y:f.tgt,r:f.r})}}
+// Nivelamento final: cada cruzamento vira um patamar com UMA altura só para todas as estradas dele (rampa de ~70 m até o perfil normal),
+// senão cada pista fica num nível e uma passa por cima da outra. Junções a menos de 30 m contam como o mesmo cruzamento.
+function levelJunctions(RD){
+ const C=[];for(const j of JUNC){const c=C.find(c=>c.m.some(q=>Math.hypot(q.x-j.x,q.z-j.z)<30));if(c)c.m.push(j);else C.push({m:[j]})}
+ for(const c of C){c.core=0;for(const j of c.m)c.core=Math.max(c.core,j.r*1.6+4);
+  c.d=(x,z)=>{let d=1e9;for(const j of c.m)d=Math.min(d,Math.hypot(x-j.x,z-j.z));return d};
+  let s=0,k=0;for(const R of RD){let bd=c.core,h=null;for(let i=0;i<=R.n;i++){if(R.wat[i])continue;const d=c.d(R.sp[i].x,R.sp[i].z);if(d<bd){bd=d;h=R.hs[i]}}if(h!==null){s+=h;k++}}
+  c.y=k?s/k:c.m[0].y;for(const j of c.m)j.y=c.y}
+ for(const R of RD)for(let i=0;i<=R.n;i++){if(R.wat[i])continue;let sw=0,sy=0,mw=0;
+  for(const c of C){const w=1-ss(c.core,c.core+70,c.d(R.sp[i].x,R.sp[i].z));if(w<=0)continue;const q=w/(1.001-w);sw+=q;sy+=q*c.y;mw=Math.max(mw,w)}
+  if(sw>0)R.hs[i]=lerp(R.hs[i],sy/sw,mw)}}
 function shapeRoadBeds(){
  const bw=new Float32Array(W*HH),bt=new Float32Array(W*HH),bd=new Float32Array(W*HH).fill(1e9),G0=G.slice();
  const RD_=[];
@@ -366,7 +377,7 @@ function shapeRoadBeds(){
   const wat=sp.map((p,i)=>hs[i]<1.0||riverD(p.x,p.z)<22);
   for(let pass=0;pass<24;pass++){const o=hs.slice();for(let i=1;i<n;i++)if(!wat[i]&&!wat[i-1]&&!wat[i+1])hs[i]=(o[i-1]+2*o[i]+o[i+1])/4}
   ROADPROF.push(hs);RD_.push({w,sp,n,hs,wat,hw})}
- junctions(RD_);
+ junctions(RD_);levelJunctions(RD_);
  for(const{w,sp,n,hs,wat,hw}of RD_){
   for(let i=0;i<n;i++){if(wat[i]||wat[i+1])continue;for(let q=0;q<4;q++){const u=q/4,hq=hs[i]+(hs[i+1]-hs[i])*u,x=sp[i].x+(sp[i+1].x-sp[i].x)*u,z=sp[i].z+(sp[i+1].z-sp[i].z)*u,R=hw+14,ci=Math.round((x-X0)/CELL),cj=Math.round((z-Z0)/CELL),rc=Math.ceil(R/CELL);
    for(let j=cj-rc;j<=cj+rc;j++){if(j<0||j>=HH)continue;for(let k=ci-rc;k<=ci+rc;k++){if(k<0||k>=W)continue;
