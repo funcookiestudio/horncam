@@ -53,7 +53,7 @@ function applyState(r,m){
   if(Math.hypot(m.x-r.tgt.x,m.z-r.tgt.z)>4){r.cur.set(m.x,m.y,m.z);r.tgt.copy(r.cur);r.spd=0;}
   const dtm=Math.max(.02,(now-r.t)/1000);
   r.spd+=(Math.hypot(m.x-r.tgt.x,m.z-r.tgt.z)/dtm-r.spd)*.5;r.t=now;
-  r.tgt.set(m.x,m.y,m.z);r.yaw=m.yw;r.pit=m.pt;r.crouch=!!m.c;r.fl=!!m.fl;
+  r.tgt.set(m.x,m.y,m.z);r.yaw=m.yw;r.pit=m.pt;r.crouch=!!m.c;r.fl=!!m.fl;r.wk=m.wk||'';
   r.dead=!!m.dd;setProxy(r,!r.dead);
 }
 function animRemote(r,dt){

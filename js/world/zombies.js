@@ -5,7 +5,7 @@
 // Desempenho: ~600 zumbis lógicos espalhados pela ilha (só em terra seca), mas só os ACT mais próximos têm corpo/animação/caixa de acerto.
 //   Camada A (≤ACT_R m, no máx. ACT): malha + animação + acerto · B (≤SIM_R m): só a lógica, em 4 Hz · C (longe): parados, sem custo.
 //   O número de zumbis ativos é o MESMO no PC e no celular.
-// Multiplayer: nesta versão os zumbis só existem no modo solo (NET.on desliga tudo); a sincronização pelo anfitrião vem depois.
+// Multiplayer: o ANFITRIÃO roda a IA (alvo = jogador vivo mais próximo, inclusive os remotos) e manda ~8 retratos/s ('zs'); os clientes só desenham (interpolam) e mandam os acertos ('zh'). Morte: 'zk'. Dano em cliente: 'zd'. Revista: 'zlq'/'zlr'.
 (function(){
 if(typeof MAP==='undefined'||MAP.id!=='ilha')return;
 const Z={list:[],rigs:[],free:{},N:600,ACT:20,ACT_R:105,SIM_R:320,ready:false,pending:0,st:{a:0,b:0,alive:0,rigs:0,kills:0},on:true};
@@ -152,9 +152,10 @@ function armUp(rig,k,yaw,lift){
     AQ0.copy(fo.quaternion);rsRot(fo,AC,AD);AQ.copy(fo.quaternion);fo.quaternion.copy(AQ0).slerp(AQ,k);fo.updateWorldMatrix(true,true)}}
 // ---- zumbis lógicos ----
 let nid=1;
-function mkZ(x,z,wander){const e={id:nid++,x,z,y:gnd(x,z,60),h:Math.random()*TAU,hp:100,st:'idle',tm:rnd(1,6),v:Math.floor(Math.random()*VAR.length),spd:rnd(.85,1.15),tier:'C',rig:null,pend:false,
+const ZM=new Map();Z.map=ZM;
+function mkZ(x,z,wander,id,vv){const e={id:id||nid++,x,z,y:gnd(x,z,60),h:Math.random()*TAU,hp:100,st:'idle',tm:rnd(1,6),v:vv!==undefined?vv:Math.floor(Math.random()*VAR.length),spd:rnd(.85,1.15),tier:'C',rig:null,pend:false,
   tx:0,tz:0,hx:0,hz:0,hT:0,sx:0,sz:0,sT:0,at:0,sn:Math.random()*.3,acc:0,stun:0,stuck:0,mv:0,dead:false,dt:0,gr:rnd(4,12),sentry:Math.random()<.14,stareOK:false,turn:0,hx0:x,hz0:z};
-  e.y=gnd(x,z,e.y+1);Z.list.push(e);return e}
+  e.y=gnd(x,z,e.y+1);Z.list.push(e);ZM.set(e.id,e);return e}
 function farSpot(minD){for(let i=0;i<60;i++){const b=MAP.bounds,x=rnd(b[0],b[1]),zz=rnd(b[2],b[3]);if(Math.hypot(x-P.pos.x,zz-P.pos.z)<minD||!okSpot(x,zz))continue;return[x,zz]}return null}
 let seedLeft=0,seedTry=0,spawnPts=null;
 function seedStep(){
@@ -168,6 +169,7 @@ function seedStep(){
   if(seedLeft<=0&&!Z.ready){Z.ready=true;zBuf(VAR[0][0]).catch(()=>{});setTimeout(()=>VAR.forEach(v=>zBuf(v[0]).catch(()=>{})),1500)}}
 // ---- ruído (tiro, passos): quem está dentro do raio vai até o ponto ouvido ----
 function noise(x,z,R){
+  if(typeof NET!=='undefined'&&NET.on&&!NET.host)return; // cliente: quem ouve é o anfitrião
   for(const e of Z.list){if(e.dead)continue;const d=Math.hypot(e.x-x,e.z-z);if(d>R)continue;
     if(e.st==='chase'&&e.sT>MEM_SEE-1)continue; // já está vendo o jogador
     const j=d*.025;e.hx=x+rnd(-j,j);e.hz=z+rnd(-j,j);e.hT=MEM_HEAR;e.itm=d/1.2*1.8+10;
@@ -175,7 +177,7 @@ function noise(x,z,R){
 Z.noise=noise;
 const SH_R={pistol:150,smg:190,shotgun:230,rifle:260,lmg:320,sniper:420,minigun:360};
 {const _sh=shoot;shoot=function(){const m0=W.mag;_sh.apply(this,arguments);
-  if(W.mag<m0&&Z.on&&!NET.on&&typeof PK!=='undefined'&&PK.d){const d=PK.d;let R=SH_R[d.t]||220;if(typeof PK_SIL!=='undefined'&&PK_SIL[d.k])R=28;noise(P.pos.x,P.pos.z,R)}}}
+  if(W.mag<m0&&Z.on&&(!NET.on||NET.host)&&typeof PK!=='undefined'&&PK.d){const d=PK.d;let R=SH_R[d.t]||220;if(typeof PK_SIL!=='undefined'&&PK_SIL[d.k])R=28;noise(P.pos.x,P.pos.z,R)}}}
 // ---- acertos ----
 {const _dh=dispatchHit;dispatchHit=function(h,dir){const zb=h.object&&h.object.userData&&h.object.userData.zb;if(zb&&zb.rig&&zb.rig.e){Z.hit(zb.rig.e,zb.part,h,dir);return}_dh(h,dir)}}
 const NV=new V3();
@@ -183,11 +185,14 @@ Z.hit=function(e,part,h,dir){
   if(e.dead)return;
   NV.copy(h.face?h.face.normal:dir).transformDirection(h.object.matrixWorld);
   for(let i=0;i<6;i++)deb1(h.point,NV,'blood',R2(.004,.01),3.2,.55);
-  const base=window.BAL_DMG||28;let dmg=part==='h'?9999:part==='l'?Math.round(base*.6):base;
+  const base=window.BAL_DMG||28;
+  if(typeof NET!=='undefined'&&NET.on&&!NET.host){e.flin=1;NET.send({t:'zh',i:e.id,p:part,n:Math.min(200,Math.max(1,Math.round(base)))});return} // cliente: o anfitrião aplica o dano
+  let dmg=part==='h'?9999:part==='l'?Math.round(base*.6):base;
   e.hp-=dmg;
   e.sx=P.pos.x;e.sz=P.pos.z;e.sT=MEM_SEE;if(e.st!=='attack')e.st='chase';e.stun=part==='h'?.5:.28;e.flin=1;
   if(e.hp<=0)die(e,part==='h'?1:0,dir)};
 function die(e,head,dir){
+  if(typeof NET!=='undefined'&&NET.on&&NET.host)NET.send({t:'zk',i:e.id,h:head?1:0});
   e.dead=true;e.st='dead';e.dd=0;e.dh=Math.atan2(dir.x,dir.z);Z.st.kills++;e.cor=CORPSE_T;
   {const D=Z.list.filter(q=>q.dead&&q.cor>0);if(D.length>CORPSE_MAX){D.sort((a,b)=>a.cor-b.cor);for(let i=0;i<D.length-CORPSE_MAX;i++)D[i].cor=0}}
   if(e.rig)delProx(e.rig);
@@ -212,22 +217,24 @@ function pickWander(e){
     e.tx=x;e.tz=z;return true}
   return false}
 // ---- cérebro ----
-function think(e,dt,P0,alive,night,flash){
+function think(e,dt,TG,night){
   if(e.stun>0){e.stun-=dt;e.mv=0;return}
+  let tg=null,bd=1e9;for(const q of TG){if(!q.alive)continue;const d=Math.hypot(q.x-e.x,q.z-e.z);if(d<bd){bd=d;tg=q}}
+  const alive=!!tg;if(!tg)tg=TG[0];const P0=tg,flash=tg.fl;
   const dxp=P0.x-e.x,dzp=P0.z-e.z,dp=Math.hypot(dxp,dzp);
   // sentidos (4x por segundo, escalonados)
   e.sn-=dt;
   if(e.sn<=0){e.sn=.22+Math.random()*.08;
     if(alive){
-      const crouch=P.crouch,spd=Math.hypot(P.vel.x,P.vel.z);
+      const crouch=tg.crouch,spd=tg.spd;
       let R=night?(flash?26:17):32;if(crouch)R*=.65;
       const fx=Math.sin(e.h),fz=Math.cos(e.h),cone=dp>1e-3?(fx*dxp+fz*dzp)/dp:1;
       const near=dp<(crouch?2.5:spd>3.4?13:spd>.5?6:3);        // passos / respiração
       let seen=false;
-      if((dp<R&&(cone>.42||dp<4))||near){seen=los(e.x,e.y+1.6,e.z,P0.x,P.y+(crouch?1.1:1.6),P0.z)||dp<2.2}
+      if((dp<R&&(cone>.42||dp<4))||near){seen=los(e.x,e.y+1.6,e.z,P0.x,tg.y+(crouch?1.1:1.6),P0.z)||dp<2.2}
       if(seen){e.sx=P0.x;e.sz=P0.z;e.sT=MEM_SEE;e.seen=true;if(e.st!=='attack'&&e.st!=='chase'){e.st='chase';e.sentry=false}}
       else e.seen=false;
-      if(e.sentry&&e.st==='idle'&&dp<62)e.stareOK=los(e.x,e.y+1.6,e.z,P0.x,P.y+1.6,P0.z);else if(e.st==='stare'&&dp<75)e.stareOK=los(e.x,e.y+1.6,e.z,P0.x,P.y+1.6,P0.z)}
+      if(e.sentry&&e.st==='idle'&&dp<62)e.stareOK=los(e.x,e.y+1.6,e.z,P0.x,tg.y+1.6,P0.z);else if(e.st==='stare'&&dp<75)e.stareOK=los(e.x,e.y+1.6,e.z,P0.x,tg.y+1.6,P0.z)}
     else{e.seen=false;e.stareOK=false}}
   if(e.sT>0&&!e.seen)e.sT-=dt;if(e.hT>0&&e.st!=='investigate')e.hT-=dt;
   switch(e.st){
@@ -269,48 +276,94 @@ function think(e,dt,P0,alive,night,flash){
   case'attack':{
     e.mv=0;e.at+=dt;const w=Math.atan2(dxp,dzp);e.h=wrap(e.h+cl(wrap(w-e.h),-TURN*1.6*dt,TURN*1.6*dt));
     if(!alive||dp>2.3){e.st=alive?'chase':'idle';e.tm=2;e.at=0;break}
-    if(e.at>.55&&!e.hitD){e.hitD=true;if(dp<1.9){hurt(Math.round(rnd(10,19)));const k=2.4/Math.max(.5,dp);P.vel.x+=dxp/Math.max(.5,dp)*k;P.vel.z+=dzp/Math.max(.5,dp)*k}}
+    if(e.at>.55&&!e.hitD){e.hitD=true;if(dp<1.9){const dmg=Math.round(rnd(10,19)),k=2.4/Math.max(.5,dp),kx=dxp/Math.max(.5,dp)*k,kz=dzp/Math.max(.5,dp)*k;
+      if(tg.local){hurt(dmg);P.vel.x+=kx;P.vel.z+=kz}else NET.send({t:'zd',to:tg.id,n:dmg,kx:+kx.toFixed(2),kz:+kz.toFixed(2)})}}
     if(e.at>1.35){e.at=0;e.hitD=false}
     break}}
-  // passos em estéreo: sndAt posiciona o som (lado e volume pela distância)
-  if(e.tier==='A'&&e.mv>.2){e.fs=(e.fs||0)+e.mv*dt;if(e.fs>=.8){e.fs-=.8;if(dp<62&&Z.gt<4){Z.gt++;sndAt({x:e.x,z:e.z},()=>nz(.11,.8,cl(300-dp*2.2,150,300)*rnd(.8,1.2),.7,4,0),.14)}}}}
+}
+// passos em estéreo: sndAt posiciona o som (lado e volume pela distância até o jogador local)
+function fsnd(e,dt){const dp=Math.hypot(e.x-P.pos.x,e.z-P.pos.z);
+  if(e.mv>.2){e.fs=(e.fs||0)+e.mv*dt;if(e.fs>=.8){e.fs-=.8;if(dp<62&&Z.gt<4){Z.gt++;sndAt({x:e.x,z:e.z},()=>nz(.11,.8,cl(300-dp*2.2,150,300)*rnd(.8,1.2),.7,4,0),.14)}}}}
 Z.gt=0;
 // ---- quadro ----
-let tierT=0,initDone=false,respT=8;
+let tierT=0,initDone=false,respT=8,snapT=0;
+// ---- multiplayer ----
+const GONE=new Set(); // corpos que este cliente já removeu (não deixa o retrato do anfitrião ressuscitar o corpo)
+const ST=['idle','wander','alert','investigate','chase','search','attack','stare','dead'];
+function sendSnap(){
+  const L=[];for(const e of Z.list){if(e.dm===undefined||e.dm>(e.dead?150:130))continue;if(e.dead&&e.cor<=0)continue;L.push(e)}
+  if(L.length>90){L.sort((a,b)=>a.dm-b.dm);L.length=90}
+  NET.send({t:'zs',l:L.map(e=>[e.id,+e.x.toFixed(1),+e.z.toFixed(1),+e.h.toFixed(2),e.dead?8:Math.max(0,ST.indexOf(e.st)),+(e.mv||0).toFixed(1),e.v,e.srch?1:0])})}
+function cstep(e,dt){const k=1-Math.exp(-dt*9);e.x+=(e.nx-e.x)*k;e.z+=(e.nz-e.z)*k;e.h=wrap(e.h+wrap(e.nh-e.h)*k);
+  if(e.tier==='A')e.y+=(gnd(e.x,e.z,e.y+1)-e.y)*Math.min(1,dt*9);e.at=e.st==='attack'?(e.at||0)+dt:0}
+function markDead(e,fx){if(e.dead)return;e.dead=true;e.st='dead';e.dd=0;e.cor=CORPSE_T;Z.st.kills++;if(e.rig){delProx(e.rig);if(fx)for(let i=0;i<6;i++)deb1(new V3(e.x,e.y+1.4,e.z),new V3(rnd(-1,1),.5,rnd(-1,1)).normalize(),'blood',R2(.005,.012),3.5,.7)}}
+function becomeClient(){if(Z.wasCL)return;Z.wasCL=true;for(const e of Z.list)if(e.rig)unbind(e);Z.list.length=0;ZM.clear()} // entrou como cliente: descarta os zumbis locais, vale o retrato do anfitrião
+function applySnap(m){
+  becomeClient();  if(!Array.isArray(m.l))return;const now=performance.now();
+  for(const q of m.l){if(!Array.isArray(q)||q.length<8)continue;const[id,x,z,h,sc,mv,v,sr]=q;if(![id,x,z,h,sc,mv,v].every(Number.isFinite))continue;
+    if(GONE.has(id))continue;
+    let e=ZM.get(id);if(!e){e=mkZ(x,z,false,id,cl(v|0,0,VAR.length-1));e.nx=x;e.nz=z;e.nh=h;e.h=h;if(sc===8){e.dead=true;e.st='dead';e.dd=1;e.cor=CORPSE_T}}
+    e.ls=now;e.nx=x;e.nz=z;e.nh=h;e.mv=mv;e.searched=!!sr;
+    if(Math.hypot(e.nx-e.x,e.nz-e.z)>8){e.x=x;e.z=z;e.y=gnd(x,z,e.y+30)}
+    if(sc===8){if(!e.dead)markDead(e,false);e.h=h}else if(!e.dead)e.st=ST[sc]||'idle';
+    if(!e.dead&&e.tier!=='A')e.y=gnd(e.x,e.z,e.y+30)}
+  for(const e of Z.list)if(e.ls!==undefined&&now-e.ls>2500&&!e.rm){e.rm=true;if(e.rig)unbind(e);Z.listDirty=true}}
+// mensagens de rede (network.js repassa 'zs','zk','zh','zd','zlq','zlr' para cá)
+Z.net=function(m){
+  const host=NET.host;
+  switch(m.t){
+    case'zs':if(!host)applySnap(m);break;
+    case'zk':if(!host){const e=ZM.get(m.i);if(e&&!e.dead)markDead(e,true)}break;
+    case'zh':{if(!host)break;const e=ZM.get(m.i),r=NET.rem[m.f];if(!e||e.dead||!r||!Number.isFinite(m.n)||!['b','h','l'].includes(m.p))break;
+      const dmg=m.p==='h'?9999:m.p==='l'?Math.round(m.n*.6):m.n;e.hp-=dmg;
+      e.sx=r.cur.x;e.sz=r.cur.z;e.sT=MEM_SEE;if(e.st!=='attack')e.st='chase';e.stun=m.p==='h'?.5:.28;e.flin=1;
+      if(e.hp<=0){const dx=e.x-r.cur.x,dz=e.z-r.cur.z,L=Math.hypot(dx,dz)||1;die(e,m.p==='h'?1:0,{x:dx/L,z:dz/L})}break}
+    case'zd':{if(m.to===NET.id&&Number.isFinite(m.n)&&m.n>0&&m.n<=40&&typeof hurt==='function'){NET.lastBy=null;hurt(m.n);if(Number.isFinite(m.kx)&&Number.isFinite(m.kz)){P.vel.x+=cl(m.kx,-4,4);P.vel.z+=cl(m.kz,-4,4)}}break}
+    case'zlq':{if(!host)break;const e=ZM.get(m.i);let w=m.f;if(e){if(e.srch&&e.srch!==m.f)w=e.srch;else e.srch=m.f}NET.send({t:'zlr',i:m.i,w});break}
+    case'zlr':{const e=ZM.get(m.i);if(!e)break;if(m.w===NET.id){if(window.LOOT&&LOOT.grant)LOOT.grant(e)}else e.searched=true;break}
+  }};
+Z.remShot=(r,s)=>{let R=220;const d=typeof PK_BY!=='undefined'&&r.wk&&PK_BY[r.wk];if(d)R=SH_R[d.t]||220;if(s)R=28;noise(r.cur.x,r.cur.z,R)};
 function tick(dt){
-  if(!Z.on||typeof GS==='undefined'||GS.mode!=='play'||typeof NET!=='undefined'&&NET.on){if(Z.rigs.length)for(const r of Z.rigs)r.grp.visible=false;return}
-  if(!initDone){if(typeof ILHA==='undefined'||!ILHA.rawGround)return;if(!Z.ready){seedStep();return}initDone=true}
+  const MP=typeof NET!=='undefined'&&NET.on,CL=MP&&!NET.host;
+  if(!Z.on||typeof GS==='undefined'||GS.mode!=='play'){if(Z.rigs.length)for(const r of Z.rigs)r.grp.visible=false;return}
+  if(CL)becomeClient();
+  if(!CL&&!initDone){if(typeof ILHA==='undefined'||!ILHA.rawGround)return;if(!Z.ready){seedStep();return}initDone=true}
   dt=Math.min(dt,.05);Z.gt=0;
-  const P0=P.pos,alive=!PH.dead,night=isNight(),flash=typeof flashOn!=='undefined'&&flashOn;
+  const P0=P.pos,alive=!PH.dead,night=isNight();
+  // alvos: eu e, no anfitrião, os outros jogadores vivos
+  const TG=Z.tg||(Z.tg=[]);TG.length=0;TG.push({id:MP?NET.id:'me',x:P0.x,z:P0.z,y:P.y,crouch:!!P.crouch,spd:Math.hypot(P.vel.x,P.vel.z),alive,fl:typeof flashOn!=='undefined'&&flashOn,local:true});
+  if(MP&&NET.host)for(const id in NET.rem){const r=NET.rem[id];if(r&&r.has&&!r.dead)TG.push({id,x:r.cur.x,z:r.cur.z,y:r.cur.y,crouch:!!r.crouch,spd:r.spd||0,alive:true,fl:!!r.fl})}
   // camadas (5 Hz)
   tierT-=dt;
   if(tierT<=0){tierT=.2;Z.cand=Z.cand||[];const c=Z.cand;c.length=0;let nB=0;
-    for(const e of Z.list){const d=Math.hypot(e.x-P0.x,e.z-P0.z);e.d=d;if(d<Z.ACT_R&&!e.dead)c.push(e)}
+    for(const e of Z.list){const d=Math.hypot(e.x-P0.x,e.z-P0.z);e.d=d;let dm=d;for(let i=1;i<TG.length;i++){const q=Math.hypot(e.x-TG[i].x,e.z-TG[i].z);if(q<dm)dm=q}e.dm=dm;if(d<Z.ACT_R&&!e.dead)c.push(e)}
     if(c.length>Z.ACT){c.sort((a,b)=>a.d-b.d);c.length=Z.ACT}
     for(const e of Z.list)e.tier='C';
     for(const e of c)e.tier='A';
-    for(const e of Z.list){if(e.tier==='A')continue;if(e.d<Z.SIM_R||e.st==='investigate'||e.st==='chase'||e.st==='alert'||e.st==='search'){e.tier='B';nB++}}
+    for(const e of Z.list){if(e.tier==='A')continue;if(e.dm<Z.SIM_R||e.st==='investigate'||e.st==='chase'||e.st==='alert'||e.st==='search'){e.tier='B';nB++}}
     Z.st.a=c.length;Z.st.b=nB;Z.st.rigs=Z.rigs.length;
     for(const e of Z.list){
       if(e.dead){if(!e.rig&&!e.pend&&e.d<60&&e.cor>0&&!(e.bad>2))wantRig(e);continue}if(e.tier==='A'){if(!e.rig&&!e.pend&&!(e.bad>2))wantRig(e)}
       else if(e.rig&&!e.dead)unbind(e)}
     // reposição: mantém a ilha povoada
-    respT-=.2;if(respT<=0){respT=6;let al=0;for(const e of Z.list)if(!e.dead)al++;Z.st.alive=al;
+    respT-=.2;if(!CL&&respT<=0){respT=6;let al=0;for(const e of Z.list)if(!e.dead)al++;Z.st.alive=al;
       if(al<Z.N){const s=farSpot(170);if(s){let seenNear=false;if(!seenNear)mkZ(s[0],s[1])}}}
   }
   // lógica
   const cam=camera.position;let rm=false;
   for(const e of Z.list){
+    if(e.rm){rm=true;continue}
     if(e.dead){
       if(e.rig){e.dd=Math.min(1,e.dd+dt*1.4);e.cor-=dt;if(e.cor<=0)e.rigWant=false}
       else{e.cor-=dt;e.dd=1} // sem corpo desenhado: quando aparecer, já está caído
       if(e.cor<=0){if(e.rig)unbind(e);e.rm=true;rm=true}
       continue}
-    if(e.tier==='A'){think(e,dt,P0,alive,night,flash)}
-    else if(e.tier==='B'){e.dt+=dt;e.acc-=dt;if(e.acc<=0){const q=Math.min(e.dt,.4);e.acc=.25;e.dt=0;think(e,q,P0,alive,night,flash)}}}
-  if(rm)Z.list=Z.list.filter(e=>!e.rm);
+    if(CL){cstep(e,dt);if(e.tier==='A')fsnd(e,dt);continue}
+    if(e.tier==='A'){think(e,dt,TG,night);fsnd(e,dt)}
+    else if(e.tier==='B'){e.dt+=dt;e.acc-=dt;if(e.acc<=0){const q=Math.min(e.dt,.4);e.acc=.25;e.dt=0;think(e,q,TG,night)}}}
+  if(rm){for(const e of Z.list)if(e.rm){ZM.delete(e.id);if(e.dead&&CL)GONE.add(e.id)}Z.list=Z.list.filter(e=>!e.rm)}
   // separação entre os corpos ativos
-  const A=Z.cand;if(A)for(let i=0;i<A.length;i++){const a=A[i];if(a.dead)continue;for(let j=i+1;j<A.length;j++){const b=A[j];if(b.dead)continue;
+  const A=CL?null:Z.cand;if(A)for(let i=0;i<A.length;i++){const a=A[i];if(a.dead)continue;for(let j=i+1;j<A.length;j++){const b=A[j];if(b.dead)continue;
     const dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz);if(d<.8&&d>1e-4){const k=(.8-d)*.5/d;a.x-=dx*k;a.z-=dz*k;b.x+=dx*k;b.z+=dz*k}}}
   // corpos
   const fx=-Math.sin(P.camYaw),fz=-Math.cos(P.camYaw);
@@ -334,6 +387,7 @@ function tick(dt){
     r.grp.updateMatrixWorld(true);
     const lift=e.st==='attack'?.25+Math.abs(Math.sin(e.at*3.2))*.5:fast?.2:e.st==='alert'||e.st==='investigate'?.1:-.05;
     armUp(r,e.st==='attack'?1:fast?.92:e.st==='idle'||e.st==='wander'?.35:.7,e.h,lift)}
+  if(MP&&NET.host){snapT-=dt;if(snapT<=0){snapT=.125;sendSnap()}}
   // sombra só para os próximos (ajuste a cada 0.2 s junto da troca de camadas)
   if(tierT>.19)for(const r of Z.rigs){const e=r.e;if(!e)continue;const s=Math.hypot(e.x-P0.x,e.z-P0.z)<34;if(s!==r.sh){r.sh=s;r.o.traverse(m=>{if(m.isMesh)m.castShadow=s})}}
 }

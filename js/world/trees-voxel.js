@@ -95,5 +95,11 @@ const TRV={acc:0,list:[]};
 {const _b=decBlast;decBlast=function(pt,R,quiet){
   if(TR()&&TR().grid){const rr=R*3.7+1;for(let x=Math.floor((pt.x-rr)/8);x<=Math.floor((pt.x+rr)/8);x++)for(let z=Math.floor((pt.z-rr)/8);z<=Math.floor((pt.z+rr)/8);z++){const A=TR().grid.get(x+','+z);if(A)for(const t of A){if(!t.ch&&Math.hypot(t.x-pt.x,t.z-pt.z)<rr){const c=convert(t);t.ld=[t.x-pt.x,t.z-pt.z]}}}}
   _b(pt,R,quiet)}}
+// multiplayer: o tiro de outro jogador chega como 'vi' (voxFx) na posição do impacto; a árvore ali ainda é instância, então converte antes de escavar (queda e dano ficam iguais nos dois lados)
+{const _vf=voxFx;voxFx=function(pt,n,dir,cnt,br,seed,quiet,metal){
+  try{const G=TR()&&TR().grid;if(G)for(let gx=Math.floor((pt.x-1.5)/8);gx<=Math.floor((pt.x+1.5)/8);gx++)for(let gz=Math.floor((pt.z-1.5)/8);gz<=Math.floor((pt.z+1.5)/8);gz++){const A=G.get(gx+','+gz);if(A)for(const t of A){if(t.ch)continue;
+    const H=SPEC[t.type].h*t.sy,qy=pt.y-t.y;if(qy<-.2||qy>H+.2)continue;
+    if(Math.hypot(pt.x-t.x,pt.z-t.z)<rad(t,Math.min(1,Math.max(0,qy/H)))+.35){t.ld=[dir.x,dir.z];convert(t)}}}}catch(e){}
+  return _vf(pt,n,dir,cnt,br,seed,quiet,metal)}}
 window.TREEV={convert,sever,falling,list:TRV.list};
 })();

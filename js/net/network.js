@@ -36,7 +36,7 @@ function handleMsg(m){
   switch(m.t){
     case 'st':{const r=NET.rem[f];if(r)applyState(r,m);break;}
     case 'cy':{if(window.ILHA_CICLO&&ILHA_CICLO.net&&NET.hc&&NET.hc.peer===m.f)ILHA_CICLO.net(m);break;} // hora do dia e relâmpagos: só valem os do anfitrião
-    case 'sh':{const r=NET.rem[f];if(!r)break;if(m.s){SV=attn(r.cur.x,r.cur.z);nz(.08,.6,1400,.3,3,.3);tn(240,90,.05,.35);SV=1;break}r.mzT=.06;SV=attn(r.cur.x,r.cur.z);sfx('shot');SV=1;break;}
+    case 'sh':{const r=NET.rem[f];if(!r)break;if(NET.host&&window.ZOM&&ZOM.remShot)ZOM.remShot(r,m.s);if(m.s){SV=attn(r.cur.x,r.cur.z);nz(.08,.6,1400,.3,3,.3);tn(240,90,.05,.35);SV=1;break}r.mzT=.06;SV=attn(r.cur.x,r.cur.z);sfx('shot');SV=1;break;}
     case 'vi':{SV=attn(m.p[0],m.p[2]);voxFx(new V3(...m.p),new V3(...m.n),new V3(...m.d),m.c,m.b|0,m.s,false,m.mt);SV=1;break;}
     case 'di':{SV=attn(m.p[0],m.p[2]);decFx(m.k,m.q,m.p,m.n,m.d,m.c,m.s,false);SV=1;break;}
     case 'sr':{SV=attn(m.p[0],m.p[2]);steelFx(new V3(...m.p),new V3(...m.n),new V3(...m.d),false);SV=1;break;}
@@ -45,6 +45,7 @@ function handleMsg(m){
     case 'bl':{NET.lastBy=f;SV=Math.min(1,attn(m.p[0],m.p[2])*3);blast(new V3(...m.p),m.r,new V3(...m.n),m.s,false);SV=1;break;}
     case 'fb':if(typeof MOD.fbSet==='function')MOD.fbSet(m.w,m.j,m.s,false);break;
     case 'fzq':{if(NET.host&&typeof MOD.fuseTake==='function'){const f=FSP.items[m.i];if(f&&!f.got){MOD.fuseTake(m.i,true,m.f);NET.send({t:'fz',i:m.i,w:m.f})}}break;}   // anfitrião decide quem pega
+    case 'zs':case 'zk':case 'zh':case 'zd':case 'zlq':case 'zlr':{if(window.ZOM&&ZOM.net)ZOM.net(m);break;}   // zumbis (anfitrião decide)
     case 'pl':if(typeof MOD.pillTake==='function')MOD.pillTake(m.i,true);break;
     case 'fz':{if(typeof MOD.fuseTake==='function')MOD.fuseTake(m.i,true,m.w);break;}
     case 'fr':{if(typeof MOD.fuseRespawn==='function')MOD.fuseRespawn(m.i);break;}

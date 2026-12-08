@@ -39,6 +39,12 @@ function finish(e){
   if(left.length)out.push('MOCHILA CHEIA');else{e.searched=true;e.cor=Math.min(e.cor,4)}
   msg('REVISTA · '+kind(e)+'\n'+(out.join('\n')||'NADA ENCONTRADO'));
   try{nz(.1,.3,2800,2,2,.06,'bandpass')}catch(er){}}
+// ---- multiplayer: o anfitrião decide quem revistou o corpo (um só leva o que há nele) ----
+function finishMP(e){
+  if(typeof NET==='undefined'||!NET.on){finish(e);return}
+  if(NET.host){if(e.srch&&e.srch!==NET.id){e.searched=true;msg('REVISTA · '+kind(e)+'\nJÁ REVISTADO');return}e.srch=NET.id;NET.send({t:'zlr',i:e.id,w:NET.id});finish(e)}
+  else NET.send({t:'zlq',i:e.id})}
+LOOT.grant=e=>{if(e.dead&&!e.searched||e.loot)finish(e);else msg('REVISTA · '+kind(e)+'\nJÁ REVISTADO')};
 // ---- contadores e bandagem ----
 function mkHud(bottom,color){const d=document.createElement('div');d.style.cssText='position:fixed;left:14px;bottom:'+bottom+'px;z-index:5;font:700 13px monospace;letter-spacing:2px;color:'+color+';text-shadow:0 0 6px #000;display:none';document.body.appendChild(d);return d}
 const hB=mkHud(88,'#f0a0a0'),hF=mkHud(44,'#ffc860');
@@ -54,7 +60,7 @@ useBtn.addEventListener('pointerdown',()=>{touchHeld=true});
 for(const n of['pointerup','pointercancel','pointerleave'])useBtn.addEventListener(n,()=>{touchHeld=false});
 {const _u=useAct;useAct=function(){if(LOOT.s)return;if(LOOT.tgt){if(!keys.KeyG)touchHeld=true;start();return}_u()}}
 function findCorpse(){
-  if(PH.dead||Z.on===false||(typeof NET!=='undefined'&&NET.on))return null;
+  if(PH.dead||Z.on===false)return null;
   const L0=Math.hypot(vf.x,vf.z);let best=null,bd=REACH;
   for(const e of Z.list){if(!e.dead||e.searched||!e.rig||e.cor<=0)continue;
     const dx=e.x-Math.sin(e.h)*.8-P.pos.x,dz=e.z-Math.cos(e.h)*.8-P.pos.z,d=Math.hypot(dx,dz); // o corpo cai de costas
@@ -69,7 +75,7 @@ let last=performance.now();
   LOOT.tgt=findCorpse();
   if(LOOT.s){const s=LOOT.s;
     if(!(keys.KeyG||touchHeld)||moving||PH.dead||PH.hp<s.hp||W.mag<s.mag||s.e.cor<=0){LOOT.s=null}
-    else{s.t+=el;s.e.cor=Math.max(s.e.cor,2);show('REVISTANDO '+bar(s.t/T_SEARCH),true);if(s.t>=T_SEARCH){LOOT.s=null;LOOT.tgt=null;finish(s.e);hint.style.display='none';useBtn.classList.remove('show')}return}}
+    else{s.t+=el;s.e.cor=Math.max(s.e.cor,2);show('REVISTANDO '+bar(s.t/T_SEARCH),true);if(s.t>=T_SEARCH){LOOT.s=null;LOOT.tgt=null;finishMP(s.e);hint.style.display='none';useBtn.classList.remove('show')}return}}
   if(LOOT.b){const b=LOOT.b;
     if(PH.dead||PH.hp<b.hp||P.sprinting){LOOT.b=null;msg('BANDAGEM INTERROMPIDA')}
     else{b.t+=el;show('APLICANDO BANDAGEM '+bar(b.t/T_BAND),false);if(b.t>=T_BAND){LOOT.b=null;LOOT.band--;heal(30);hud();msg('BANDAGEM · VIDA +30')}return}}
