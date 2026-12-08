@@ -6,7 +6,9 @@ if(typeof MAP==='undefined'||!MAP.day||typeof ILHA==='undefined'||!ILHA.env)retu
 const{sky,SUN,SUNDIR,sunM,HAZE,sea,deep,SX,SY,ss}=ILHA.env;
 const CY={on:true,min:12,t:18.5}; // t = hora do dia (0..24); min = minutos reais para 24 h do jogo
 try{const o=JSON.parse(localStorage.getItem('iod_ciclo')||'{}');if(typeof o.on==='boolean')CY.on=o.on;if(o.min>=1&&o.min<=120)CY.min=o.min;if(o.t>=0&&o.t<24)CY.t=o.t}catch(e){}
-const save=()=>{try{localStorage.setItem('iod_ciclo',JSON.stringify({on:CY.on,min:CY.min,t:+CY.t.toFixed(3)}))}catch(e){}};
+const isCl=()=>typeof NET!=='undefined'&&NET.on&&!NET.host; // convidado: a hora e os relâmpagos vêm do anfitrião
+const bc=()=>{if(typeof NET!=='undefined'&&NET.on&&NET.host)NET.send({t:'cy',k:'s',h:+CY.t.toFixed(3),m:CY.min,o:CY.on?1:0})};
+const save=()=>{if(isCl())return;bc();try{localStorage.setItem('iod_ciclo',JSON.stringify({on:CY.on,min:CY.min,t:+CY.t.toFixed(3)}))}catch(e){}};
 window.ILHA_CICLO=CY;
 const C=h=>new THREE.Color(h),cl01=x=>Math.max(0,Math.min(1,x));
 // paletas: noite / entardecer / dia (dia já meio nublado e esverdeado: ilha menos "alegre")
@@ -28,6 +30,20 @@ stars.renderOrder=-28;stars.frustumCulled=false;scene.add(stars);
 // lua
 const moon=new THREE.Mesh(new THREE.CircleGeometry(110,24),new THREE.MeshBasicMaterial({color:0xe8eeff,fog:false,depthWrite:false,transparent:true,opacity:0}));moon.renderOrder=-27;moon.frustumCulled=false;scene.add(moon);
 const halo=new THREE.Mesh(new THREE.CircleGeometry(420,24),new THREE.MeshBasicMaterial({color:0x8fa6d8,fog:false,depthWrite:false,transparent:true,opacity:0}));halo.renderOrder=-28;halo.frustumCulled=false;scene.add(halo);
+// nuvens de tempestade: camada espessa sobre a ilha (os relâmpagos acontecem dentro dela); textura de ruído sem emendas
+const cloudTex=(()=>{const N=256,c=document.createElement('canvas');c.width=c.height=N;const g=c.getContext('2d'),im=g.createImageData(N,N);
+  const L=[];for(let o=0;o<5;o++){const n=8<<o,a=new Float32Array(n*n);for(let i=0;i<a.length;i++)a[i]=Math.random();L.push([n,a])}
+  const sm=t=>t*t*(3-2*t);
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){let v=0,amp=.5,tot=0;
+    for(const[n,a]of L){const fx=x/N*n,fy=y/N*n,x0=Math.floor(fx)%n,y0=Math.floor(fy)%n,x1=(x0+1)%n,y1=(y0+1)%n,tx=sm(fx-Math.floor(fx)),ty=sm(fy-Math.floor(fy));
+      v+=amp*((a[y0*n+x0]*(1-tx)+a[y0*n+x1]*tx)*(1-ty)+(a[y1*n+x0]*(1-tx)+a[y1*n+x1]*tx)*ty);tot+=amp;amp*=.55}
+    v/=tot;const al=Math.max(0,Math.min(1,(v-.36)/.3)),i=(y*N+x)*4;im.data[i]=im.data[i+1]=im.data[i+2]=Math.round(255*v);im.data[i+3]=Math.round(255*al)}
+  g.putImageData(im,0,0);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t})();
+const CLR=11000,cloudU={map:{value:cloudTex},uC:{value:new THREE.Color(0x777f86)},uOp:{value:.92},uOff:{value:new THREE.Vector2()}};
+const clouds=new THREE.Mesh(new THREE.CircleGeometry(CLR,48),new THREE.ShaderMaterial({uniforms:cloudU,transparent:true,depthWrite:false,fog:false,side:THREE.DoubleSide,
+  vertexShader:'varying vec2 vU;varying float vR;void main(){vU=uv;vR=length(position.xy)/'+CLR+'.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader:'uniform sampler2D map;uniform vec3 uC;uniform float uOp;uniform vec2 uOff;varying vec2 vU;varying float vR;void main(){vec4 t=texture2D(map,vU*5.+uOff);float f=1.-smoothstep(.45,.98,vR);gl_FragColor=vec4(uC*(.5+.9*t.r),t.a*uOp*f);}'}));
+clouds.rotation.x=-Math.PI/2;clouds.renderOrder=-26;clouds.frustumCulled=false;scene.add(clouds);
 const WHITE=C(0xffffff),ORANGE=C(0xff8a50),BOLTC=C(0xdfe6ff),BOLTH=C(0xcfd8ff),S=new THREE.Vector3(),M=new THREE.Vector3(),tmp=new THREE.Color(),sp=sky.geometry.attributes.position,sc=sky.geometry.attributes.color;
 const seaDay=C(0x2f7fa3),seaNight=C(0x081826),dpDay=C(0x174a68),dpNight=C(0x040b12);
 // relâmpagos (noite e entardecer)
@@ -39,14 +55,17 @@ function fmt(t){const h=Math.floor(t)%24,m=Math.floor((t%1)*60);return String(h)
 // ---- opções ----
 {const g=id=>document.getElementById(id),rows=g('cyrows'),b=g('optcyc'),sm=g('optcycm'),smv=g('optcycmv'),sh=g('optcych'),shv=g('optcychv');
  if(rows&&b&&sm&&sh){rows.hidden=false;
-  const ui=()=>{b.textContent=CY.on?'LIGADO':'DESLIGADO';b.classList.toggle('on',!CY.on);sm.value=CY.min;smv.textContent=CY.min+' MIN';sh.value=Math.round(CY.t*4);shv.textContent=fmt(CY.t)};
-  ui();b.addEventListener('click',()=>{CY.on=!CY.on;ui();save()});
-  sm.addEventListener('input',()=>{CY.min=+sm.value;ui();save()});
-  sh.addEventListener('input',()=>{CY.t=(+sh.value)/4%24;ui();save();skyT=99});
+  const ui=()=>{b.disabled=sm.disabled=sh.disabled=isCl();b.textContent=CY.on?'LIGADO':'DESLIGADO';b.classList.toggle('on',!CY.on);sm.value=CY.min;smv.textContent=CY.min+' MIN';sh.value=Math.round(CY.t*4);shv.textContent=fmt(CY.t)};
+  ui();b.addEventListener('click',()=>{if(isCl())return;CY.on=!CY.on;ui();save()});
+  sm.addEventListener('input',()=>{if(isCl()){ui();return}CY.min=+sm.value;ui();save()});
+  sh.addEventListener('input',()=>{if(isCl()){ui();return}CY.t=(+sh.value)/4%24;ui();save();skyT=99});
   CY.ui=ui}}
 const clk=document.getElementById('gclk');
+let bcT=0;
+CY.net=m=>{if(!isCl())return;if(m.k==='b'){bolt=1;boltT=0;setTimeout(thunder,0)}else if(m.k==='s'&&m.h>=0&&m.h<24){CY.t=m.h;CY.min=m.m>=1?m.m:CY.min;CY.on=!!m.o;if(CY.ui)CY.ui()}};
 onFrame(dt=>{
  if(typeof camera==='undefined')return;
+ if(typeof NET!=='undefined'&&NET.on&&NET.host&&(bcT+=dt)>4){bcT=0;bc()}
  if(CY.on&&typeof active!=='undefined'&&active)CY.t=(CY.t+dt*24/(CY.min*60))%24;
  const T=CY.t,Sd=sunDir(T),e=Sd.y;
  M.set(-Sd.x+.18,-Sd.y,-Sd.z).normalize();
@@ -58,7 +77,7 @@ onFrame(dt=>{
  SX.set(0,1,0).cross(SUNDIR).normalize();SY.crossVectors(SUNDIR,SX);
  // relâmpago
  let lf=0;
- if(nightK>.35||e<.25){nextBolt-=dt;if(nextBolt<=0&&bolt<=0){bolt=1;boltT=0;nextBolt=25+Math.random()*60;setTimeout(thunder,0)}}
+ if((nightK>.35||e<.25)&&!isCl()){nextBolt-=dt;if(nextBolt<=0&&bolt<=0){bolt=1;boltT=0;nextBolt=25+Math.random()*60;setTimeout(thunder,0);if(typeof NET!=='undefined'&&NET.on)NET.send({t:'cy',k:'b'})}}
  if(bolt>0){boltT+=dt;const x=boltT;lf=Math.max(0,Math.sin(x*38)*Math.exp(-x*5))+(x>.28?Math.max(0,Math.sin((x-.28)*30)*Math.exp(-(x-.28)*7)):0);if(boltT>.9)bolt=0}
  // hemisfério, céu e neblina
  MAP.day.hemi=curN.hemi+lf*2.2;hemi.color.copy(cur.hs);hemi.groundColor.copy(cur.hg);
@@ -72,12 +91,15 @@ onFrame(dt=>{
    const k=(1-ss(0,.35,e+.12))*ss(-.25,.05,e+.12)*(1-ss(0,.4,Math.abs(h)))*cl01((sp.getX(i)*Sd.x+sp.getZ(i)*Sd.z)/4600*1.6+.35);if(k>0)tmp.lerp(ORANGE,k*.55);
    if(lf>0.02)tmp.lerp(BOLTC,cl01(lf)*.6*(h>0?1:.5));
    col[i*3]=tmp.r;col[i*3+1]=tmp.g;col[i*3+2]=tmp.b}sc.needsUpdate=true}
+ // nuvens: acompanham a câmera, cor do céu da hora (mais escuras que a névoa) e clareiam com o relâmpago
+ clouds.position.set(camera.position.x,camera.position.y+1500,camera.position.z);cloudU.uOff.value.x+=dt*.0007;cloudU.uOff.value.y+=dt*.0003;
+ tmp.copy(cur.haze).multiplyScalar(.72).lerp(BOLTC,cl01(lf)*.85);cloudU.uC.value.copy(tmp);
  // corpos celestes
  const cp=camera.position;
  sunM.position.copy(cp).addScaledVector(Sd,4300);sunM.lookAt(cp);sunM.visible=e>-.12;sunM.material.color.copy(cur.sun).lerp(WHITE,.35*ss(.1,.4,e));
  moon.position.copy(cp).addScaledVector(M,4250);moon.lookAt(cp);halo.position.copy(cp).addScaledVector(M,4240);halo.lookAt(cp);
- const mv=cl01(ss(-.03,.2,M.y))*nightK;moon.material.opacity=mv;halo.material.opacity=.16*mv;moon.visible=halo.visible=mv>.01;
- stars.position.copy(cp);stars.material.opacity=cl01(nightK*1.2)*.9;stars.visible=nightK>.02;stars.rotation.y=T*.02;
+ const mv=cl01(ss(-.03,.2,M.y))*nightK;moon.material.opacity=mv*.8;halo.material.opacity=.12*mv;moon.visible=halo.visible=mv>.01;
+ stars.position.copy(cp);stars.material.opacity=cl01(nightK*1.2)*.45;stars.visible=nightK>.02;stars.rotation.y=T*.02;
  // mar
  sea.material.color.copy(seaNight).lerp(seaDay,1-nightK);deep.material.color.copy(dpNight).lerp(dpDay,1-nightK);
  // lanterna rende mais à noite
