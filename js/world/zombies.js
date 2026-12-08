@@ -268,7 +268,7 @@ function cutDo(e,key,dir){const r=e.rig;(e.cuts||(e.cuts=[])).push(key);if(/thig
   const a=B[key],b=B[c[1]];a.getWorldPosition(CP1);b.getWorldPosition(CP2);if(key==='head'){CP2.copy(CP1);CP2.y+=.16}
   const len=Math.max(.12,CP1.distanceTo(CP2)),mid=CP1.clone().add(CP2).multiplyScalar(.5),sk=r.u&&r.u.uSkin?r.u.uSkin.value:new THREE.Color(0xa08070);
   const dims=key==='head'?[.2,.24,.22]:[c[2],len,c[4]];
-  GORE.limb(mid,dir||{x:Math.sin(e.h),z:Math.cos(e.h)},dims,/thigh|calf/.test(key)?new THREE.Color(0x35353b):sk);
+  GORE.limb(mid,dir||{x:Math.sin(e.h),z:Math.cos(e.h)},dims,/thigh|calf/.test(key)?new THREE.Color(0x35353b):sk,key==='head');
   // jorro no toco (acompanha o corpo, vivo ou ragdoll)
   const par=a.parent;if(par)GORE.spurt(()=>{par.getWorldPosition(CP3);if(key==='head'){CP3.copy(B.neck?B.neck.getWorldPosition(CP3):CP3)}else a.getWorldPosition(CP3);return CP3},dir||{x:0,z:0},key==='head'?3:2.4,key==='head'?60:50);
   cutScales(r,e)}

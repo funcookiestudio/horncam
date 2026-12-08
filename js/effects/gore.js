@@ -16,7 +16,11 @@ const GORE=(()=>{
   function addPool(x,z,maxR,grow,delay,y){if(pl.length>=PL)pl.shift();pl.push({x,z,y:gy(x,z,(y||0)+1.5)+.035,r:.05,mr:maxR,g:grow||2,d:delay||0,t:0,rot:Math.random()*6.28,sx:R(.8,1.2)})}
   function drop(x,y,z,vx,vy,vz,s){if(dr.length>=DR)dr.shift();dr.push({x,y,z,vx,vy,vz,s:s||R(.025,.05)})}
   function chunk(x,y,z,vx,vy,vz,s,dims,col){if(ch.length>=CH)ch.shift();const sx=dims?dims[0]:s*1.2,sy=dims?dims[1]:s*.8,sz=dims?dims[2]:s;const o={x,y,z,vx,vy,vz,s:1,sx,sy,sz,gh:Math.max(sx,sy,sz)*.5,c:col||COL[(Math.random()*COL.length)|0],rx:Math.random()*6,ry:Math.random()*6,wx:R(-9,9),wy:R(-9,9),rest:false,t:0};ch.push(o);return o}
-  function limb(pos,dir,dims,col,pw){const k=mul();if(!k)return;const o=chunk(pos.x,pos.y,pos.z,dir.x*R(1.5,4)+R(-1,1),R(1.5,3.5),dir.z*R(1.5,4)+R(-1,1),0,dims,col);o.wx=R(-6,6);o.wy=R(-6,6);spurt(()=>o.rest?null:o,{x:0,z:0},1.8,40);for(let i=0;i<Math.round(8*k);i++)drop(pos.x,pos.y,pos.z,dir.x*R(.5,3)+R(-1.5,1.5),R(.5,3),dir.z*R(.5,3)+R(-1.5,1.5))}
+  function limb(pos,dir,dims,col,head){const k=mul();if(!k)return; // sem peça inteira: o pedaço "explode" em voxels pequenos (miolos/carne/osso) e sangue
+    const BR=[0xc98a8a,0xb86a72,0xd8d2c0,0x8a1a1a,0x6e1010].map(c=>new THREE.Color(c)),n=Math.round((head?16:11)*k);
+    for(let i=0;i<n;i++){const c=head?(i%3===0?BR[0]:i%3===1?BR[1]:BR[(Math.random()*5)|0]):(i%3===0&&col?col:BR[2+((Math.random()*3)|0)]);
+      const sz=R(.025,.055);chunk(pos.x+R(-.06,.06),pos.y+R(-.06,.06),pos.z+R(-.06,.06),dir.x*R(1,5)+R(-2,2),R(1,4.5),dir.z*R(1,5)+R(-2,2),0,[sz,sz*R(.8,1.3),sz],c)}
+    for(let i=0;i<Math.round((head?22:14)*k);i++)drop(pos.x,pos.y,pos.z,dir.x*R(.5,4)+R(-2,2),R(.5,4),dir.z*R(.5,4)+R(-2,2))}
   function hit(pt,dir,power){const k=mul();if(!k)return;power=power||1;
     const n=Math.round((7+power*5)*k);
     for(let i=0;i<n;i++)drop(pt.x,pt.y,pt.z,dir.x*R(1,4.5)+R(-1.2,1.2),R(.5,3),dir.z*R(1,4.5)+R(-1.2,1.2));
