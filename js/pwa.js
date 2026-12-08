@@ -36,6 +36,26 @@
     try{if(screen.orientation&&screen.orientation.lock&&matchMedia('(pointer:coarse)').matches)screen.orientation.lock('landscape').catch(()=>{})}catch(e){}
   }
   try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
+  // ---- 1ª abertura: baixa mapa, armas, veículos e modelos dos personagens para o celular (depois abre sem baixar nada) ----
+  if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1')){
+    const bar=document.createElement('div');bar.style.cssText='position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:40;min-width:230px;padding:7px 12px;background:rgba(9,13,10,.9);color:#cfd6c8;border:1px solid #3c4a3a;font:11px monospace;letter-spacing:1px;text-align:center;display:none;pointer-events:none';
+    const fill=document.createElement('div');fill.style.cssText='height:3px;margin-top:5px;background:#e0b04a;width:0';const tx=document.createElement('div');bar.append(tx,fill);document.body.appendChild(bar);
+    navigator.serviceWorker.addEventListener('message',e=>{const m=e.data;if(!m||m.t!=='pc')return;
+      bar.style.display='block';tx.textContent='BAIXANDO DADOS DO JOGO · '+Math.round(m.done/m.total*100)+'%';fill.style.width=(m.done/m.total*100)+'%';
+      if(m.end){tx.textContent=m.fail?'DADOS BAIXADOS (alguns falharam)':'DADOS NO CELULAR ✓';if(!m.fail)try{localStorage.setItem('iod_data',window.__pcv)}catch(e){}setTimeout(()=>bar.style.display='none',2500)}});
+    const start=async()=>{
+      try{const c=navigator.connection;if(c&&(c.saveData||/2g/.test(c.effectiveType||'')))return;if(!navigator.onLine)return;
+        const r=await fetch('assets/precache.json',{cache:'no-cache'});if(!r.ok)return;const j=await r.json();window.__pcv=j.v;
+        let seen=null;try{seen=localStorage.getItem('iod_data')}catch(e){}if(seen===j.v)return;
+        const reg=await navigator.serviceWorker.ready;(reg.active||navigator.serviceWorker.controller).postMessage({t:'precache',v:j.v,files:j.files,bytes:j.bytes})}catch(e){}};
+    addEventListener('load',()=>setTimeout(start,4000));
+  }
+  // ---- instalação: dica quando o navegador não oferece o botão (Android: menu ⋮ › Instalar app) ----
+  {const h=document.getElementById('pwahint');
+   const android=/android/i.test(navigator.userAgent),framed=window.top!==window.self;
+   if(h&&!standalone()&&!ios){
+     if(framed){h.hidden=false;h.textContent='Para instalar, abra o jogo direto no navegador (Chrome), não dentro de outro app/janela.'}
+     else if(android){setTimeout(()=>{if(!deferred){h.hidden=false;h.textContent='Android: toque no menu ⋮ do Chrome › "Instalar app" (ou "Adicionar à tela inicial"). Precisa ser HTTPS e no Chrome.'}},4000)}}}
   // conexão
   addEventListener('offline',()=>say('SEM CONEXÃO · SÓ O MODO SOLO FUNCIONA'));
   addEventListener('online',()=>say('CONEXÃO RESTABELECIDA'));
