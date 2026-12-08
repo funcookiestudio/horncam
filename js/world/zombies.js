@@ -129,7 +129,7 @@ function wantRig(e){
   mkRig(e.v,e).then(rig=>{Z.pending--;e.pend=false;Z.rigs.push(rig);if(!Z.warm){Z.warm=1;try{renderer.compile(scene,camera)}catch(er){}}if(e.rm||(e.tier!=='A'&&!e.dead)){rig.e=null;(Z.free[rig.vi]=Z.free[rig.vi]||[]).push(rig);rig.grp.visible=false;return}bind(e,rig)})
    .catch(er=>{Z.pending--;e.pend=false;e.bad=(e.bad||0)+1;console.warn('zumbi',er)})}
 function bind(e,rig){
-  if(rig.look!==e.id)setLook(rig,e);rig.e=e;e.rig=rig;rig.vis=true;rig.sp=0;
+  cutReset(rig);rig.prn=false;if(rig.wy0!==undefined){rig.w.position.y=rig.wy0;rig.w.position.z=0}if(rig.look!==e.id)setLook(rig,e);rig.e=e;e.rig=rig;rig.vis=true;rig.sp=0;
   if(!e.dead)addProx(rig);else delProx(rig);
   rig.grp.rotation.set(0,e.h,0);rig.grp.position.set(e.x,e.y,e.z);rig.grp.visible=true;rig.t=Math.random()*10;
   const dist=Math.hypot(e.x-P.pos.x,e.z-P.pos.z);rig.sh=dist<34;rig.o.traverse(m=>{if(m.isMesh)m.castShadow=rig.sh});
@@ -150,6 +150,62 @@ function armUp(rig,k,yaw,lift){
     fo.getWorldPosition(AP);ha.getWorldPosition(AC);AC.sub(AP).normalize();
     AD.set(fx*.97+fz*sg*.08,lift*.55,fz*.97-fx*sg*.08).normalize();
     AQ0.copy(fo.quaternion);rsRot(fo,AC,AD);AQ.copy(fo.quaternion);fo.quaternion.copy(AQ0).slerp(AQ,k);fo.updateWorldMatrix(true,true)}}
+// ---- RAGDOLL (boneco de pano): esqueleto em pontos (Verlet) com juntas de distância, gravidade e chão; os ossos do modelo seguem os pontos ----
+// Cai mole: joelhos dobram, tronco desaba, cabeça e braços balançam pouco e param (amortecimento forte, sem quicar nem se debater).
+const RDN=['pelvis','spine1','neck','head','thighL','thighR','calfL','calfR','footL','footR','upperarmL','upperarmR','forearmL','forearmR','handL','handR'];
+const RDR=[.13,.15,.06,.12,.08,.08,.07,.07,.05,.05,.08,.08,.05,.05,.04,.04];   // raio de cada ponto (altura mínima sobre o chão)
+const RDC=[[0,1,1],[1,2,1],[2,3,.9],[0,4,1],[0,5,1],[4,5,1],[4,6,1],[6,8,1],[5,7,1],[7,9,1],[1,10,1],[1,11,1],[10,11,1],[2,10,.9],[2,11,.9],[10,12,1],[12,14,1],[11,13,1],[13,15,1],[0,10,.5],[0,11,.5],[1,4,.5],[1,5,.5],[3,1,.25]];
+const RA=[new V3(),new V3(),new V3(),new V3()],RQ=[new THREE.Quaternion(),new THREE.Quaternion(),new THREE.Quaternion()];
+const RDM=[[4,8,.9],[5,9,.9],[0,6,.88],[0,7,.88],[10,14,.9],[11,15,.9],[1,12,.88],[1,13,.88]]; // distância mínima (fração do repouso): impede joelho/cotovelo de dobrar além de ~35° e membros de se enrolarem
+const RDX=[[8,9,.42],[6,7,.34],[4,5,.3],[14,15,1.5]]; // distância MÁXIMA (m, para 1.8 m de altura): pernas não se abrem em tesoura; pés/joelhos ficam juntos como num corpo caído de verdade
+function rdInit(r,e){
+  const B={};r.o.traverse(b=>{if(b.isBone){B[b.name.replace(/^.*_/,'').toLowerCase()+(/_L_/.test(b.name)?'L':/_R_/.test(b.name)?'R':'')]=b}});
+  for(const n of RDN)if(!B[n]){r.rd={off:true};return}
+  r.grp.updateMatrixWorld(true);r.o.updateMatrixWorld(true);
+  const p=RDN.map(n=>B[n].getWorldPosition(new V3())),q=p.map(v=>v.clone()),L=RDC.map(c=>p[c[0]].distanceTo(p[c[1]])),LM=RDM.map(c=>p[c[0]].distanceTo(p[c[1]])*c[2]),hs=Math.max(.5,(p[3].y-Math.min(p[8].y,p[9].y))/1.75),LX=RDX.map(c=>Math.max(c[2]*hs,0));
+  const rg=rng(e.id*131+7),dh=e.dh!==undefined?e.dh:e.h+Math.PI,dx=Math.sin(dh),dz=Math.cos(dh),fx=Math.sin(e.h),fz=Math.cos(e.h);
+  const y0=Math.min(p[8].y,p[9].y),hh=Math.max(.5,p[3].y-y0),dt=1/60,sp=2.1+rg()*.7,side=(rg()-.5)*.8;
+  p.forEach((v,i)=>{const hf=Math.pow(cl((v.y-y0)/hh,0,1),1.25),vx=(dx*sp-dz*side)*hf,vz=(dz*sp+dx*side)*hf;q[i].set(v.x-vx*dt,v.y,v.z-vz*dt)});
+  for(const i of[6,7]){p[i].x+=fx*.012;p[i].z+=fz*.012} // joelhos já levemente dobrados para a frente: eles cedem em vez de ficar duros
+  p[3].x+=dx*.02;p[3].z+=dz*.02;
+  r.rd={B,p,q,L,LM,LX,acc:0,t:0,calm:0,fr:false};
+  if(e.dd>=1){for(let i=0;i<220&&!r.rd.fr;i++)rdSim(r,e);rdApply(r);r.rd.fr=true;rdDone(r,e)} // corpo que só aparece agora: já está caído
+}
+function rdSim(r,e){
+  const R=r.rd,p=R.p,q=R.q,dt=1/60,g=9.8*dt*dt;let mv=0;
+  for(let i=0;i<p.length;i++){const v=p[i],o=q[i];let vx=(v.x-o.x)*.97,vy=(v.y-o.y)*.985,vz=(v.z-o.z)*.97;
+    const m=Math.hypot(vx,vy,vz);if(m>.07){const k=.07/m;vx*=k;vy*=k;vz*=k}
+    o.copy(v);v.x+=vx;v.y+=vy-g;v.z+=vz}
+  for(let it=0;it<8;it++){
+    for(let k=0;k<RDC.length;k++){const c=RDC[k],a=p[c[0]],b=p[c[1]];let dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z;const d=Math.hypot(dx,dy,dz)||1e-6,f=(d-R.L[k])/d*.5*c[2];
+      dx*=f;dy*=f;dz*=f;a.x+=dx;a.y+=dy;a.z+=dz;b.x-=dx;b.y-=dy;b.z-=dz}
+    for(let k=0;k<RDM.length;k++){const c=RDM[k],a=p[c[0]],b=p[c[1]];let dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z;const d=Math.hypot(dx,dy,dz)||1e-6;if(d<R.LM[k]){const f=(d-R.LM[k])/d*.5;dx*=f;dy*=f;dz*=f;a.x+=dx;a.y+=dy;a.z+=dz;b.x-=dx;b.y-=dy;b.z-=dz}}
+    for(let k=0;k<RDX.length;k++){const c=RDX[k],a=p[c[0]],b=p[c[1]];let dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z;const d=Math.hypot(dx,dy,dz)||1e-6;if(d>R.LX[k]){const f=(d-R.LX[k])/d*.35;dx*=f;dy*=f;dz*=f;a.x+=dx;a.y+=dy;a.z+=dz;b.x-=dx;b.y-=dy;b.z-=dz}}
+    for(let i=0;i<p.length;i++){const v=p[i],gy=gnd(v.x,v.z,v.y+.6)+RDR[i];
+      if(v.y<gy){v.y=gy;const o=q[i];o.y=v.y;o.x+=(v.x-o.x)*.4;o.z+=(v.z-o.z)*.4}}}  // chão: atrito forte, sem quique
+  for(let i=0;i<p.length;i++)mv=Math.max(mv,p[i].distanceToSquared(q[i]));
+  R.t+=dt;R.calm=mv<2e-7?R.calm+1:0;if(R.calm>25||R.t>3.2)R.fr=true}
+function rdAim(b,c,P0,P1){b.getWorldPosition(RA[0]);c.getWorldPosition(RA[1]);RA[1].sub(RA[0]).normalize();RA[2].copy(P1).sub(P0).normalize();if(RA[2].lengthSq()>.5)rsRot(b,RA[1],RA[2])}
+function rdTwist(b,axis,cur,tar){ // gira o osso em torno do eixo para alinhar o "esquerda→direita" atual ao simulado
+  RA[0].copy(cur).addScaledVector(axis,-cur.dot(axis));RA[1].copy(tar).addScaledVector(axis,-tar.dot(axis));if(RA[0].lengthSq()<1e-6||RA[1].lengthSq()<1e-6)return;
+  RA[0].normalize();RA[1].normalize();RA[3].crossVectors(RA[0],RA[1]);const ang=Math.atan2(axis.dot(RA[3]),RA[0].dot(RA[1]));
+  RQ[0].setFromAxisAngle(axis,ang);b.getWorldQuaternion(RQ[1]).premultiply(RQ[0]);b.parent.getWorldQuaternion(RQ[2]).invert();b.quaternion.copy(RQ[2].multiply(RQ[1]));b.updateWorldMatrix(true,true)}
+const RT=[new V3(),new V3(),new V3(),new V3()];
+function rdApply(r){
+  const R=r.rd,B=R.B,p=R.p;
+  const pel=B.pelvis;pel.parent.updateWorldMatrix(true,false);pel.position.copy(pel.parent.worldToLocal(RT[0].copy(p[0])));pel.updateWorldMatrix(true,true);
+  rdAim(pel,B.spine1,p[0],p[1]);
+  {const ax=RT[1].copy(p[1]).sub(p[0]).normalize();B.thighL.getWorldPosition(RT[2]);B.thighR.getWorldPosition(RT[3]);RT[2].sub(RT[3]);rdTwist(pel,ax,RT[2],RT[3].copy(p[4]).sub(p[5]))}
+  rdAim(B.spine1,B.neck,p[1],p[2]);
+  {const ax=RT[1].copy(p[2]).sub(p[1]).normalize();B.upperarmL.getWorldPosition(RT[2]);B.upperarmR.getWorldPosition(RT[3]);RT[2].sub(RT[3]);rdTwist(B.spine1,ax,RT[2],RT[3].copy(p[10]).sub(p[11]))}
+  rdAim(B.neck,B.head,p[2],p[3]);
+  rdAim(B.thighL,B.calfL,p[4],p[6]);rdAim(B.calfL,B.footL,p[6],p[8]);rdAim(B.thighR,B.calfR,p[5],p[7]);rdAim(B.calfR,B.footR,p[7],p[9]);
+  rdAim(B.upperarmL,B.forearmL,p[10],p[12]);rdAim(B.forearmL,B.handL,p[12],p[14]);rdAim(B.upperarmR,B.forearmR,p[11],p[13]);rdAim(B.forearmR,B.handR,p[13],p[15]);cutScales(r,r.e||{})}
+function rdDone(r,e){const p=r.rd.p;e.cx=p[0].x;e.cz=p[0].z}
+function rdStep(r,e,dt){
+  if(!r.rd)rdInit(r,e);const R=r.rd;if(R.off||R.fr)return;
+  R.acc+=Math.min(dt,.05);let n=0;while(R.acc>=1/60&&n<4&&!R.fr){R.acc-=1/60;rdSim(r,e);n++}
+  if(n)rdApply(r);if(R.fr)rdDone(r,e)}
 // ---- zumbis lógicos ----
 let nid=1;
 const ZM=new Map();Z.map=ZM;
@@ -157,6 +213,20 @@ function mkZ(x,z,wander,id,vv){const e={id:id||nid++,x,z,y:gnd(x,z,60),h:Math.ra
   tx:0,tz:0,hx:0,hz:0,hT:0,sx:0,sz:0,sT:0,at:0,sn:Math.random()*.3,acc:0,stun:0,stuck:0,mv:0,dead:false,dt:0,gr:rnd(4,12),sentry:Math.random()<.14,stareOK:false,turn:0,hx0:x,hz0:z};
   e.y=gnd(x,z,e.y+1);Z.list.push(e);ZM.set(e.id,e);return e}
 function farSpot(minD){for(let i=0;i<60;i++){const b=MAP.bounds,x=rnd(b[0],b[1]),zz=rnd(b[2],b[3]);if(Math.hypot(x-P.pos.x,zz-P.pos.z)<minD||!okSpot(x,zz))continue;return[x,zz]}return null}
+// reposição: aparece de 55 a 140 m do jogador, fora da vista e de preferência no meio do mato (parece que estavam escondidos)
+function forestN(x,z){const g=ILHA.trees&&ILHA.trees.grid;if(!g)return 0;let n=0;const cx=Math.floor(x/8),cz=Math.floor(z/8);for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++){const a=g.get((cx+i)+','+(cz+j));if(a)n+=a.length}return n}
+const WD=new V3();
+function woodSpot(){
+  let bx=P.pos.x,bz=P.pos.z,solo=true;
+  if(typeof NET!=='undefined'&&NET.on&&NET.host){const rs=Object.values(NET.rem||{}).filter(r=>r&&r.cur&&Number.isFinite(r.cur.x));const k=Math.floor(Math.random()*(rs.length+1));if(k<rs.length){bx=rs[k].cur.x;bz=rs[k].cur.z;solo=false}}
+  camera.getWorldDirection(WD);let fb=null;
+  for(let i=0;i<90;i++){const a=Math.random()*TAU,d=rnd(55,140),x=bx+Math.sin(a)*d,zz=bz+Math.cos(a)*d;
+    if(!okSpot(x,zz))continue;const g=gnd(x,zz,60);
+    const hidden=!los(bx,gnd(bx,bz,60)+1.7,bz,x,g+1.5,zz)||(solo&&(Math.sin(a)*WD.x+Math.cos(a)*WD.z)<.35&&d>60);
+    if(!hidden&&d<110)continue;       // à vista e perto: descarta
+    if(forestN(x,zz)>=9)return[x,zz];  // no meio do mato
+    if(!fb)fb=[x,zz]}
+  return fb}
 let seedLeft=0,seedTry=0,spawnPts=null;
 function seedStep(){
   if(!spawnPts){spawnPts=(typeof SPAWN_LIST!=='undefined'?SPAWN_LIST:[]).map(s=>[s[0],s[1]]);spawnPts.push([P.pos.x,P.pos.z]);seedLeft=Z.N}
@@ -180,21 +250,51 @@ const SH_R={pistol:150,smg:190,shotgun:230,rifle:260,lmg:320,sniper:420,minigun:
   if(W.mag<m0&&Z.on&&(!NET.on||NET.host)&&typeof PK!=='undefined'&&PK.d){const d=PK.d;let R=SH_R[d.t]||220;if(typeof PK_SIL!=='undefined'&&PK_SIL[d.k])R=28;noise(P.pos.x,P.pos.z,R)}}}
 // ---- acertos ----
 {const _dh=dispatchHit;dispatchHit=function(h,dir){const zb=h.object&&h.object.userData&&h.object.userData.zb;if(zb&&zb.rig&&zb.rig.e){Z.hit(zb.rig.e,zb.part,h,dir);return}_dh(h,dir)}}
+// ---- desmembramento: o osso cortado e seus filhos vão a escala ~0 (a malha some dali) e nasce uma peça solta (GORE.limb) + jorro no toco ----
+const CUTS=[['head','neck',.2,.24,.22],['upperarmL','forearmL',.1,0,.1],['forearmL','handL',.085,0,.085],['upperarmR','forearmR',.1,0,.1],['forearmR','handR',.085,0,.085],['thighL','calfL',.15,0,.15],['calfL','footL',.12,0,.12],['thighR','calfR',.15,0,.15],['calfR','footR',.12,0,.12]];
+const CP1=new V3(),CP2=new V3(),CP3=new V3();
+function bonesOf(r){if(r.cb)return r.cb;const B={};r.o.traverse(b=>{if(b.isBone)B[b.name.replace(/^.*_/,'').toLowerCase()+(/_L_/.test(b.name)?'L':/_R_/.test(b.name)?'R':'')]=b});return r.cb=B}
+function cutScales(r,e){ // reaplica depois do mixer/ragdoll (que mexem nos ossos)
+  if(!e.cuts||!e.cuts.length)return;const B=bonesOf(r);for(const k of e.cuts)if(B[k])B[k].scale.setScalar(.001);r.cutd=true}
+function cutReset(r){if(!r.cutd)return;const B=bonesOf(r);for(const k in B)B[k].scale.setScalar(1);r.cutd=false}
+function cutPick(e,pt){const r=e.rig;if(!r)return null;const B=bonesOf(r);r.grp.updateMatrixWorld(true);let best=null,bd=.42;
+  for(const c of CUTS){if(e.cuts&&e.cuts.includes(c[0]))continue;const a=B[c[0]],b=B[c[1]];if(!a||!b)continue;
+    a.getWorldPosition(CP1);b.getWorldPosition(CP2);if(c[0]==='head'){CP2.copy(CP1);CP2.y+=.12;CP1.y-=.02}
+    CP3.copy(CP1).add(CP2).multiplyScalar(.5);const d=CP3.distanceTo(pt);if(d<bd){bd=d;best=c[0]}}
+  return best}
+function cutDo(e,key,dir){const r=e.rig;(e.cuts||(e.cuts=[])).push(key);if(/thigh|calf/.test(key))e.spd=Math.max(.2,e.spd*.6); // sem perna: arrasta-se devagar
+  if(!r)return;
+  const B=bonesOf(r),c=CUTS.find(q=>q[0]===key);if(!B[key]||!c)return;r.grp.updateMatrixWorld(true);
+  const a=B[key],b=B[c[1]];a.getWorldPosition(CP1);b.getWorldPosition(CP2);if(key==='head'){CP2.copy(CP1);CP2.y+=.16}
+  const len=Math.max(.12,CP1.distanceTo(CP2)),mid=CP1.clone().add(CP2).multiplyScalar(.5),sk=r.u&&r.u.uSkin?r.u.uSkin.value:new THREE.Color(0xa08070);
+  const dims=key==='head'?[.2,.24,.22]:[c[2],len,c[4]];
+  GORE.limb(mid,dir||{x:Math.sin(e.h),z:Math.cos(e.h)},dims,/thigh|calf/.test(key)?new THREE.Color(0x35353b):sk);
+  // jorro no toco (acompanha o corpo, vivo ou ragdoll)
+  const par=a.parent;if(par)GORE.spurt(()=>{par.getWorldPosition(CP3);if(key==='head'){CP3.copy(B.neck?B.neck.getWorldPosition(CP3):CP3)}else a.getWorldPosition(CP3);return CP3},dir||{x:0,z:0},key==='head'?3:2.4,key==='head'?60:50);
+  cutScales(r,e)}
+function cutRoll(e,part,pt,base,fatal,dir){ // decide e aplica; devolve true se cortou (o anfitrião avisa os clientes)
+  if(!e.rig||!pt)return false;const lv=GORE.level;if(!lv)return false;
+  const p=Math.min(1,Math.max(.12,base/60))*(fatal?1:.35)*(lv>=3?1.3:lv<=1?.7:1)*(part==='h'?1:.8);
+  if(Math.random()>p)return false;const k=cutPick(e,pt);if(!k)return false;
+  cutDo(e,k,dir);if(typeof NET!=='undefined'&&NET.on&&NET.host)NET.send({t:'zc',i:e.id,k});return true}
 const NV=new V3();
 Z.hit=function(e,part,h,dir){
   if(e.dead)return;
   NV.copy(h.face?h.face.normal:dir).transformDirection(h.object.matrixWorld);
   for(let i=0;i<6;i++)deb1(h.point,NV,'blood',R2(.004,.01),3.2,.55);
+  GORE.hit(h.point,dir,part==='h'?2:part==='l'?.8:1.2);
   const base=window.BAL_DMG||28;
-  if(typeof NET!=='undefined'&&NET.on&&!NET.host){e.flin=1;NET.send({t:'zh',i:e.id,p:part,n:Math.min(200,Math.max(1,Math.round(base)))});return} // cliente: o anfitrião aplica o dano
+  if(typeof NET!=='undefined'&&NET.on&&!NET.host){e.flin=1;NET.send({t:'zh',i:e.id,p:part,n:Math.min(200,Math.max(1,Math.round(base))),x:+h.point.x.toFixed(2),y:+h.point.y.toFixed(2),z:+h.point.z.toFixed(2)});return} // cliente: o anfitrião aplica o dano
   let dmg=part==='h'?9999:part==='l'?Math.round(base*.6):base;
   e.hp-=dmg;
+  cutRoll(e,part,h.point,base,e.hp<=0,{x:dir.x,z:dir.z});
   e.sx=P.pos.x;e.sz=P.pos.z;e.sT=MEM_SEE;if(e.st!=='attack')e.st='chase';e.stun=part==='h'?.5:.28;e.flin=1;
   if(e.hp<=0)die(e,part==='h'?1:0,dir)};
 function die(e,head,dir){
   if(typeof NET!=='undefined'&&NET.on&&NET.host)NET.send({t:'zk',i:e.id,h:head?1:0});
   e.dead=true;e.st='dead';e.dd=0;e.dh=Math.atan2(dir.x,dir.z);Z.st.kills++;e.cor=CORPSE_T;
   {const D=Z.list.filter(q=>q.dead&&q.cor>0);if(D.length>CORPSE_MAX){D.sort((a,b)=>a.cor-b.cor);for(let i=0;i<D.length-CORPSE_MAX;i++)D[i].cor=0}}
+  GORE.kill(e,head,dir);
   if(e.rig)delProx(e.rig);
   for(let i=0;i<(head?10:5);i++){if(e.rig)deb1(new V3(e.x,e.y+(head?1.65:1.2),e.z),new V3(rnd(-1,1),.5,rnd(-1,1)).normalize(),'blood',R2(.005,.012),3.5,.7)}}
 // ---- movimento ----
@@ -296,7 +396,7 @@ function sendSnap(){
   NET.send({t:'zs',l:L.map(e=>[e.id,+e.x.toFixed(1),+e.z.toFixed(1),+e.h.toFixed(2),e.dead?8:Math.max(0,ST.indexOf(e.st)),+(e.mv||0).toFixed(1),e.v,e.srch?1:0])})}
 function cstep(e,dt){const k=1-Math.exp(-dt*9);e.x+=(e.nx-e.x)*k;e.z+=(e.nz-e.z)*k;e.h=wrap(e.h+wrap(e.nh-e.h)*k);
   if(e.tier==='A')e.y+=(gnd(e.x,e.z,e.y+1)-e.y)*Math.min(1,dt*9);e.at=e.st==='attack'?(e.at||0)+dt:0}
-function markDead(e,fx){if(e.dead)return;e.dead=true;e.st='dead';e.dd=0;e.cor=CORPSE_T;Z.st.kills++;if(e.rig){delProx(e.rig);if(fx)for(let i=0;i<6;i++)deb1(new V3(e.x,e.y+1.4,e.z),new V3(rnd(-1,1),.5,rnd(-1,1)).normalize(),'blood',R2(.005,.012),3.5,.7)}}
+function markDead(e,fx){if(e.dead)return;e.dead=true;e.st='dead';e.dd=0;e.cor=CORPSE_T;Z.st.kills++;if(e.rig){delProx(e.rig);if(fx)GORE.kill(e,0,{x:Math.sin(e.dh!==undefined?e.dh:e.h+Math.PI),z:Math.cos(e.dh!==undefined?e.dh:e.h+Math.PI)});if(fx)for(let i=0;i<6;i++)deb1(new V3(e.x,e.y+1.4,e.z),new V3(rnd(-1,1),.5,rnd(-1,1)).normalize(),'blood',R2(.005,.012),3.5,.7)}}
 function becomeClient(){if(Z.wasCL)return;Z.wasCL=true;for(const e of Z.list)if(e.rig)unbind(e);Z.list.length=0;ZM.clear()} // entrou como cliente: descarta os zumbis locais, vale o retrato do anfitrião
 function applySnap(m){
   becomeClient();  if(!Array.isArray(m.l))return;const now=performance.now();
@@ -313,9 +413,11 @@ Z.net=function(m){
   const host=NET.host;
   switch(m.t){
     case'zs':if(!host)applySnap(m);break;
+    case'zc':if(!host){const e=ZM.get(m.i);if(e&&typeof m.k==='string'&&CUTS.some(q=>q[0]===m.k)&&!(e.cuts&&e.cuts.includes(m.k)))cutDo(e,m.k,null)}break;
     case'zk':if(!host){const e=ZM.get(m.i);if(e&&!e.dead)markDead(e,true)}break;
     case'zh':{if(!host)break;const e=ZM.get(m.i),r=NET.rem[m.f];if(!e||e.dead||!r||!Number.isFinite(m.n)||!['b','h','l'].includes(m.p))break;
       const dmg=m.p==='h'?9999:m.p==='l'?Math.round(m.n*.6):m.n;e.hp-=dmg;
+      if(Number.isFinite(m.x)&&Number.isFinite(m.y)&&Number.isFinite(m.z)&&Math.hypot(m.x-e.x,m.z-e.z)<2.5){const dx0=e.x-r.cur.x,dz0=e.z-r.cur.z,L0=Math.hypot(dx0,dz0)||1;cutRoll(e,m.p,new V3(m.x,m.y,m.z),m.n,e.hp<=0,{x:dx0/L0,z:dz0/L0})}
       e.sx=r.cur.x;e.sz=r.cur.z;e.sT=MEM_SEE;if(e.st!=='attack')e.st='chase';e.stun=m.p==='h'?.5:.28;e.flin=1;
       if(e.hp<=0){const dx=e.x-r.cur.x,dz=e.z-r.cur.z,L=Math.hypot(dx,dz)||1;die(e,m.p==='h'?1:0,{x:dx/L,z:dz/L})}break}
     case'zd':{if(m.to===NET.id&&Number.isFinite(m.n)&&m.n>0&&m.n<=40&&typeof hurt==='function'){NET.lastBy=null;hurt(m.n);if(Number.isFinite(m.kx)&&Number.isFinite(m.kz)){P.vel.x+=cl(m.kx,-4,4);P.vel.z+=cl(m.kz,-4,4)}}break}
@@ -346,8 +448,8 @@ function tick(dt){
       if(e.dead){if(!e.rig&&!e.pend&&e.d<60&&e.cor>0&&!(e.bad>2))wantRig(e);continue}if(e.tier==='A'){if(!e.rig&&!e.pend&&!(e.bad>2))wantRig(e)}
       else if(e.rig&&!e.dead)unbind(e)}
     // reposição: mantém a ilha povoada
-    respT-=.2;if(!CL&&respT<=0){respT=6;let al=0;for(const e of Z.list)if(!e.dead)al++;Z.st.alive=al;
-      if(al<Z.N){const s=farSpot(170);if(s){let seenNear=false;if(!seenNear)mkZ(s[0],s[1])}}}
+    respT-=.2;if(!CL&&respT<=0){respT=4;let al=0;for(const e of Z.list)if(!e.dead)al++;Z.st.alive=al;
+      if(al<Z.N){for(let q=0;q<(Z.N-al>20?3:1);q++){const s=woodSpot()||farSpot(170);if(s)mkZ(s[0],s[1])}}}
   }
   // lógica
   const cam=camera.position;let rm=false;
@@ -371,19 +473,26 @@ function tick(dt){
     const dx=e.x-cam.x,dz=e.z-cam.z,d=Math.hypot(dx,dz),front=(dx*fx+dz*fz)/Math.max(d,.01);
     const show=d<7||front>-.35;r.grp.visible=show;if(!show)continue;
     r.t+=dt;
-    if(e.dead){ // cai para trás e fica no chão
-      const k=e.dd,ease=k*k*(3-2*k);r.grp.position.set(e.x,e.y+ease*.1,e.z);r.grp.rotation.set(0,e.h,0);r.w.rotation.x=-ease*Math.PI/2*.97;r.w.position.z=ease*-.1;
-      for(const q in r.act)r.act[q].weight=q==='i'?1:0;r.mx.update(dt*(1-ease));continue}
+    if(e.dead){ // ragdoll: o corpo cai mole e para
+      rdStep(r,e,dt);if(r.rd&&r.rd.off){const k=e.dd,ease=k*k*(3-2*k);r.grp.position.set(e.x,e.y+ease*.1,e.z);r.grp.rotation.set(0,e.h,0);r.w.rotation.x=-ease*Math.PI/2*.97;r.w.position.z=ease*-.1;for(const q in r.act)r.act[q].weight=q==='i'?1:0;r.mx.update(dt*(1-ease));cutScales(r,e)}
+      continue}
     // anima
     const sp=e.mv,fast=e.st==='chase'||e.st==='attack';
     const wk=cl(sp/.6,0,1);
     r.sp+=(sp-r.sp)*Math.min(1,dt*6);const w2=cl(r.sp/.6,0,1);
     r.act.i.weight=1-w2;r.act.s.weight=w2*(fast?0:1);r.act.b.weight=w2*(fast?1:0);
-    r.mx.update(dt*(w2>.05?cl(r.sp/(fast?1.4:.95),.5,1.5):.8));
+    r.mx.update(dt*(w2>.05?cl(r.sp/(fast?1.4:.95),.5,1.5):.8));cutScales(r,e);
+    if(e.cuts&&e.mv>.05&&((e.bt=(e.bt||0)-dt)<0)&&e.cuts.some(k=>/thigh|calf/.test(k))){e.bt=.45;GORE.pool(e.x,e.z,.2,.4,0,e.y)} // rastro de sangue
     // postura: curvado à frente, balançando; recua ao levar tiro
     const fl=e.flin||0;if(fl>0)e.flin=Math.max(0,fl-dt*4);
     r.grp.position.set(e.x,e.y,e.z);r.grp.rotation.set(0,e.h,0);
     r.w.rotation.x=.08+Math.sin(r.t*(1.2+r.sp))*.025-fl*.22;r.w.rotation.z=Math.sin(r.t*(.9+r.sp*.5))*.045*(.3+w2);
+    // sem perna: cai de bruços e se arrasta (as caixas de acerto deitam junto)
+    {const lg=e.cuts&&e.cuts.some(k=>/thigh|calf/.test(k));e.crl=cl((e.crl||0)+(lg?dt*2.2:-dt*3),0,1);
+      if(r.wy0===undefined)r.wy0=r.w.position.y;
+      if(e.crl>0){const k=e.crl*e.crl*(3-2*e.crl);r.w.rotation.x=.08+(1.52-.08)*k+Math.sin(r.t*3.2)*.035*k;r.w.rotation.z=r.w.rotation.z*(1-k)+Math.sin(r.t*3.2)*.09*k;r.w.position.y=r.wy0+.15*k;r.w.position.z=.04*k}
+      else if(r.w.position.z!==0){r.w.position.y=r.wy0;r.w.position.z=0}
+      if(r.px){const pr=e.crl>.5;if(pr!==!!r.prn){r.prn=pr;const q=r.px,P0=pr?[[.85,.2],[1.5,.22],[.3,.2]]:[[0,1.15],[0,1.66],[0,.4]];for(let i=0;i<3;i++){q[i].position.set(0,P0[i][1],pr?P0[i][0]:0);q[i].rotation.x=pr?Math.PI/2:0}}}}
     r.grp.updateMatrixWorld(true);
     const lift=e.st==='attack'?.25+Math.abs(Math.sin(e.at*3.2))*.5:fast?.2:e.st==='alert'||e.st==='investigate'?.1:-.05;
     armUp(r,e.st==='attack'?1:fast?.92:e.st==='idle'||e.st==='wander'?.35:.7,e.h,lift)}

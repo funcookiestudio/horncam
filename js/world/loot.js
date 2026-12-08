@@ -63,7 +63,7 @@ function findCorpse(){
   if(PH.dead||Z.on===false)return null;
   const L0=Math.hypot(vf.x,vf.z);let best=null,bd=REACH;
   for(const e of Z.list){if(!e.dead||e.searched||!e.rig||e.cor<=0)continue;
-    const dx=e.x-Math.sin(e.h)*.8-P.pos.x,dz=e.z-Math.cos(e.h)*.8-P.pos.z,d=Math.hypot(dx,dz); // o corpo cai de costas
+    const dx=(e.cx!==undefined?e.cx:e.x-Math.sin(e.h)*.8)-P.pos.x,dz=(e.cz!==undefined?e.cz:e.z-Math.cos(e.h)*.8)-P.pos.z,d=Math.hypot(dx,dz); // o corpo cai de costas
     if(d<bd&&(L0<.3||d<.7||(vf.x*dx+vf.z*dz)/(L0*d)>.4)){bd=d;best=e}}
   return best}
 const bar=n=>'█'.repeat(Math.round(n*10)).padEnd(10,'░');

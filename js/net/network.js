@@ -45,7 +45,7 @@ function handleMsg(m){
     case 'bl':{NET.lastBy=f;SV=Math.min(1,attn(m.p[0],m.p[2])*3);blast(new V3(...m.p),m.r,new V3(...m.n),m.s,false);SV=1;break;}
     case 'fb':if(typeof MOD.fbSet==='function')MOD.fbSet(m.w,m.j,m.s,false);break;
     case 'fzq':{if(NET.host&&typeof MOD.fuseTake==='function'){const f=FSP.items[m.i];if(f&&!f.got){MOD.fuseTake(m.i,true,m.f);NET.send({t:'fz',i:m.i,w:m.f})}}break;}   // anfitrião decide quem pega
-    case 'zs':case 'zk':case 'zh':case 'zd':case 'zlq':case 'zlr':{if(window.ZOM&&ZOM.net)ZOM.net(m);break;}   // zumbis (anfitrião decide)
+    case 'zs':case 'zc':case 'zk':case 'zh':case 'zd':case 'zlq':case 'zlr':{if(window.ZOM&&ZOM.net)ZOM.net(m);break;}   // zumbis (anfitrião decide)
     case 'pl':if(typeof MOD.pillTake==='function')MOD.pillTake(m.i,true);break;
     case 'fz':{if(typeof MOD.fuseTake==='function')MOD.fuseTake(m.i,true,m.w);break;}
     case 'fr':{if(typeof MOD.fuseRespawn==='function')MOD.fuseRespawn(m.i);break;}
