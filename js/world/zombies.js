@@ -9,7 +9,10 @@
 (function(){
 if(typeof MAP==='undefined'||MAP.id!=='ilha')return;
 const Z={list:[],rigs:[],free:{},N:600,ACT:20,ACT_R:105,SIM_R:320,ready:false,pending:0,st:{a:0,b:0,alive:0,rigs:0,kills:0},on:true};
-window.ZOM=Z;const CORPSE_T=120,CORPSE_MAX=8; // corpo fica 2 min para ser revistado; no máximo 8 ao mesmo tempo
+window.ZOM=Z;Z.nextRig=0;
+// pré-aquece: 1 corpo escondido + compila os shaders antes do primeiro zumbi aparecer
+setTimeout(()=>{if(Z.rigs.length||Z.pending)return;Z.pending++;mkRig(0,{id:1}).then(rig=>{Z.pending--;rig.e=null;Z.rigs.push(rig);(Z.free[0]=Z.free[0]||[]).push(rig);rig.grp.visible=false;if(!Z.warm){Z.warm=1;try{renderer.compile(scene,camera)}catch(er){}}}).catch(()=>{Z.pending--})},2500);
+const CORPSE_T=120,CORPSE_MAX=8; // corpo fica 2 min para ser revistado; no máximo 8 ao mesmo tempo
 const V3=THREE.Vector3,TAU=Math.PI*2;
 const VAR=[['casual_Male_G',1.78],['casual_Male_K',1.78],['casual_Female_G',1.7],['casual_Female_K',1.7],['Doctor_Male_B',1.8],['police_Female_A',1.74],['elder_Female_A',1.6],['worker_Male_constructor_B',1.82],['tradesperson_man',1.78]];
 Z.VAR=VAR;
@@ -120,8 +123,10 @@ function wantRig(e){
   const tot=Z.rigs.length+Z.pending;if(tot>=Z.ACT+8){ // sem vaga: descarta um corpo livre de outro tipo
     for(const k in Z.free)if(Z.free[k].length){const r=Z.free[k].pop();Z.rigs.splice(Z.rigs.indexOf(r),1);disposeRig(r);break}
     if(Z.rigs.length+Z.pending>=Z.ACT+8)return}
+  if(Z.pending>0||performance.now()<Z.nextRig)return; // um corpo por vez, com intervalo: criar vários no mesmo quadro travava o jogo
+  Z.nextRig=performance.now()+160;
   e.pend=true;Z.pending++;
-  mkRig(e.v,e).then(rig=>{Z.pending--;e.pend=false;Z.rigs.push(rig);if(e.rm||(e.tier!=='A'&&!e.dead)){rig.e=null;(Z.free[rig.vi]=Z.free[rig.vi]||[]).push(rig);rig.grp.visible=false;return}bind(e,rig)})
+  mkRig(e.v,e).then(rig=>{Z.pending--;e.pend=false;Z.rigs.push(rig);if(!Z.warm){Z.warm=1;try{renderer.compile(scene,camera)}catch(er){}}if(e.rm||(e.tier!=='A'&&!e.dead)){rig.e=null;(Z.free[rig.vi]=Z.free[rig.vi]||[]).push(rig);rig.grp.visible=false;return}bind(e,rig)})
    .catch(er=>{Z.pending--;e.pend=false;e.bad=(e.bad||0)+1;console.warn('zumbi',er)})}
 function bind(e,rig){
   if(rig.look!==e.id)setLook(rig,e);rig.e=e;e.rig=rig;rig.vis=true;rig.sp=0;

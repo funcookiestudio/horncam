@@ -33,6 +33,7 @@ function scBuild(key){
   const dot=new THREE.Mesh(new THREE.CircleGeometry(ri*.02,10),SC_RED);dot.position.z=.001;g.add(dot);
   g.traverse(o=>{o.frustumCulled=false});
   p.grp.add(g);
+  if(!SCOPE.warm){SCOPE.warm=1;try{const rp=renderer.getRenderTarget();renderer.setRenderTarget(SCOPE.rt);renderer.compile(scene,SCOPE.cam);renderer.setRenderTarget(rp)}catch(er){}} // compila os shaders do alvo da lente ao equipar, não na 1ª mira
   return SCOPE.built[key]={g,disc,ri,r,dist:Math.max(.06,ri/.2)}}
 const SC_V=new THREE.Vector3(),SC_Q=new THREE.Quaternion(),SC_T=new THREE.Vector3();
 const scZoom=d=>{const n=SC_DEF[SCOPE.cur].z.length;SCOPE.zi=Math.max(0,Math.min(n-1,SCOPE.zi+d))};
@@ -56,6 +57,7 @@ onFrame(dt=>{
   const cam=SCOPE.cam;if(Math.abs(cam.fov-fov)>.001){cam.fov=fov;cam.updateProjectionMatrix()}
   camera.updateMatrixWorld(true);camera.matrixWorld.decompose(cam.position,SC_Q,SC_V);cam.quaternion.copy(SC_Q);
   const sm=renderer.shadowMap,au=sm.autoUpdate,nu=sm.needsUpdate,gv=gun.visible,fv=FB.g?FB.g.visible:false,hv=FB_HELM.visible;
-  gun.visible=false;if(FB.g)FB.g.visible=false;FB_HELM.visible=false;sm.autoUpdate=false;sm.needsUpdate=false;     // sombras já calculadas no quadro principal
+  const hid=[];gun.traverse(o=>{if((o.isMesh||o.isLine||o.isPoints||o.isSprite)&&o.visible){o.visible=false;hid.push(o)}});if(FB.g)FB.g.visible=false;FB_HELM.visible=false; // a arma some, mas a lanterna (luz presa nela) continua iluminando a lente
+  sm.autoUpdate=false;sm.needsUpdate=false;     // sombras já calculadas no quadro principal
   const rtPrev=renderer.getRenderTarget();renderer.setRenderTarget(SCOPE.rt);renderer.render(scene,cam);renderer.setRenderTarget(rtPrev);
-  gun.visible=gv;if(FB.g)FB.g.visible=fv;FB_HELM.visible=hv;sm.autoUpdate=au;sm.needsUpdate=nu});
+  for(const o of hid)o.visible=true;if(FB.g)FB.g.visible=fv;FB_HELM.visible=hv;sm.autoUpdate=au;sm.needsUpdate=nu});

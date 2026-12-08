@@ -83,7 +83,9 @@ onFrame(dt=>{
   // a arma e o corpo ficam EXATAMENTE como no editor de pose: a arma sai do ombro (1,36 m do corpo) com a posição/rotação p,r da pose, e esse enquadramento (calculado uma vez por arma, em relação à câmera) vira a posição da arma na tela.
   // As animações do jogo (recuo, balanço, recarga, troca) continuam: valem a diferença em relação à pose parada.
   if(gun.parent){
-    if(FB.edKey!==PK.key||FB.edG!==g){FB.edKey=PK.key;FB.edG=g;FB.nom=null;FB.Ecam=null;FB.sm=null}
+    if(FB.edKey!==PK.key||FB.edG!==g){FB.edKey=PK.key;FB.edG=g;FB.nom=null;FB.Ecam=null;FB.sm=null;FB.t0=performance.now();FB.rs=0}
+    // refaz a referência da pose 0,7 s e 3 s depois de equipar (no início do jogo a 1ª medida saía deslocada; trocar de arma corrigia). Só quando a arma está parada, no mesmo quadro.
+    {const age=performance.now()-(FB.t0||0);if(PK._nomOK&&((FB.rs===0&&age>700)||(FB.rs===1&&age>3000))){FB.rs++;FB.nom=null;FB.Ecam=null;FB.sm=null}}
     gun.scale.set(1,1,1);gun.updateMatrix(); // escala volta ao normal a cada quadro (a pose do editor pode trazer escala)
     if(!FB.nom&&PK._nomOK)FB.nom=gun.matrix.clone();
     if(FB.nom){
