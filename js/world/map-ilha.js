@@ -198,9 +198,16 @@ if(vRd.w>.5){
  c=mix(c,vec3(.3,.36,.16)*(.7+.5*t2),smoothstep(.72,.8,rf(p*1.6+3.))*crown*.75*(1.-mud)); // mato ralo no meio
  float eg=smoothstep(.72,1.,edge);
  c=mix(c,c*.7,eg*.6);c=mix(c,vec3(.27,.33,.15)*(.75+.5*t2),eg*smoothstep(.45,.75,rf(p*2.2+17.))*.8); // beira com grama
- vec2 gc=floor(p*6.5),gf=fract(p*6.5)-.5;float g=rh(gc);                    // cascalho
- float peb=step(.9,g)*(1.-smoothstep(.12,.34,length(gf)))*nr;
- c=mix(c,mix(vec3(.66,.6,.5),vec3(.34,.3,.26),step(.5,rh(gc+3.)))*(.8+.4*rh(gc+9.)),peb*.85*(1.-mud*.7));
+ // cascalho: grade girada, posição/tamanho/cor sortidos por pedra e densidade que varia em manchas (sem padrão repetido)
+ float pk=0.;vec3 pc=vec3(0.);
+ for(int k=0;k<2;k++){float sc=k==0?5.3:9.1;mat2 R=mat2(.82,-.57,.57,.82);vec2 q=R*p*sc+(k==0?vec2(3.7,1.3):vec2(8.1,5.9));
+  vec2 gc=floor(q),gf=fract(q);float g=rh(gc+float(k)*17.);
+  float dens=mix(.04,.2,smoothstep(.35,.75,rf(p*.09+float(k)*31.)));          // trechos com mais e com menos pedras
+  vec2 ce=.2+.6*vec2(rh(gc+1.7),rh(gc+4.3));float rr=mix(.07,.2,rh(gc+6.1))*(k==0?1.:.7);
+  float m=step(1.-dens,g)*(1.-smoothstep(rr*.6,rr,length((gf-ce)*vec2(1.,.8+.5*rh(gc+2.2)))))*nr;
+  if(m>pk){pk=m;pc=mix(vec3(.62,.56,.47),vec3(.3,.27,.23),step(.55,rh(gc+3.)))*(.7+.5*rh(gc+9.));}}
+ c=mix(c,pc,pk*.8*(1.-mud*.7));
+ c*=.93+.14*rh(floor(p*38.));                                                   // grão fino de poeira
  vec2 lc=floor(p*1.7),lf=fract(p*1.7)-.5;float ang=rh(lc+5.)*6.283;         // galhos e folhas
  float dl=abs(lf.x*sin(ang)-lf.y*cos(ang)),al2=abs(lf.x*cos(ang)+lf.y*sin(ang));
  float twig=step(.94,rh(lc+13.))*(1.-smoothstep(.01,.028,dl))*(1.-smoothstep(.18,.26,al2))*nr;
