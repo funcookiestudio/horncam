@@ -25,8 +25,8 @@ float fogInside(vec2 p){ // 1 dentro de algum galpão (borda suave de 3 m), 0 fo
   return m;}
 #endif`;
   SC.fog_fragment=`#ifdef USE_FOG
-{ float ins=fogInside(fogW.xz);
-  if(ins>0.0)ins*=fogInside(cameraPosition.xz); // por fora, as paredes e o telhado dos galpões levam a neblina densa; a névoa fina só vale quando a câmera também está dentro
+{ ${ISL?`float ins=0.0;`:`float ins=fogInside(fogW.xz);
+  if(ins>0.0)ins*=fogInside(cameraPosition.xz);`} // por fora, as paredes e o telhado dos galpões levam a neblina densa; a névoa fina só vale quando a câmera também está dentro
   ${ISL?`float lay=mix(1.45,.95,smoothstep(.0,90.0,fogW.y));float cl=1.0+.5*sin(fogW.x*.021+fogW.z*.013)*sin(fogW.z*.027-fogW.x*.011)+.22*sin(fogW.x*.061-fogW.z*.047);`:`float lay=mix(1.5,.6,smoothstep(.0,14.0,fogW.y));float cl=1.0+.32*sin(fogW.x*.037+fogW.z*.021)*sin(fogW.z*.043-fogW.x*.017);`} // ilha: a neblina cobre a ilha toda (a altura do terreno não a afina); bolsões largos mais densos
   float dOut=fogDensity*2.1*lay*cl;
   float dn=mix(dOut,fogDensity,ins);

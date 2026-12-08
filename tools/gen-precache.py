@@ -11,7 +11,7 @@ for d in['assets','js/vendor']:
             fs.append(p)
 for f in sorted(os.listdir('js/world')):
     if f.startswith('map-') or f in('ilha-ciclo.js','casa-blackridge.js','postes-ilha.js','veiculos.js'):fs.append('js/world/'+f)
-fs=sorted(set(fs));tot=sum(os.path.getsize(f) for f in fs)
-h=hashlib.sha1(''.join('%s:%d'%(f,os.path.getsize(f)) for f in fs).encode()).hexdigest()[:8]
+fs=sorted(set(fs));tot=sum(os.path.getsize(f) for f in fs if f.startswith('assets/'))
+h=hashlib.sha1(''.join('%s:%d'%(f,os.path.getsize(f)) for f in fs if f.startswith('assets/')).encode()).hexdigest()[:8]
 json.dump({'v':h,'bytes':tot,'files':fs},open('assets/precache.json','w'))
 print(len(fs),'arquivos',round(tot/1e6,1),'MB',h)

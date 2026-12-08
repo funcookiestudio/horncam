@@ -449,7 +449,7 @@ const SUNDIR=new THREE.Vector3(-1500,2000,1200).normalize();
 // SOL com sombra real: a caixa de sombra (ortográfica) segue o jogador; só objetos perto dele projetam. Celular: mapa menor, alcance menor e redesenho menos frequente.
 const MOB=(typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches)||Math.min(innerWidth,innerHeight)<500;
 let SH_ON=true;try{if(localStorage.getItem('iod_sombras')==='0')SH_ON=false}catch(e){}
-const SH_R=MOB?38:64,SH_N=MOB?1024:2048,SH_EVERY=MOB?3:2;
+const SH_R=48,SH_N=1024,SH_EVERY=3; // igual no PC e no celular: ~9 cm por texel, redesenhada a cada 3 quadros
 const SUN=new THREE.DirectionalLight(0xfff0d6,1.35);SUN.position.copy(SUNDIR).multiplyScalar(250);scene.add(SUN);scene.add(SUN.target);
 SUN.castShadow=SH_ON;{const sc=SUN.shadow.camera;sc.left=sc.bottom=-SH_R;sc.right=sc.top=SH_R;sc.near=10;sc.far=520;sc.updateProjectionMatrix();SUN.shadow.mapSize.set(SH_N,SH_N);SUN.shadow.bias=-.0004;SUN.shadow.normalBias=.35}
 const sky=new THREE.Mesh(new THREE.SphereGeometry(4600,24,14),new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.BackSide,fog:false,depthWrite:false}));

@@ -75,14 +75,20 @@ const hm=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:TH
   fragmentShader:'uniform float uO;uniform vec3 uC;varying float vA;void main(){float r=length(gl_PointCoord-.5)*2.;float a=pow(max(0.,1.-r),2.4);gl_FragColor=vec4(uC*a*uO*vA,1.);}'});
 Object.defineProperty(hm,'opacity',{get(){return hm.uniforms.uO.value},set(v){hm.uniforms.uO.value=v}});
 const halo=new THREE.Points(hg,hm);halo.frustumCulled=false;scene.add(halo);
-const L2=[0,1].map(()=>{const l=new THREE.PointLight(0xffd8a0,0,32,1.5);l.position.set(0,-90,0);scene.add(l);return l});
+// poça de luz no chão sob cada lâmpada acesa: quad aditivo com queda radial (zero custo de iluminação; antes eram 2 PointLights que pesavam em TODO material)
+const PQ=OKP.length,pp=new Float32Array(PQ*12),pu=new Float32Array(PQ*8),pi=[],PR=7.5;
+OKP.forEach((p,i)=>{const gy=(typeof MAP!=='undefined'&&MAP.groundAt?MAP.groundAt(p.bx,p.bz,p.y+2):p.y)+.12;
+  const c=[[-1,-1],[1,-1],[1,1],[-1,1]];c.forEach((q,k)=>{pp.set([p.bx+q[0]*PR,gy,p.bz+q[1]*PR],i*12+k*3);pu.set([q[0],q[1]],i*8+k*2)});pi.push(i*4,i*4+1,i*4+2,i*4,i*4+2,i*4+3)});
+const pg=new THREE.BufferGeometry();pg.setAttribute('position',new THREE.BufferAttribute(pp,3));pg.setAttribute('uv',new THREE.BufferAttribute(pu,2));pg.setIndex(pi);
+const pm=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,
+  uniforms:{uO:{value:0},uC:{value:new THREE.Color(1,.78,.5)},uFd:{value:.0009}},
+  vertexShader:'varying vec2 vU;varying float vD;void main(){vU=uv;vec4 mv=modelViewMatrix*vec4(position,1.);vD=-mv.z;gl_Position=projectionMatrix*mv;}',
+  fragmentShader:'uniform float uO,uFd;uniform vec3 uC;varying vec2 vU;varying float vD;void main(){float r=length(vU);float a=pow(max(0.,1.-r),2.2)*.55;float f=uFd*vD;a*=exp(-f*f);gl_FragColor=vec4(uC*a*uO,1.);}'});
+const pool=new THREE.Mesh(pg,pm);pool.frustumCulled=false;pool.renderOrder=3;scene.add(pool);
 let acc=1,on=0;
 onFrame(dt=>{
   const T=(typeof CY!=='undefined'?CY.t:18.5);on=T>=12?ss(17,17.12,T):1-ss(4.88,5,T); // acesas das 17h às 5h; entre 5h e 17h tudo apagado
   hm.opacity=.9*on;hm.uniforms.uPx.value=innerHeight*.9;if(scene.fog)hm.uniforms.uFd.value=scene.fog.density;bm.color.setRGB(.14+.86*on,.13+.75*on,.11+.56*on); // multiplicado pela cor por instância (queimados ficam escuros)
-  acc+=dt;if(acc<.25)return;acc=0;const c=camera.position;
-  const near=[];for(let i=0;i<poles.length;i++){const p=poles[i];if(!p.ok)continue;const d=(p.bx-c.x)**2+(p.bz-c.z)**2;if(d<60*60)near.push([d,i])}
-  near.sort((a,b)=>a[0]-b[0]);
-  L2.forEach((l,k)=>{const n=near[k];if(!n||on<.02){l.intensity=0;return}const p=poles[n[1]];l.position.set(p.bx,p.by-.3,p.bz);l.intensity=2.4*on})});
+  pm.uniforms.uO.value=.9*on;pool.visible=on>.02;if(scene.fog)pm.uniforms.uFd.value=scene.fog.density});
 window.POSTES={poles,spans:spans.length};
 })();

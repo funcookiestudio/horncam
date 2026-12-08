@@ -12,7 +12,7 @@ const SLP=[],SLL=[],SLD=[],SLH=[],SLB=[]; // SLD: lâmpada quebrada; SLH: halos;
    SLP.forEach((p,i)=>{const h=new THREE.Sprite(m);h.position.set(p.x,p.y+.05,p.z);h.scale.set(7,7,1);h.frustumCulled=false;scene.add(h);
      const c=new THREE.Sprite(m);c.position.copy(h.position);c.scale.set(1.6,1.6,1);c.frustumCulled=false;scene.add(c);SLH[i]=[h,c];SLD[i]=false;
      const b=new THREE.Mesh(bg,bm.clone());b.position.set(p.x,p.y-.1,p.z);b.userData.streetLamp=i;scene.add(b);SLB[i]=b;if(typeof hitMeshes!=='undefined')hitMeshes.push(b)})}
-  for(let i=0;i<4;i++){const l=new THREE.PointLight(0xffdca0,0,30,1.5);l.position.set(0,-90,0);scene.add(l);SLL.push(l)}
+  if(SLP.length)for(let i=0;i<4;i++){const l=new THREE.PointLight(0xffdca0,0,30,1.5);l.position.set(0,-90,0);scene.add(l);SLL.push(l)}
   let acc=1,cur=[-1,-1,-1,-1];
   onFrame(dt=>{
     const cp=camera.position,inside=typeof LREG!=='undefined'&&LREG.whAt(cp.x,cp.z)>=0;
