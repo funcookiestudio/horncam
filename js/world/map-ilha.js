@@ -373,6 +373,8 @@ MAP.groundAt=groundSmooth;ILHA.rawGround=groundAt;ILHA.dbg={JUNC,ROADPROF,DECKS,
   for(const q of pick)SPAWN_LIST.push([+q[0].toFixed(1),+q[1].toFixed(1),q[2]]);
   if(!SPAWN_LIST.length)SPAWN_LIST.push([-255,-573,0])}
 
+// luzes de lâmpada dos galpões: na ilha ficam apagadas (intensidade 0, debaixo do mar) mas ainda entravam no cálculo de CADA pixel de todos os materiais; desligadas, o shader fica mais leve
+scene.children.forEach(o=>{if(o.isPointLight&&o.position.y<-50&&o.intensity===0)o.visible=false});
 /* ===== Dia: céu, sol, neblina de distância, mar ===== */
 const HAZE=new THREE.Color(0xc6dbea);
 scene.background=HAZE.clone();scene.fog.color.copy(HAZE);scene.fog.density=.00012;
