@@ -152,7 +152,7 @@ if(au)document.getElementById('sub').textContent='FPV · SALA DE AUTÓPSIA';if(w
 <script src="js/rendering/lv-shader.js"></script>
 <script src="js/world/instancing.js"></script>
 <script src="js/world/voxel-system.js"></script>
-<script>document.write('<script src="js/world/map-'+(window.MAPA==='autopsia'?'autopsy':window.MAPA==='sanatorio'?'sanatorio':window.MAPA==='ilha'?'ilha':'warehouse')+'.js"><\/script>'+(window.MAPA==='ilha'?'<script src="js/world/ilha-ciclo.js"><\/script>':''))</script>
+<script>document.write('<script src="js/world/map-'+(window.MAPA==='autopsia'?'autopsy':window.MAPA==='sanatorio'?'sanatorio':window.MAPA==='ilha'?'ilha':'warehouse')+'.js"><\/script>'+(window.MAPA==='ilha'?'<script src="js/world/ilha-ciclo.js"><\/script><script src="js/world/casa-blackridge.js"><\/script>':''))</script>
 <script src="js/world/spatial-manager.js"></script>
 <script src="js/world/rebar.js"></script>
 <script src="js/effects/debris.js"></script>

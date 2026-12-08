@@ -44,7 +44,7 @@ const stacks=[];
  let hc=0;for(let i=0;i<9000&&hc<9;i++){const x=(rnd()-.5)*3600,z=(rnd()-.5)*3000,{dm}=coast(x,z);if(coveW(x,z)>.02||dm<-95||dm>-28)continue;if(!((x<-600&&z>200)||z>900||(x>700&&z<-400)))continue;if(stacks.some(k=>Math.hypot(k.x-x,k.z-z)<(k.big||(()=>0)()?260:90)))continue;stacks.push({x,z,h:70+rnd()*40,r:55+rnd()*35,big:1});hc++}})();
 
 /* ===== Pontos de interesse (patamares planos), rio e lago ===== */
-const PADS=[[-105,-1029,100,'lab'],[-1204,-759,34,'farol'],[-983,-520,60,'vila'],[590,-620,88,'vila'],[800,-60,62,'igreja'],[955,45,72,'cemiterio'],[-418,125,100,'casa'],[420,500,40,'pantano'],[-1150,-560,26,'porto']];
+const PADS=[[-105,-1029,100,'lab'],[-1204,-759,34,'farol',42],[-983,-520,60,'vila',8,4.5],[590,-620,88,'vila'],[800,-60,62,'igreja'],[955,45,72,'cemiterio'],[-418,125,100,'casa',24,2.6],[420,500,40,'pantano'],[-1150,-560,26,'porto',3,3.2]];
 const RIVER=[[-70,-340],[-40,-250],[-20,-160],[40,-110],[110,-50],[90,30],[40,100],[90,170],[190,200],[260,270],[240,340],[320,400],[400,430],[455,480],[560,560],[680,640],[820,700],[960,720]];
 {const c=new THREE.CatmullRomCurve3(RIVER.map(q=>new THREE.Vector3(q[0],0,q[1])),false,'centripetal'),pp=c.getSpacedPoints(70);RIVER.length=0;pp.forEach(q=>RIVER.push([q.x,q.z]))}
 const LAKE={x:-370,z:-185,rx:430,rz:175},LISL={x:-370,z:-185,r:88};
@@ -170,7 +170,7 @@ function triInfo(x,z){
 const triY=(x,z)=>triInfo(x,z).y;
 
 /* ================= MÓDULO 9 — Estradas (traçadas do mapa, projetadas sobre a malha) ================= */
-const ROADS=[[8,[-105,-1029,51,-930,89,-830,96,-759,-4,-697,-130,-635,-255,-573,-305,-520]],[7,[-29,-356,96,-263,167,-179,177,-123,347,-160,523,-241]],[6,[-255,-573,-983,-520]],[5,[-1204,-759,-1146,-688,-1079,-613,-983,-520]],[6,[523,-241,473,-371,573,-480,674,-582,623,-651,523,-697]],[8,[177,-123,21,-108,-130,-61,-250,26,-305,125,-243,296,-230,466,-130,544,71,621,272,745,397,845,536,938,674,1009,774,987,824,838,854,699,980,640]],[6,[-305,125,-431,69,-682,63,-983,32,-1134,94,-1179,218,-1079,330,-883,404,-657,454,-481,342,-255,311]],[7,[523,-241,674,-170,774,-92,899,63,1025,187,1130,330,1163,466,1055,590,987,640]],[5,[774,-92,804,-170,874,-154]],[5,[372,482,523,513,674,544,849,590,987,640,1150,689,1289,751]],[6,[-983,-520,-1030,-340,-1010,-150,-983,32]],[3,[800,-60,880,-10,955,45]],[4,[-305,125,-360,125,-418,125]],[3,[-1204,-759,-1180,-650,-1150,-560]]];let roadGroup=null;
+const ROADS=[[8,[-105,-1029,51,-930,89,-830,96,-759,-4,-697,-130,-635,-255,-573,-305,-520]],[7,[-29,-356,96,-263,167,-179,177,-123,347,-160,523,-241]],[6,[-255,-573,-983,-520]],[5,[-1204,-759,-1146,-688,-1079,-613,-983,-520]],[6,[523,-241,473,-371,573,-480,674,-582,623,-651,523,-697]],[8,[177,-123,21,-108,-130,-61,-250,26,-305,125,-243,296,-230,466,-130,544,71,621,272,745,397,845,536,938,674,1009,774,987,824,838,854,699,980,640]],[6,[-305,125,-431,69,-682,63,-983,32,-1134,94,-1179,218,-1079,330,-883,404,-657,454,-481,342,-255,311]],[7,[523,-241,674,-170,774,-92,899,63,1025,187,1130,330,1163,466,1055,590,987,640]],[5,[774,-92,804,-170,874,-154]],[5,[372,482,523,513,674,544,849,590,987,640,1150,689,1289,751]],[6,[-983,-520,-1030,-340,-1010,-150,-983,32]],[3,[800,-60,880,-10,955,45]],[4,[-305,125,-360,128,-400,134,-417,141]],[3,[-1204,-759,-1180,-650,-1150,-560]]];let roadGroup=null;
 const ROADPTS=[],DECKS=[],SPAWNC=[];
 function buildRoads(){
  roadGroup=new THREE.Group();const rc=new THREE.Raycaster(),dn=new THREE.Vector3(0,-1,0),o=new THREE.Vector3();
@@ -274,7 +274,7 @@ const TREES=[[-1428,-552,0,0.87],[-1397,-566,0,0.52],[-1405,-548,0,0.22],[-1392,
 
 let treeGroup=null,TREES_N=0;
 function addTrees(){
- treeGroup=new THREE.Group();
+ treeGroup=new THREE.Group();const MOB=(typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches)||Math.min(innerWidth,innerHeight)<500;
  const mg=(parts)=>{const pos=[],col=[];for(let[g0,c,tx,ty,tz,sx,sy,sz,jt,rot]of parts){if(rot){g0=g0.clone();g0.rotateY(rot[1]||0);g0.rotateX(rot[0]||0);g0.rotateZ(rot[2]||0)}g0.computeBoundingBox();const bb=g0.boundingBox,hy=Math.max(.001,bb.max.y-bb.min.y),g=g0.toNonIndexed(),a=g.attributes.position;
    for(let i=0;i<a.count;i++){let x=a.getX(i),y=a.getY(i),z=a.getZ(i);const f=(y-bb.min.y)/hy,k=.62+.5*f; // base da peça mais escura, ponta mais clara
     if(jt){const q=Math.round(x*50)*7+Math.round(y*50)*13+Math.round(z*50)*29,r1=((Math.sin(q*12.9898)*43758.5453)%1+1)%1,r2=((Math.sin(q*78.233)*12543.331)%1+1)%1,r3=((Math.sin(q*39.346)*9871.17)%1+1)%1;
@@ -282,9 +282,9 @@ function addTrees(){
     pos.push(x*(sx||1)+tx,y*(sy||1)+ty,z*(sz||1)+tz);col.push(c[0]*k,c[1]*k,c[2]*k)}}
   const G2=new THREE.BufferGeometry();G2.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));G2.setAttribute('color',new THREE.Float32BufferAttribute(col,3));G2.computeVertexNormals();return G2};
  const tr=[.20,.16,.13],pg=[.07,.15,.10],pg2=[.09,.18,.11],rg=[.15,.21,.11]; // troncos acinzentados, copas escuras e doentias
- const pine=mg([[new THREE.CylinderGeometry(.32,.55,4.2,10),tr,0,2.1,0,1,1,1,.28],[new THREE.ConeGeometry(3.3,6,6),pg,0,6.4,0,1,1,1,.9],[new THREE.ConeGeometry(2.6,5.5,6),pg2,0,9.9,0,1,1,1,.8],[new THREE.ConeGeometry(1.7,5,6),pg,0,13.4,0,1,1,1,.6]]);
- const round=mg([[new THREE.CylinderGeometry(.38,.62,5.2,10),tr,0,2.6,0,1,1,1,.3],[new THREE.IcosahedronGeometry(3.6,0),rg,0,7.6,0,1,.9,1,1.1],[new THREE.IcosahedronGeometry(2.4,0),[.18,.24,.12],1.6,9.6,.6,1,1,1,.8]]);
- const dparts=[[new THREE.CylinderGeometry(.22,.6,7.2,10),[.17,.14,.12],0,3.6,0,1,1,1,.3]];
+ const pine=mg([[new THREE.CylinderGeometry(.32,.55,4.2,MOB?6:10),tr,0,2.1,0,1,1,1,.28],[new THREE.ConeGeometry(3.3,6,6),pg,0,6.4,0,1,1,1,.9],[new THREE.ConeGeometry(2.6,5.5,6),pg2,0,9.9,0,1,1,1,.8],[new THREE.ConeGeometry(1.7,5,6),pg,0,13.4,0,1,1,1,.6]]);
+ const round=mg([[new THREE.CylinderGeometry(.38,.62,5.2,MOB?6:10),tr,0,2.6,0,1,1,1,.3],[new THREE.IcosahedronGeometry(3.6,0),rg,0,7.6,0,1,.9,1,1.1],[new THREE.IcosahedronGeometry(2.4,0),[.18,.24,.12],1.6,9.6,.6,1,1,1,.8]]);
+ const dparts=[[new THREE.CylinderGeometry(.22,.6,7.2,MOB?6:10),[.17,.14,.12],0,3.6,0,1,1,1,.3]];
  for(const[hh,az,len,tl]of[[3.6,.4,3.4,.95],[4.8,2.3,3.0,.85],[5.8,4.0,2.6,1.05],[6.8,5.4,2.0,.75],[4.2,3.3,2.2,.9],[7.0,1.2,1.7,.7]]){
   const dx=Math.sin(tl)*Math.cos(az),dz=Math.sin(tl)*Math.sin(az),dy=Math.cos(tl),hl=len/2,g=new THREE.CylinderGeometry(.04,.15,len,4);
   const qd=new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(dx,dy,dz));g.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(qd));
@@ -327,6 +327,7 @@ function smoothCoast(){for(let pass=0;pass<3;pass++){const o=G.slice();
   G[k]=(v*4+o[k-1]+o[k+1]+o[k-W]+o[k+W]+(o[k-1-W]+o[k+1-W]+o[k-1+W]+o[k+1+W])*.5)/10}}}
 /* ===== Nivelamento: leito das estradas e patamares ===== */
 function levelTerrain(){
+ applyPads();
  const wt=new Float32Array(W*HH),tg=new Float32Array(W*HH),G0=G.slice(),wt2=new Float32Array(W*HH);
  const put2=(x,z,R,fullR)=>{const ci=Math.round((x-X0)/CELL),cj=Math.round((z-Z0)/CELL),rc=Math.ceil(R/CELL);for(let j=cj-rc;j<=cj+rc;j++){if(j<0||j>=HH)continue;for(let i=ci-rc;i<=ci+rc;i++){if(i<0||i>=W)continue;const w=1-ss(fullR,R,Math.hypot(X0+i*CELL-x,Z0+j*CELL-z));if(w>wt2[j*W+i])wt2[j*W+i]=w}}};
  const put=(x,z,R,fullR,target)=>{const ci=Math.round((x-X0)/CELL),cj=Math.round((z-Z0)/CELL),rc=Math.ceil(R/CELL);
@@ -342,12 +343,15 @@ function levelTerrain(){
  for(let k=0;k<G.length;k++)if(wt[k]>0&&G0[k]>.3)G[k]=lerp(G[k],tg[k],wt[k]);
  for(let pass=0;pass<10;pass++){const o=G.slice();for(let j=1;j<HH-1;j++)for(let i=1;i<W-1;i++){const k=j*W+i;if(wt2[k]<=0||o[k]<.5)continue;
   const av=(o[k]*2+o[k-1]+o[k+1]+o[k-W]+o[k+W]+(o[k-1-W]+o[k+1-W]+o[k-1+W]+o[k+1+W])*.5)/8;G[k]=lerp(o[k],av,.75*wt2[k]*(1-wt[k]*.9))}}
- // patamares
- for(const[px,pz,r,kind]of PADS){const ci=Math.round((px-X0)/CELL),cj=Math.round((pz-Z0)/CELL),rc=Math.ceil(r*1.4/CELL);let s=0,k=0;
-  for(let j=cj-rc;j<=cj+rc;j++)for(let i=ci-rc;i<=ci+rc;i++){if(Math.hypot(X0+i*CELL-px,Z0+j*CELL-pz)<r*.6){s+=gh(i,j);k++}}
-  const tgt=Math.max(s/k,kind=='pantano'?2.6:3);
+ // patamares (altura própria por região: 5º item = altura-alvo em m; 6º = quanto a rampa de transição se alarga; sem alvo: média do terreno em volta)
+ applyPads();
+}
+function applyPads(){
+ for(const[px,pz,r,kind,tg,mul]of PADS){const mm=mul||1.4,ci=Math.round((px-X0)/CELL),cj=Math.round((pz-Z0)/CELL),rc=Math.ceil(r*mm/CELL);let s=0,k=0;
+  for(let j=cj-rc;j<=cj+rc;j++)for(let i=ci-rc;i<=ci+rc;i++){if(Math.hypot(X0+i*CELL-px,Z0+j*CELL-pz)<r*.6&&j>=0&&j<HH&&i>=0&&i<W){s+=gh(i,j);k++}}
+  const tgt=tg!==undefined?tg:Math.max(s/k,kind=='pantano'?2.6:3);
   for(let j=cj-rc;j<=cj+rc;j++){if(j<0||j>=HH)continue;for(let i=ci-rc;i<=ci+rc;i++){if(i<0||i>=W)continue;
-   const d=Math.hypot(X0+i*CELL-px,Z0+j*CELL-pz),w=(1-ss(r*.75,r*1.4,d))*ss(-3,1,G[j*W+i]);if(w>0)G[j*W+i]=lerp(G[j*W+i],tgt,w)}}}
+   const d=Math.hypot(X0+i*CELL-px,Z0+j*CELL-pz),w=(1-ss(r*.75,r*mm,d))*ss(-3,1,G[j*W+i]);if(w>0)G[j*W+i]=lerp(G[j*W+i],tgt,w)}}}
 }
 /* leito das estradas: o terreno é nivelado na largura da pista e desce suave (talude ~14 m) até o relevo original — sem a pista "entrando" no morro nem flutuando */
 const ROADPROF=[],RCH=new Set(),JUNC=[],ROADFL=[];
@@ -452,10 +456,10 @@ const sky=new THREE.Mesh(new THREE.SphereGeometry(4600,24,14),new THREE.MeshBasi
   sky.geometry.setAttribute('color',new THREE.Float32BufferAttribute(col,3))}
 sky.renderOrder=-30;sky.frustumCulled=false;scene.add(sky);
 const sunM=new THREE.Mesh(new THREE.CircleGeometry(170,20),new THREE.MeshBasicMaterial({color:0xfff6dc,fog:false,depthWrite:false}));sunM.renderOrder=-29;sunM.frustumCulled=false;scene.add(sunM);
-const sea=new THREE.Mesh(new THREE.PlaneGeometry(16000,16000),new THREE.MeshStandardMaterial({color:0x2f7fa3,transparent:true,opacity:.86,roughness:.3,depthWrite:false}));
+const sea=new THREE.Mesh(new THREE.PlaneGeometry(16000,16000),new THREE.MeshStandardMaterial({color:0x2f7fa3,transparent:true,opacity:.86,roughness:.3,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-12})); // offset: a água ganha do terreno quase na altura 0 (o buffer de profundidade near .1 / far 7000 não distingue e piscava)
 sea.rotation.x=-Math.PI/2;sea.renderOrder=2;scene.add(sea);
 const deep=new THREE.Mesh(new THREE.PlaneGeometry(20000,20000),new THREE.MeshBasicMaterial({color:0x174a68}));deep.rotation.x=-Math.PI/2;deep.position.y=-96;scene.add(deep);
-{const sw=new THREE.Mesh(new THREE.PlaneGeometry(760,560),new THREE.MeshStandardMaterial({color:0x4a6a44,transparent:true,opacity:.88,roughness:.25,depthWrite:false}));sw.rotation.x=-Math.PI/2;sw.position.set(440,.06,480);sw.renderOrder=3;scene.add(sw)}
+{const sw=new THREE.Mesh(new THREE.PlaneGeometry(760,560),new THREE.MeshStandardMaterial({color:0x4a6a44,transparent:true,opacity:.88,roughness:.25,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-12}));sw.rotation.x=-Math.PI/2;sw.position.set(440,.06,480);sw.renderOrder=3;scene.add(sw)}
 // o chão gigante do menu (y=0) não existe aqui: tiros acertam a malha do terreno (adicionada a hitMeshes depois do carregamento, sem projetar sombra)
 if(typeof floor!=='undefined'&&floor.isMesh){floor.visible=false;const i=hitMeshes.indexOf(floor);if(i>=0)hitMeshes.splice(i,1)}
 addEventListener('load',()=>{for(const m of chunks){m.castShadow=false;m.receiveShadow=SH_ON; // o terreno só RECEBE sombra (projetar custaria ~100 mil triângulos por quadro)
@@ -472,7 +476,7 @@ onFrame(dt=>{
   sky.position.copy(cp);sunM.position.copy(cp).addScaledVector(SUNDIR,4300);sunM.lookAt(cp);
   const sx=Math.round(cp.x/200)*200,sz=Math.round(cp.z/200)*200;sea.position.set(sx,0,sz);deep.position.set(sx,-96,sz);
   if(fr%6===0&&treeGroup){camera.getWorldDirection(FW);
-    for(const im of treeGroup.children){const c=im.userData.c,B=im.userData.b,dx=c[0]-cp.x,dz=c[1]-cp.z,d=Math.hypot(dx,dz),nx=Math.max(B[0]-cp.x,0,cp.x-B[2]),nz=Math.max(B[1]-cp.z,0,cp.z-B[3]),dn=Math.hypot(nx,nz);im.visible=dn<420||(d<1500&&dx*FW.x+dz*FW.z>-260);im.castShadow=SH_ON&&dn<SH_R*1.6+130}} // só árvores perto projetam sombra
+    for(const im of treeGroup.children){const c=im.userData.c,B=im.userData.b,dx=c[0]-cp.x,dz=c[1]-cp.z,d=Math.hypot(dx,dz),nx=Math.max(B[0]-cp.x,0,cp.x-B[2]),nz=Math.max(B[1]-cp.z,0,cp.z-B[3]),dn=Math.hypot(nx,nz);im.visible=dn<(MOB?280:420)||(d<(MOB?950:1500)&&dx*FW.x+dz*FW.z>(MOB?-60:-260));im.castShadow=SH_ON&&dn<SH_R*1.6+130}} // só árvores perto projetam sombra
   if(SH_ON){const st=2*SH_R/SH_N,a=Math.round(cp.dot(SX)/st)*st,b=Math.round(cp.dot(SY)/st)*st,c=cp.dot(SUNDIR);
     SUN.target.position.set(0,0,0).addScaledVector(SX,a).addScaledVector(SY,b).addScaledVector(SUNDIR,c);SUN.target.updateMatrixWorld();
     SUN.position.copy(SUN.target.position).addScaledVector(SUNDIR,250);SUN.updateMatrixWorld();
@@ -514,6 +518,7 @@ if(VEG_ON){
    const x=(i+.15+.7*h2(i+101,j+57))*S,z=(j+.15+.7*h2(i+29,j+211))*S;if(Math.hypot(x-px,z-pz)>R)continue;
    const ti=triInfo(x,z),y=ti.y;if(y<1.7||ti.ny<c.ny)continue;
    if(onRoad(x,z)||riverD(x,z)<(k==='bush'?20:14))continue;
+   if(window.CASA_BR&&x>CASA_BR.cx-23&&x<CASA_BR.cx+9&&z>CASA_BR.cz-11&&z<CASA_BR.cz+17)continue; // sem moitas/grama no lote da casa (quintal de terra)
    colorAt(x,z,y,ti.ny,c3);if(!(c3[1]>c3[2]*1.75&&c3[1]>=c3[0]*.82))continue;     // verde ou amarelo seco (não terra, rocha, areia)
    const t1=h2(i+31,j+13),far=Math.min(1,Math.hypot(x-px,z-pz)/c.R),sc=(k==='bush'?1.2+1.5*t1:.75+.65*t1)*(k==='bush'?1:1+.45*far),v=.85+.3*h2(i+5,j+77); // longe: touceira um pouco maior (cobre o chão com menos instâncias)
    O[n*4]=x;O[n*4+1]=y-.03;O[n*4+2]=z;O[n*4+3]=sc;
