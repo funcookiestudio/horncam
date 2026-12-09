@@ -19,7 +19,9 @@ const _pk0={eject};
 const pkT0=hs=>hs;
 function pkAmmo(){const d=PK.d;if(!PK.on||!d)return;const t=(window.FIST&&FIST.on)?'PUNHOS | LUZ '+(flashOn?'ON':'OFF'):d.n+' '+W.mag+'/'+W.res+' | '+(d.auto?(W.auto?'AUTO':'SEMI'):'SEMI')+' | LUZ '+(flashOn?'ON':'OFF');if(PK.hudS!==t){PK.hudS=t;ammoEl.textContent=t}}
 const PK_SIL={Usp45:1,Kriss:1,VSS:1}; // armas silenciadas: sem clarão e com tiro abafado
+let sfxN=0;
 function sfxPK(d){
+  if(d.rate<.075&&(sfxN++%3)){tn(170,60,.07,.5);return} // cadência alta (minigun, SMG): o estouro completo a cada 3º tiro; nos outros, só o estalo
   if(PK_SIL[d.k]){nz(.08,.6,1400,.3,3,.3);tn(240,90,.05,.35);return}
   if(d.t==='shotgun'){nz(.42,1,1800,.7,2.4,.6);nz(.12,.9,5200,.8,3,.3);tn(120,30,.28,1);nz(.9,.5,500,.8,1.6,.8);return}
   if(d.k==='Usp45'){sfx('shot',.3);return}

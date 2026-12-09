@@ -33,7 +33,12 @@ function spat(){if(!SPOS||typeof camera==='undefined')return null;
   return {a:att,p:pan}}
 function spOut(A,node){const sp=spat();if(sp&&A.createStereoPanner){const pn=A.createStereoPanner();pn.pan.value=sp.p;node.connect(pn);pn.connect(MB)}else node.connect(MB)}
 function sndAt(pos,fn,k){const old=SPOS;SPOS=pos?{x:pos.x,z:pos.z,k:k}:null;try{return fn()}finally{SPOS=old}}
-function nz(dur,gain,f,q,dec=3,rev=0,type='lowpass',when=0){const A=ac();if(!A)return;const n=A.sampleRate*dur|0,b=A.createBuffer(1,n,A.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,dec);
+// ruído com decaimento: 4 variações por (duração, decaimento) geradas uma vez e reutilizadas (antes cada tiro enchia dezenas de milhares de amostras)
+const NZC=new Map();
+function nzBuf(A,dur,dec){const k=dur+'|'+dec+'|'+A.sampleRate;let a=NZC.get(k);if(!a){a=[];NZC.set(k,a)}
+  if(a.length<4){const n=A.sampleRate*dur|0,b=A.createBuffer(1,n,A.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,dec);a.push(b);return b}
+  return a[Math.random()*4|0]}
+function nz(dur,gain,f,q,dec=3,rev=0,type='lowpass',when=0){const A=ac();if(!A)return;const b=nzBuf(A,dur,dec);
   const s=A.createBufferSource(),fl2=A.createBiquadFilter(),g=A.createGain();s.buffer=b;fl2.type=type;fl2.frequency.value=f;fl2.Q.value=q;{const sp=spat();g.gain.value=gain*SV*(sp?sp.a:1)}s.connect(fl2);fl2.connect(g);spOut(A,g);
   if(rev){const r=A.createGain();r.gain.value=rev;g.connect(r);r.connect(RV);}s.start(A.currentTime+when);}
 function tn(f0,f1,dur,gain,type='sine',when=0){const A=ac();if(!A)return;const o=A.createOscillator(),g=A.createGain(),t=A.currentTime+when;o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+dur);{const sp=spat();g.gain.setValueAtTime(Math.max(.0002,gain*SV*(sp?sp.a:1)),t)}g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g);spOut(A,g);o.start(t);o.stop(t+dur+.02);}
