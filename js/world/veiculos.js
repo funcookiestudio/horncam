@@ -106,6 +106,7 @@ function exit(quiet){
 V.exit=exit;
 function near(){let b=null,bd=4.2;for(const v of V.list){const d=Math.hypot(v.x-P.pos.x,v.z-P.pos.z)-v.l*.25;if(d<bd){bd=d;b=v}}return b}
 function toggle(){if(V.cur){exit();return true}const v=near();if(v){enter(v);return true}return false}
+V.toggle=toggle;V.near=near; // usados pelos botões de toque (touch-extras.js)
 addEventListener('keydown',e=>{
   if(typeof active==='undefined'||!active||GS.mode!=='play')return;
   if(e.code==='KeyG'&&!e.repeat&&toggle()){e.stopImmediatePropagation();e.preventDefault();return}
@@ -211,9 +212,9 @@ onFrame(dt=>{
   if(typeof active==='undefined'||!active||GS.mode!=='play'){if(EN)EN.g.gain.value=0;return}
   const v=V.cur;
   if(!v){if(EN)EN.g.gain.value=0;
-    const n=near();ui(n&&!PH.dead?'G — ENTRAR ('+n.d.n+')':'');return}
+    const n=near();ui(n&&!PH.dead?(isTouch?'':'G — ')+'ENTRAR ('+n.d.n+')':'');return}
   if(PH.dead){exit(true);return}
-  ui('G — SAIR   ·   V — CÂMERA');
+  ui(isTouch?'SAIR  ·  CÂMERA':'G — SAIR   ·   V — CÂMERA');
   gun.visible=false;if(typeof pkPivot!=='undefined')pkPivot.visible=false;
   if(FB.g)FB.g.visible=false;if(typeof FB_HELM!=='undefined')FB_HELM.visible=false;
   // órbita: o movimento do mouse gira a câmera em volta do carro e volta sozinho

@@ -20,6 +20,9 @@ function fbLoad(f){
     FB.mx=mx;FB.act={i:mx.clipAction(ci),w:mx.clipAction(cw),r:mx.clipAction(cr)};
     for(const k in FB.act){FB.act[k].play();FB.act[k].weight=k==='i'?1:0}
     mx.update(0);g.updateMatrixWorld(true);if(FB.head)FB.hh=Math.max(.8,FB.head.getWorldPosition(FB_V).y);if(FB.head)FB.hp0=FB.head.position.clone();if(FB.head)FB.hq0=FB.head.getWorldQuaternion(new THREE.Quaternion()).premultiply(g.quaternion.clone().invert());if(FB.head)helmAttach(FB_HELM,FB.head,g,(f==='little_boy_B'?1.2:f==='elder_Female_A'?1.62:1.78)/1.78);
+    // posição da câmera do EDITOR no espaço do corpo (cabeça em repouso + suporte do capacete): a pose da arma é gravada em relação ao corpo, então no jogo ela é convertida para a câmera por este ponto,
+    // e não pela câmera real (cuja altura/recuo em relação ao corpo muda com a escala do corpo) → arma e mãos ficam idênticas ao editor
+    FB.edCam=null;if(FB.head){const hm=mkHelmet();helmAttach(hm,FB.head,g,s);g.updateMatrixWorld(true);hm.userData.cam.getWorldPosition(FB_V);FB.edCam=g.worldToLocal(FB_V.clone());FB.head.remove(hm);if(FB.bn.upperarmL)FB.shY=FB.bn.upperarmL.getWorldPosition(FB_V).y}
     FB.warm=0;fbWarm()
   }).catch(e=>{console.warn('fp-body',e);FB.busy=null})}
 // capacete na cabeça (calota + suporte da câmera no lado direito): a câmera do jogo fica na lateral dele
@@ -60,18 +63,28 @@ onFrame(dt=>{
   FB.hid=true;FB_PROC().forEach(o=>o.visible=false);helm.visible=false;
   const g=FB.g,sp=Math.hypot(P.vel.x,P.vel.z)*(P.onGround?1:0),wk=Math.min(1,sp/.6),rn=Math.max(0,Math.min(1,(sp-3)/2));
   FB.act.i.weight=1-wk;FB.act.w.weight=wk*(1-rn);FB.act.r.weight=wk*rn;
-  FB.mx.update(dt*(sp>.6?Math.max(.6,Math.min(1.6,sp/2.4)):1));
+  // parado: a animação idle do corpo (respiração/balanço) fica congelada no 1º quadro, com arma ou relógio levantado; só andar/correr anima o corpo
+  // O mixer só reescreve um osso quando o valor da animação muda; congelada, ele para de reescrever e as curvaturas (coluna, antebraço do relógio, IK) acumulavam
+  // quadro a quadro (corpo se contorcendo). Parado: tira uma foto da pose do idle e restaura todos os ossos a cada quadro antes das curvaturas.
+  if(sp<.15){
+    if(!FB.snap){FB.act.i.weight=1;FB.act.w.weight=0;FB.act.r.weight=0;FB.act.i.time=0;FB.mx.update(1e-4);
+      FB.snap=[];FB.g.traverse(n=>{if(n.isBone)FB.snap.push([n,n.position.clone(),n.quaternion.clone(),n.scale.clone()])})}
+    else for(const b of FB.snap){b[0].position.copy(b[1]);b[0].quaternion.copy(b[2]);b[0].scale.copy(b[3])}
+  }else{FB.snap=null;FB.mx.update(dt*(sp>.6?Math.max(.6,Math.min(1.6,sp/2.4)):1))}
   // altura: a cabeça fica um pouco abaixo da câmera (agachar encolhe o corpo)
-  g.scale.y=Math.max(.55,Math.min(1.1,(P.eye-.12)/FB.hh));
-  g.position.set(P.pos.x,P.y,P.pos.z);g.rotation.y=P.camYaw;g.updateMatrixWorld(true);
+  const sy=Math.max(.55,Math.min(1,(P.eye-.12)/FB.hh));g.scale.set(1,sy,1); // braços com o mesmo comprimento do editor (senão o alcance muda e a mão/relógio saem do lugar); só agachar encolhe
+  g.position.set(P.pos.x,P.y+(FB.edCam?Math.max(0,camera.position.y-(P.y+sy*FB.edCam.y)):0),P.pos.z);g.rotation.y=P.camYaw; // o corpo sobe até o ponto da câmera do editor coincidir com a câmera (ombro→câmera igual ao editor)
+  g.updateMatrixWorld(true);
   // tronco acompanha a mira
   FB_AX.set(Math.cos(P.camYaw),0,-Math.sin(P.camYaw));
   const pit=Math.max(-1.3,Math.min(1.3,P.camPitch));fbBend(FB.sp0,pit*.45);fbBend(FB.sp1,pit*.35);
   if(FB.head&&FB.hp0)FB.head.position.copy(FB.hp0); // desfaz a trava de cabeça do quadro anterior: o corpo se alinha pela cabeça animada, sem acumular deslocamento
   g.updateMatrixWorld(true);
   // alinha: a cabeça (escondida) fica logo atrás da câmera, o peito aparece ao olhar para baixo
-  if(FB.head){FB.head.getWorldPosition(FB_V);
-    const bk=.04-PK_HELM[2]+.32*Math.max(0,-pit)/1.2; // olhando para baixo a cabeça recua e sai do campo de visão
+  if(FB.head&&FB.edCam){const ld=.32*Math.max(0,-pit)/1.2,W=g.localToWorld(FB.edCam.clone()); // o ponto onde o editor põe a câmera (no corpo) vai exatamente para a câmera (olhando para baixo o corpo recua)
+    g.position.x+=camera.position.x+Math.sin(P.camYaw)*ld-W.x;g.position.z+=camera.position.z+Math.cos(P.camYaw)*ld-W.z;g.updateMatrixWorld(true)}
+  else if(FB.head){FB.head.getWorldPosition(FB_V);
+    const bk=-PK_HELM[2]+.32*Math.max(0,-pit)/1.2; // (sem o +4 cm antigo: o corpo fica a mesma distância da câmera que no editor) olhando para baixo a cabeça recua e sai do campo de visão
     const sd=PK_HELM[0]; // a câmera fica na lateral esquerda do capacete
     g.position.x+=camera.position.x+Math.sin(P.camYaw)*bk-Math.cos(P.camYaw)*sd-FB_V.x;g.position.z+=camera.position.z+Math.cos(P.camYaw)*bk+Math.sin(P.camYaw)*sd-FB_V.z;g.updateMatrixWorld(true)}
   // cabeça e capacete travados na câmera: a animação de andar/correr balançava a cabeça 6-12 cm e a levava para a frente da lente, e o capacete (objeto solto) não acompanhava.
@@ -93,12 +106,15 @@ onFrame(dt=>{
       if(!FB.Ecam){g.updateMatrixWorld(true);pkPivot.updateMatrix();
         FB_E.set(P0.r[0],P0.r[1],P0.r[2]);FB_M[0].compose(FB_V3.set(P0.p[0],1.36+P0.p[1],P0.p[2]),FB_QQ.setFromEuler(FB_E),FB_V4.set(1,1,1));
         FB_M[1].multiplyMatrices(g.matrixWorld,FB_M[0]).multiply(FB_M[2].copy(pkPivot.matrix).invert()); // mundo da arma no editor
-        FB_E.set(0,P.camYaw,0);FB_M[2].compose(camera.position,FB_QQ.setFromEuler(FB_E),FB_V4.set(1,1,1)); // câmera sem inclinação (só o giro)
+        FB_E.set(0,P.camYaw,0);FB_M[2].compose(FB.edCam?g.localToWorld(FB.edCam.clone()):camera.position,FB_QQ.setFromEuler(FB_E),FB_V4.set(1,1,1)); // câmera sem inclinação (só o giro)
         FB.Ecam=FB_M[1].premultiply(FB_M[2].invert()).clone()}
       FB_M[0].copy(gun.matrix).multiply(FB_M[1].copy(FB.nom).invert()).multiply(FB.Ecam); // animação × pose do editor
       FB_M[0].decompose(gun.position,gun.quaternion,gun.scale);gun.updateMatrixWorld(true)}}
+  {const ax=vmAx(camera);if(ax<.999&&gun.parent){gun.position.x*=ax;gun.updateMatrixWorld(true)}} // proporção da tela: arma (e as mãos presas a ela) no mesmo ponto da tela que no editor
   FB.dd=0;const fp=FB.fp;fp.w=0;fp.tl=null;
   fp.fo=null;if(PK.rl&&PK.lhv&&PK.rp>.01){fp.tl=gun.localToWorld(PK.lhv.clone());fp.w=PK.rp;fp.fo=PK.fore?gun.localToWorld(PK.fore.clone()):null}
+  if(typeof MWT!=='undefined'&&MWT.apply)MWT.apply(gun,fp); // teste das animações MW (mw-test.js)
+  if(typeof WATCH!=='undefined'&&WATCH.arm)WATCH.arm(fp); // smartwatch (smartwatch.js): levantar o pulso leva a mão esquerda até a frente da câmera
   // Erro de alcance do editor: se a pose do editor pede uma mão fora do alcance do braço, no editor a mão fica onde o braço chega (não no ponto gravado).
   // Medimos esse erro uma vez por arma, com a arma exatamente na pose do editor, e o corpo passa a levar a mão até (ponto + erro), então a mão fica igual ao editor.
   if(!FB.sm&&FB.Ecam&&p.grp){const sv=gun.matrix.clone(),f0={w:0,tl:null,fo:null},rg=p.grp;

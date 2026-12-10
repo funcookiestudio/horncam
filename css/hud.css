@@ -38,3 +38,8 @@
 @keyframes so{0%{background:#000}100%{background:transparent}}
 
 @media (pointer:coarse){#ecg,#eeg{filter:none!important}}
+
+/* Interface "SÓ RELÓGIO" (padrão): ECG, EEG e identificação saem da tela, as informações ficam no smartwatch (smartwatch.js). Só o FPS (se ligado) continua. */
+body.hudw #hr,body.hudw #sn,body.hudw #id #pname,body.hudw #id .u,body.hudw #id br{display:none!important}
+#walert{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 22px);transform:translateX(-50%);z-index:6;display:none;pointer-events:none;font:bold 13px "Courier New",monospace;letter-spacing:.22em;color:#ff5a40;text-shadow:0 0 8px #000,0 0 14px #a00;animation:walert 1s steps(2) infinite}
+@keyframes walert{50%{opacity:.25}}

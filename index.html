@@ -36,7 +36,7 @@
   <div id="hr"><canvas id="ecg" width="300" height="68"></canvas></div>
   <div id="sn"><canvas id="eeg" width="300" height="68"></canvas><span id="snl">EEG</span></div>
   <div id="roster"></div>
-  <div id="id"><span id="pname">PLAYER</span><br>UNIT 4471<br><span id="fps"></span></div>
+  <div id="id"><span id="pname">PLAYER</span><br><span class="u">UNIT 4471</span><br><span id="fps"></span></div>
   <div id="feed"></div>
   <div id="bot"><span id="spd">WALK</span> | LANTERNA <span id="fl">OFF</span> | <span id="ammo">—</span></div>
 </div>
@@ -56,6 +56,15 @@
   <!-- esquerda: inclinar -->
   <div class="btn sm l" data-a="lq" style="--x:14px;--y:150px"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg><span>Q</span></div>
   <div class="btn sm l" data-a="le" style="--x:66px;--y:150px"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg><span>E</span></div>
+  <!-- extras: segundo botão de fogo (esquerda), zoom da luneta, veículo, atadura e calmante -->
+  <div class="btn l lg f2" id="btn-fire2" data-a="fire" style="--x:22px;--y:206px"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="1.5"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg><span>FOGO</span></div>
+  <div class="btn r sm ctx zb" data-a="zin" style="--x:240px;--y:112px"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5M11 8v6M8 11h6"/></svg><span>ZOOM +</span></div>
+  <div class="btn r sm ctx zb" data-a="zout" style="--x:240px;--y:166px"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5M8 11h6"/></svg><span>ZOOM −</span></div>
+  <div class="btn r ctx vb" id="btn-veh" style="--x:24px;--y:184px"><svg viewBox="0 0 24 24"><path d="M4 15v-3l2-5h12l2 5v3M4 15h16M4 15v3M20 15v3"/><circle cx="8" cy="15" r="1.2"/><circle cx="16" cy="15" r="1.2"/></svg><span id="vehLbl">ENTRAR</span></div>
+  <div class="btn r sm ctx vb" id="btn-cam" style="--x:176px;--y:196px"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="14" height="10" rx="2"/><path d="M17 11l4-2v6l-4-2"/></svg><span>CÂMERA</span></div>
+  <div class="btn xs t" data-a="band" style="--x:160px;--y:74px"><svg viewBox="0 0 24 24"><rect x="3" y="9" width="18" height="6" rx="3"/><path d="M10 9v6M14 9v6"/></svg><span>ATADURA</span></div>
+  <div class="btn xs t" data-a="pill" style="--x:208px;--y:74px"><svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="8" rx="4"/><path d="M12 8v8"/></svg><span>CALMANTE</span></div>
+  <div class="btn xs t" data-a="watch" style="--x:256px;--y:74px"><svg viewBox="0 0 24 24"><rect x="7" y="6" width="10" height="12" rx="3"/><path d="M9 6l1-3h4l1 3M9 18l1 3h4l1-3M12 10v3l2 1"/></svg><span>RELÓGIO</span></div>
   <div id="edgear" class="ed">⚙</div>
   <div id="edpanel" class="ed"><b>EDITAR BOTÕES</b><small>Arraste para mover · toque para selecionar · − / + muda o tamanho</small>
     <div class="row"><div class="eb" data-e="minus">−</div><div class="eb" data-e="plus">+</div><div class="eb" data-e="reset">RESETAR</div><div class="eb pri" data-e="save">SALVAR</div></div></div>
@@ -100,6 +109,7 @@
     <div class="row"><span>LENTE SUJA</span><input id="optlens" type="range" min="0" max="100" step="5"><span id="optlensv"></span></div>
     <p class="hint">Se o jogo ficar pesado, desligue REFLEXOS e SUJEIRA.</p>
     <h3 class="sec">JOGO</h3>
+    <div class="row"><span>INTERFACE</span><button id="opthud" type="button">SÓ RELÓGIO</button></div>
     <div class="row"><span>FPS</span><button id="optfps" type="button">DESLIGADO</button></div>
     <div class="row"><span>SANIDADE</span><button id="optsan" type="button">NORMAL</button></div>
     <div class="row"><span>VOZ</span><button id="optmic" type="button">DESLIGADO</button><button id="optmicp" type="button">OUVIR</button></div>
@@ -219,6 +229,9 @@ if(au)document.getElementById('sub').textContent='FPV · SALA DE AUTÓPSIA';if(w
 <script src="js/weapons/pack.js"></script>
 <script src="js/weapons/ballistics.js"></script>
 <script src="js/player/fp-body.js"></script>
+<script src="js/player/watch-model.js"></script>
+<script src="js/player/smartwatch.js"></script>
+<script src="js/weapons/mw-test.js"></script>
 <script src="js/weapons/scope.js"></script>
 <script src="js/world/cadaver.js"></script>
 <script src="js/audio/spatial.js"></script>
@@ -233,6 +246,7 @@ if(au)document.getElementById('sub').textContent='FPV · SALA DE AUTÓPSIA';if(w
 <script src="js/world/ual.js"></script>
 <script src="js/world/zombies.js"></script>
 <script src="js/world/veiculos.js"></script>
+<script src="js/ui/touch-extras.js"></script>
 <script src="js/world/loot.js"></script>
 <script src="js/world/trees-voxel.js"></script>
 <script src="js/pwa.js"></script>

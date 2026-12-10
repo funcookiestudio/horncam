@@ -2,7 +2,7 @@
 // ===== editor de layout dos botões (arrastar, redimensionar, salvar) =====
 (function(){
   const T=document.getElementById('touch'),KEY='horncam_layout_v2',btns=[...T.querySelectorAll('.btn')];
-  btns.forEach(b=>b.dataset.k=b.dataset.a||b.id);
+  btns.forEach(b=>b.dataset.k=b.id||b.dataset.a);
   const def={};btns.forEach(b=>def[b.dataset.k]={x:b.style.getPropertyValue('--x'),y:b.style.getPropertyValue('--y'),sz:''});
   const num=v=>parseFloat(v)||0,gv=(b,n)=>b.style.getPropertyValue(n);
   function apply(m){btns.forEach(b=>{const d=m[b.dataset.k];if(!d)return;b.style.setProperty('--x',d.x);b.style.setProperty('--y',d.y);
@@ -43,7 +43,7 @@
 
 // ===== botão de fogo também funciona como analógico de mira =====
 (function(){
-  const fb=document.querySelector('.btn[data-a="fire"]');let fp=null;
+  document.querySelectorAll('.btn[data-a="fire"]').forEach(fb=>{let fp=null;
   fb.addEventListener('pointerdown',e=>{fp={id:e.pointerId,x:e.clientX,y:e.clientY};try{fb.setPointerCapture(e.pointerId);}catch(_){}});
   fb.addEventListener('pointermove',e=>{
     if(!fp||e.pointerId!==fp.id)return;
@@ -51,4 +51,5 @@
     P.yaw-=dx*.0055*(window.SC_SENS||1);P.pitch=Math.max(-1.45,Math.min(1.45,P.pitch-dy*.0055*(window.SC_SENS||1)));
   });
   ['pointerup','pointercancel'].forEach(v=>fb.addEventListener(v,e=>{if(fp&&e.pointerId===fp.id)fp=null;}));
+  });
 })();

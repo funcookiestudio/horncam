@@ -87,7 +87,7 @@ const pm=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:TH
 const pool=new THREE.Mesh(pg,pm);pool.frustumCulled=false;pool.renderOrder=3;scene.add(pool);
 let acc=1,on=0;
 onFrame(dt=>{
-  const T=(typeof CY!=='undefined'?CY.t:18.5);on=T>=12?ss(17,17.12,T):1-ss(4.88,5,T); // acesas das 17h às 5h; entre 5h e 17h tudo apagado
+  const T=window.ILHA_CICLO?ILHA_CICLO.t:12;on=T>=12?ss(17,17.12,T):1-ss(4.88,5,T); // acesas das 17h às 5h; entre 5h e 17h tudo apagado
   hm.opacity=.9*on;hm.uniforms.uPx.value=innerHeight*.9;if(scene.fog)hm.uniforms.uFd.value=scene.fog.density;bm.color.setRGB(.14+.86*on,.13+.75*on,.11+.56*on); // multiplicado pela cor por instância (queimados ficam escuros)
   pm.uniforms.uO.value=.9*on;pool.visible=on>.02;if(scene.fog)pm.uniforms.uFd.value=scene.fog.density});
 window.POSTES={poles,spans:spans.length};

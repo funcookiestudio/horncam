@@ -30,7 +30,7 @@ function weaponUpdate(dt,sprint,sp,amp){
   W.rk*=Math.exp(-dt*14); W.rz*=Math.exp(-dt*12);
   fxTick(dt,sprint,sp);
   const a=0,s=W.sp,p=0; // mirar não move mais a arma/braços (W.ads só afeta precisão/zoom)
-  const bX=Math.cos(P.bobT)*.012*amp*(1-a*.8),bY=-Math.abs(Math.sin(P.bobT))*.014*amp*(1-a*.7),br=Math.sin(time*1.6)*.002*(1-a*.5);
+  const bX=Math.cos(P.bobT)*.012*amp*(1-a*.8),bY=-Math.abs(Math.sin(P.bobT))*.014*amp*(1-a*.7),br=0; // sem balanço de respiração parado (arma/relógio ficam firmes)
   gun.position.set(-.1*(1-.55*a)-.02*s+bX+cl((W.ly-P.yaw)*.25,.04),
     -.34+.115*a-.05*s+bY+br-P.landKick*1.2+cl((W.lp-P.pitch)*.25,.04),
     -.46+.05*a+.04*s+W.rz*(1-a*.5));

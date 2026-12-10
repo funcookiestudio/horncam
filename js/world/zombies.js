@@ -63,12 +63,12 @@ float zf(vec3 p){return zn(p)*.55+zn(p*2.1+3.7)*.3+zn(p*4.3+1.3)*.15;}
  base=mix(base,base*.22,rim*.85);base=mix(base,flesh,rip);
  float hem=smoothstep(.2,.0,hn)*(1.-sk)*smoothstep(.55,.75,n2);  // barra da calça esfiapada
  base=mix(base,base*.3,hem*.8);
- float bm=smoothstep(.32,.62,hn)*(1.-smoothstep(.9,1.,hn))*.75+.22;     // sangue: escorrido, mais no tronco e queixo
- float bl=smoothstep(.58,.66,zf(vec3(q.x*10.,q.y*3.2,q.z*10.)+uSeed.yxz))*bm;
- base=mix(base,vec3(.30,.025,.03)*(.55+.9*n2),bl*.92);
+ float bm=smoothstep(.32,.62,hn)*(1.-smoothstep(.9,1.,hn))*.55+.08;     // sangue: escorrido, mais no tronco e queixo
+ float bl=smoothstep(.66,.73,zf(vec3(q.x*10.,q.y*3.2,q.z*10.)+uSeed.yxz))*bm;
+ base=mix(base,vec3(.30,.025,.03)*(.55+.9*n2),bl*.7);
  for(int i=0;i<5;i++){if(uW[i].w<=0.)continue;float d=distance(vZp,uW[i].xyz)/uW[i].w;
    float core=1.-smoothstep(.32,.58,d),ring=smoothstep(.45,.8,d)*(1.-smoothstep(.95,1.5,d)),halo=1.-smoothstep(.0,1.4,d);
-   base=mix(base,vec3(.34,.04,.06),clamp(ring*.6+halo*.35,0.,1.));base=mix(base,vec3(.07,.0,.01),core);}
+   base=mix(base,vec3(.34,.04,.06),clamp(ring*.45+halo*.2,0.,1.));base=mix(base,vec3(.07,.0,.01),core);}
  diffuseColor.rgb=base;}
 `;
 function zShader(sh){const u=this.userData.zu;if(!u)return;

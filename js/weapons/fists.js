@@ -37,13 +37,13 @@ onFrame(dt=>{
 // braços: chamado por fp-body.js no lugar do IK da arma
 const FC=[new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3()];
 function fistArms(g){
-  const b=FB.bn;if(!b)return;const m=camera.matrixWorld.elements,Rr=FC[0].set(m[0],m[1],m[2]),U=FC[1].set(m[4],m[5],m[6]),F=FC[2].set(-m[8],-m[9],-m[10]),cp=camera.position;
+  const b=FB.bn;if(!b)return;const m=camera.matrixWorld.elements,Rr=FC[0].set(m[0],m[1],m[2]),U=FC[1].set(m[4],m[5],m[6]),F=FC[2].set(-m[8],-m[9],-m[10]),cp=camera.position,ax=vmAx(camera);
   const t=FIST.t>=0?Math.min(1,FIST.t/FIST.T):0,e=FIST.t>=0?Math.sin(Math.PI*Math.pow(t,.8)):0,bob=Math.sin(performance.now()*.0016)*.006;
   [['upperarmR','forearmR','handR',1,1],['upperarmL','forearmL','handL',-1,0]].forEach(([a,f,h,sx,idx])=>{
     if(b[a].userData.p0!==undefined)b[a].position.copy(b[a].userData.p0);
     const hit=FIST.t>=0&&FIST.h===idx,k=hit?e:-.08*e;
-    const T=new THREE.Vector3().copy(cp).addScaledVector(F,.40+.52*k).addScaledVector(Rr,sx*(.17-.07*k*(hit?1:0))).addScaledVector(U,-.17+.10*k+bob*sx);
-    const pole=new THREE.Vector3().copy(cp).addScaledVector(Rr,sx*.6).addScaledVector(U,-.55).addScaledVector(F,-.1);
+    const T=new THREE.Vector3().copy(cp).addScaledVector(F,.40+.52*k).addScaledVector(Rr,sx*ax*(.17-.07*k*(hit?1:0))).addScaledVector(U,-.17+.10*k+bob*sx);
+    const pole=new THREE.Vector3().copy(cp).addScaledVector(Rr,sx*ax*.6).addScaledVector(U,-.55).addScaledVector(F,-.1);
     rsIK(b[a],b[f],b[h],T,pole,.93,0);
     b[h].traverse(f2=>{if(f2===b[h]||!f2.isBone||!/Finger/.test(f2.name))return;if(f2.userData.rb===undefined)f2.userData.rb=f2.rotation[RS_CURL.ax];f2.rotation[RS_CURL.ax]=f2.userData.rb+(/Finger0/.test(f2.name)?-.9:-1.4)})});
 }

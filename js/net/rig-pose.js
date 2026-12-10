@@ -40,16 +40,21 @@ function rsHand(h,fore,rg,rx,ry,rz,side){
   fore.getWorldQuaternion(RS_QH);RS_QH.premultiply(RS_QT);fore.parent.getWorldQuaternion(RS_QG).invert();fore.quaternion.copy(RS_QG.multiply(RS_QH));fore.updateWorldMatrix(true,true);
   h.parent.getWorldQuaternion(RS_QH).invert();h.quaternion.copy(RS_QH.multiply(Qh));h.updateWorldMatrix(true,true)}
 // g: grupo do avatar (+X = direita, -Z = frente) · rg: grupo da arma (filho do ombro) · P: pose (pkPoseFor) · I: medidas da arma · T: tipo
+const RS_VM={ax:1,cx:0}; // só o editor altera (proporção da tela escolhida); jogo e jogadores remotos ficam em ax=1
 function rigHold(g,rg,bn,P,I,T,kick,rlp,fp){
   kick=kick||0;rlp=rlp||0;const long=T==='rifle'||T==='shotgun'||T==='sniper';
-  if(!fp){rg.position.set(P.p[0],P.p[1],P.p[2]+.05*kick);rg.rotation.set(P.r[0]+.04*kick-.1*rlp,P.r[1],P.r[2]-.35*rlp)}
+  if(!fp){rg.position.set(RS_VM.cx+(P.p[0]-RS_VM.cx)*RS_VM.ax,P.p[1],P.p[2]+.05*kick);rg.rotation.set(P.r[0]+.04*kick-.1*rlp,P.r[1],P.r[2]-.35*rlp)}
   g.updateMatrixWorld(true);if(fp)rg.updateMatrixWorld(true);
+  // relógio levantado: fp.wo (PK_WATCH.ar) manda no braço esquerdo, misturado pela fração fp.w
+  const wo=fp&&fp.wo&&fp.w>.001?fp.wo:null,wk=wo?Math.min(1,fp.w):0,mx=(a,b)=>a+(b-a)*wk;
   // ombros: deslocamento ajustável (P.sh = [Dx,Dy,Dz, Ex,Ey,Ez], metros no espaço do corpo; editor de pose)
   {const sh=P.sh;[[bn.upperarmR,0],[bn.upperarmL,3]].forEach(([b,o])=>{
     if(b.userData.p0===undefined)b.userData.p0=b.position.clone();
     b.position.copy(b.userData.p0);
     if(sh&&(sh[o]||sh[o+1]||sh[o+2])){b.updateWorldMatrix(true,false);const w0=b.getWorldPosition(RS_V[0]).clone(),z=g.localToWorld(RS_V[1].set(0,0,0)).clone();
-      w0.add(g.localToWorld(RS_V[1].set(sh[o],sh[o+1],sh[o+2])).sub(z));b.position.copy(b.parent.worldToLocal(w0));b.updateWorldMatrix(false,true)}})}
+      w0.add(g.localToWorld(RS_V[1].set(sh[o],sh[o+1],sh[o+2])).sub(z));b.position.copy(b.parent.worldToLocal(w0));b.updateWorldMatrix(false,true)}})
+    // relógio levantado: o ombro esquerdo vai para um ponto fixo do espaço da câmera (igual no editor e no jogo, não importa onde o corpo está)
+    if(wo&&wo.sc&&wo.cam){const b=bn.upperarmL;b.updateWorldMatrix(true,false);const w0=b.getWorldPosition(RS_V[0]).clone(),w1=wo.cam.localToWorld(new THREE.Vector3(wo.sc[0]*(wo.ax||1),wo.sc[1],wo.sc[2]));w0.lerp(w1,wk);b.position.copy(b.parent.worldToLocal(w0));b.updateWorldMatrix(false,true)}}
   const gl=(x,y,z)=>rg.localToWorld(RS_V[3].set(x,y,z)).clone();
   const TR=gl(P.rh[0],.05+P.rh[1],P.rh[2]);
   let f;
@@ -58,16 +63,19 @@ function rigHold(g,rg,bn,P,I,T,kick,rlp,fp){
   else f=[-.012,.05,I.muzzleZ*.25];
   let TL=gl(f[0]+P.lh[0],f[1]+P.lh[1],f[2]+P.lh[2]);
   if(fp&&fp.so){const z=rg.localToWorld(new THREE.Vector3()),o=v=>rg.localToWorld(v.clone()).sub(z);TR.add(o(fp.so[0]));TL.add(o(fp.so[1]))} // 1ª pessoa: pontos da pose + erro de alcance do editor (a mão fica onde ficava no editor, sempre alcançável)
+  if(fp&&fp.dl)TL.add(fp.dl);if(fp&&fp.dr)TR.add(fp.dr); // teste MW: deslocamento extra das mãos
   if(fp){if(fp.tl&&fp.w>.001){let q=fp.tl;if(fp.fo){const k=1-Math.min(1,fp.tl.distanceTo(fp.fo)/.15);if(k>0)q=fp.tl.clone().addScaledVector(TL.clone().sub(fp.fo),k)} // perto do ponto parado: usa o ponto da pose gravada (alcançável)
     TL.lerp(q,fp.w)}}
   else if(rlp>.05)TL.lerp(rg.parent.localToWorld(RS_V[3].set(-.14,-.34,-.18)).clone(),rlp); // bolsa do colete no corpo (espaço do ombro), alcançável por qualquer personagem
   const pol=(sx,e)=>g.localToWorld(new THREE.Vector3(sx*e[0],e[1],e[2])),bm=P.rc[0];
-  const sw=P.sw||[0,0];rsIK(bn.upperarmR,bn.forearmR,bn.handR,TR,pol(1,P.el),bm,-sw[0]);rsIK(bn.upperarmL,bn.forearmL,bn.handL,TL,pol(-1,P.ell),bm,sw[1]);
-  rsTwist(bn.forearmR,bn.handR,P.tw[0]);rsTwist(bn.forearmL,bn.handL,P.tw[1]);
+  // relógio levantado (fp.wo = PK_WATCH.ar: cotovelo/asa/torção/mão do braço esquerdo): mistura com a pose da arma conforme fp.w
+  const sw=P.sw||[0,0],ellv=P.ell,swL=wo?mx(sw[1],wo.sw):sw[1],twL=wo?mx(P.tw[1],wo.tw):P.tw[1];
+  rsIK(bn.upperarmR,bn.forearmR,bn.handR,TR,pol(1,P.el),bm,-sw[0]);rsIK(bn.upperarmL,bn.forearmL,bn.handL,TL,(wo&&wo.ep&&wo.cam)?pol(-1,ellv).lerp(wo.cam.localToWorld(new THREE.Vector3(wo.ep[0]*(wo.ax||1),wo.ep[1],wo.ep[2])),wk):pol(-1,ellv),bm,swL);
+  rsTwist(bn.forearmR,bn.handR,P.tw[0]);rsTwist(bn.forearmL,bn.handL,twL);
   RS_T[0]=TR;RS_T[1]=TL;
   RS_MISS[0]=bn.handR.getWorldPosition(RS_MV).distanceTo(TR);RS_MISS[1]=bn.handL.getWorldPosition(RS_MV).distanceTo(TL); // quanto cada mão ficou longe do ponto da pose (braço curto demais)
   if(P.rh[6])rsHand(bn.handR,bn.forearmR,rg,P.rh[3],P.rh[4],P.rh[5],1);
-  if(P.lh[6])rsHand(bn.handL,bn.forearmL,rg,P.lh[3],P.lh[4],P.lh[5],1);
+  if(wo&&wo.hr&&wo.hr[3]&&wk>.6)rsHand(bn.handL,bn.forearmL,rg,wo.hr[0],wo.hr[1],wo.hr[2],1);else if(P.lh[6])rsHand(bn.handL,bn.forearmL,rg,P.lh[3],P.lh[4],P.lh[5],1);
   // dedos: [polegar, demais] em rad (negativo fecha)
   [[bn.handR,P.dr],[bn.handL,P.dl]].forEach(([h,d])=>h.traverse(f2=>{if(f2===h||!f2.isBone||!/Finger/.test(f2.name))return;
     if(f2.userData.rb===undefined)f2.userData.rb=f2.rotation[RS_CURL.ax];

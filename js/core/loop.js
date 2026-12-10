@@ -21,7 +21,7 @@ function tick(){
   t0=performance.now();expo(dt);{let on=0;for(const L of RL)if(!(L.off&&L.fz<=0))on++;AMB+=((RL.length?on/RL.length:1)-AMB)*(1-Math.exp(-dt*3));}
   hemi.intensity=MAP.day?MAP.day.hemi:(.04+.31*AMB)*EXPO; rim.intensity=(.15+.35*AMB)*EXPO;
   if(!idleMenu)lampTick(dt);perfTimes.lighting=performance.now()-t0;
-  post.uniforms.time.value=time;
+  post.uniforms.time.value=time;post.uniforms.wr.value=(typeof WATCH!=='undefined')?Math.min(1,WATCH.r):0;
   t0=performance.now();
   // Acumula estatísticas dos dois passes (cena + pós-processamento), em vez de medir apenas o último.
   renderer.info.reset();

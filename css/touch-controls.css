@@ -10,10 +10,12 @@
 .btn.xs{--sz:40px;font-size:8px}
 .btn.ctx{display:none;border-color:rgba(255,220,120,.9);background:rgba(70,55,15,.5)}
 .btn.ctx.show{display:flex}
+.btn.lg.f2{--sz:64px}
+.btn.zb,.btn.vb{border-color:rgba(140,210,255,.9);background:rgba(15,45,70,.5)}
 .r{right:calc(var(--x) + env(safe-area-inset-right,0px));bottom:calc(var(--y) + env(safe-area-inset-bottom,0px))}
 .l{left:calc(var(--x) + env(safe-area-inset-left,0px));bottom:calc(var(--y) + env(safe-area-inset-bottom,0px))}
 .t{right:calc(var(--x) + env(safe-area-inset-right,0px));top:calc(var(--y) + env(safe-area-inset-top,0px))}
-@media (max-height:340px){.btn{--sz:48px}.btn.lg{--sz:68px}.btn.sm{--sz:40px}.btn.xs{--sz:36px}}
+@media (max-height:340px){.btn.lg.f2{--sz:58px}.btn{--sz:48px}.btn.lg{--sz:68px}.btn.sm{--sz:40px}.btn.xs{--sz:36px}}
 .editing .btn.ctx{display:flex}
 .editing .btn{border-style:dashed;cursor:move}
 .btn.sel{outline:2px dashed #ffd24a;outline-offset:4px}
