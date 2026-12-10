@@ -72,8 +72,8 @@ onFrame(dt=>{
     else for(const b of FB.snap){b[0].position.copy(b[1]);b[0].quaternion.copy(b[2]);b[0].scale.copy(b[3])}
   }else{FB.snap=null;FB.mx.update(dt*(sp>.6?Math.max(.6,Math.min(1.6,sp/2.4)):1))}
   // altura: a cabeça fica um pouco abaixo da câmera (agachar encolhe o corpo)
-  const sy=Math.max(.55,Math.min(1,(P.eye-.12)/FB.hh));g.scale.set(1,sy,1); // braços com o mesmo comprimento do editor (senão o alcance muda e a mão/relógio saem do lugar); só agachar encolhe
-  g.position.set(P.pos.x,P.y+(FB.edCam?Math.max(0,camera.position.y-(P.y+sy*FB.edCam.y)):0),P.pos.z);g.rotation.y=P.camYaw; // o corpo sobe até o ponto da câmera do editor coincidir com a câmera (ombro→câmera igual ao editor)
+  const ued=FB.edCam&&!(typeof PH!=='undefined'&&PH.dead),sy=ued?1:Math.max(.55,Math.min(1,(P.eye-.12)/FB.hh));g.scale.set(1,sy,1); // agachado: o corpo mantém o tamanho e desce junto com a câmera (a arma e os braços ficam como no editor; as pernas afundam no chão) // braços com o mesmo comprimento do editor (senão o alcance muda e a mão/relógio saem do lugar); só agachar encolhe
+  g.position.set(P.pos.x,P.y+(ued?camera.position.y-(P.y+sy*FB.edCam.y):0),P.pos.z);g.rotation.y=P.camYaw; // o corpo sobe até o ponto da câmera do editor coincidir com a câmera (ombro→câmera igual ao editor)
   g.updateMatrixWorld(true);
   // tronco acompanha a mira
   FB_AX.set(Math.cos(P.camYaw),0,-Math.sin(P.camYaw));
@@ -112,7 +112,7 @@ onFrame(dt=>{
       FB_M[0].decompose(gun.position,gun.quaternion,gun.scale);gun.updateMatrixWorld(true)}}
   {const ax=vmAx(camera);if(ax<.999&&gun.parent){gun.position.x*=ax;gun.updateMatrixWorld(true)}} // proporção da tela: arma (e as mãos presas a ela) no mesmo ponto da tela que no editor
   FB.dd=0;const fp=FB.fp;fp.w=0;fp.tl=null;
-  fp.fo=null;if(PK.rl&&PK.lhv&&PK.rp>.01){fp.tl=gun.localToWorld(PK.lhv.clone());fp.w=PK.rp;fp.fo=PK.fore?gun.localToWorld(PK.fore.clone()):null}
+  fp.fo=null;if(PK.rl&&PK.lhv&&PK.rp>.01&&!(typeof MWT!=='undefined'&&MWT.game&&MWT.anim)){fp.tl=gun.localToWorld(PK.lhv.clone());fp.w=PK.rp;fp.fo=PK.fore?gun.localToWorld(PK.fore.clone()):null}
   if(typeof MWT!=='undefined'&&MWT.apply)MWT.apply(gun,fp); // teste das animações MW (mw-test.js)
   if(typeof WATCH!=='undefined'&&WATCH.arm)WATCH.arm(fp); // smartwatch (smartwatch.js): levantar o pulso leva a mão esquerda até a frente da câmera
   // Erro de alcance do editor: se a pose do editor pede uma mão fora do alcance do braço, no editor a mão fica onde o braço chega (não no ponto gravado).

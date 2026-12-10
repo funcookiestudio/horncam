@@ -55,11 +55,11 @@ function edWatch(){ED.wg=null;const fa=ED.bn&&ED.bn.forearmL,hd=ED.bn&&ED.bn.han
   const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');x.fillStyle='#04080a';x.fillRect(0,0,128,128);x.strokeStyle='#3cdc78';x.lineWidth=7;x.beginPath();x.arc(64,64,58,0,Math.PI*2);x.stroke();x.fillStyle='#f2f6f4';x.font='bold 34px monospace';x.textAlign='center';x.textBaseline='middle';x.fillText('16:42',64,60);x.font='bold 11px monospace';x.fillStyle='#8fa59a';x.fillText('VIDA 100',64,88);
   const tex=new THREE.CanvasTexture(c),M=watchModelBuild(fa,hd,tex);fa.add(M.g);M.g.quaternion.copy(M.g.userData.q).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),Math.PI));ED.wg=M}
 // com o relógio levantado, gira o antebraço em torno do próprio eixo até o visor olhar para a câmera (igual ao jogo)
-function edWatchRoll(){const M=ED.wg;if(!M||!ED.helm)return;const fa=ED.bn.forearmL,hd=ED.bn.handL,A0=fa.getWorldPosition(new THREE.Vector3()),A1=hd.getWorldPosition(new THREE.Vector3()).sub(A0).normalize();
+function edWatchRoll(){const M=ED.wg;if(!M||!ED.helm)return;watchTilt(M,ED.helm.userData.cam.position,0);const fa=ED.bn.forearmL,hd=ED.bn.handL,A0=fa.getWorldPosition(new THREE.Vector3()),A1=hd.getWorldPosition(new THREE.Vector3()).sub(A0).normalize();
   M.face.updateWorldMatrix(true,false);const X=M.face.getWorldPosition(new THREE.Vector3()),N=new THREE.Vector3(0,0,1).transformDirection(M.face.matrixWorld),T=ED.helm.userData.cam.getWorldPosition(new THREE.Vector3()).sub(X);
   N.addScaledVector(A1,-N.dot(A1));T.addScaledVector(A1,-T.dot(A1));if(N.lengthSq()<1e-6||T.lengthSq()<1e-6)return;
   const ang=Math.atan2(A1.dot(N.clone().cross(T)),N.dot(T)),qw=new THREE.Quaternion().setFromAxisAngle(A1,ang),pq=new THREE.Quaternion();fa.parent.getWorldQuaternion(pq);
-  fa.quaternion.premultiply(pq.clone().invert().multiply(qw).multiply(pq));fa.updateMatrixWorld(true)}
+  fa.quaternion.premultiply(pq.clone().invert().multiply(qw).multiply(pq));fa.updateMatrixWorld(true);watchTilt(M,ED.helm.userData.cam.getWorldPosition(new THREE.Vector3()),1)}
 // ---- personagem ----
 function loadChar(f){
   ED.char=f;const tok=++ED.tok;$('ld').style.display='flex';
@@ -97,6 +97,12 @@ function saveHelm(){try{localStorage.setItem('iod_helm',JSON.stringify(PK_HELM))
 function saveWatch(){try{localStorage.setItem('iod_watch',JSON.stringify(PK_WATCH))}catch(e){}upExport()}
 function upExport(){const t=$('ex');if(t)t.value=JSON.stringify(Object.assign({},ED.edits,{_helm:PK_HELM,_watch:PK_WATCH}),null,0)}
 function flUp(){if(ED.fl&&ED.pose&&ED.pose.fl)ED.fl.position.set(ED.pose.fl[0],ED.pose.fl[1],ED.pose.fl[2])}
+// seções do painel que podem ser ocultadas (clique no título; o estado fica salvo no navegador)
+const FOLD=(()=>{try{return JSON.parse(localStorage.getItem('iod_pose_fold')||'{}')}catch(e){return {}}})();
+function foldKey(h){return h.dataset.fk||(h.dataset.fk=h.textContent.replace(/^[▾▸]\s*/,'').trim())}
+function foldApply(root){root.querySelectorAll('h2').forEach(h=>{const k=foldKey(h),c=!!FOLD[k];h.textContent=(c?'▸ ':'▾ ')+k;h.classList.toggle('fold',c);
+  for(let n=h.nextElementSibling;n&&n.tagName!=='H2';n=n.nextElementSibling)n.style.display=c?'none':''})}
+function foldSet(c){document.querySelectorAll('#pn h2').forEach(h=>{FOLD[foldKey(h)]=c});try{localStorage.setItem('iod_pose_fold',JSON.stringify(FOLD))}catch(e){};foldApply($('pn'))}
 function buildSliders(){flUp();
   const box=$('sl');box.textContent='';
   for(const s of SL){
@@ -108,7 +114,7 @@ function buildSliders(){flUp();
       r.oninput=()=>{A_[i]=+r.value;o.textContent=(+r.value).toFixed(2);if(k==='helm'){if(ED.helm)helmUpdate(ED.helm);saveHelm();return}
         if((k==='rh'||k==='lh')&&i>=3&&i<=5&&!ED.pose[k][6]){ED.pose[k][6]=1;const cb=box.querySelector('input[data-f="'+k+'"]');if(cb)cb.checked=true}  // mexeu na rotação: liga sozinho
         if(k==='fl')flUp();save()};row.append(r,o)}
-    box.appendChild(row)}}
+    box.appendChild(row)}foldApply(box)}
 function panel(){
   const p=$('pn');
   p.innerHTML='<h1>EDITOR DE POSE</h1><div class="hint">Arraste para girar a câmera · roda = zoom · clique numa bolinha (punho, cotovelo, ombro) e arraste as setas X (vermelha) Y (verde) Z (azul). Os ajustes valem no jogo (neste navegador) e podem ser exportados abaixo.</div>'+
@@ -117,6 +123,10 @@ function panel(){
    '<h2>RELÓGIO (pulso esquerdo levantado)</h2><div><button id="bwt">RELÓGIO LEVANTADO</button><button id="bwm">AJUSTAR: PC</button></div><div id="wsl"></div><div class="hint">BRAÇO (vale para PC e celular, medido a partir da câmera, igual no jogo): arraste as bolinhas do cotovelo e do ombro esquerdos ou use os controles. A rotação da mão liga sozinha ao mexer.</div><div id="asl"></div><div class="hint">Com o relógio levantado, arraste a bolinha da mão esquerda (ou use os controles) e veja o resultado em "VISÃO DA CÂMERA". Posição = onde a mão fica em relação à câmera.</div>'+
    '<h2>TESTE</h2><div><button id="bk">TIRO</button><button id="brl">RECARGA</button><button id="bg">PONTOS/SETAS</button><button id="ban">ANIMAÇÃO</button><button id="bpip" class="on">VISÃO DA CÂMERA</button><button id="basp">TELA 16:9</button><button id="bsk">ESQUELETO</button><button id="bhm">OCULTAR MALHA</button></div><div id="sl"></div>'+
    '<h2>EXPORTAR</h2><div><button id="bcp">COPIAR</button><button id="brs">RESETAR ESTA ARMA</button><button id="bra">LIMPAR TUDO</button></div><textarea id="ex" readonly></textarea><div class="hint">Cole o texto copiado no chat para eu gravar como padrão do jogo.</div>';
+  p.insertAdjacentHTML('afterbegin','<div class="hint" style="margin:0 0 6px"><button id="bfo">OCULTAR TODAS AS SEÇÕES</button><button id="bfs">MOSTRAR TODAS</button></div>');
+  $('bfo').onclick=()=>foldSet(true);$('bfs').onclick=()=>foldSet(false);
+  p.addEventListener('click',e=>{const h=e.target.closest&&e.target.closest('h2');if(!h)return;const k=foldKey(h);FOLD[k]=!FOLD[k];try{localStorage.setItem('iod_pose_fold',JSON.stringify(FOLD))}catch(x){};foldApply(h.parentElement.id==='sl'?$('sl'):p)});
+  foldApply(p);
   const sc_=$('sc');CHARS.forEach(c=>{const o=document.createElement('option');o.value=c.f;o.textContent=c.n;sc_.appendChild(o)});sc_.onchange=()=>loadChar(sc_.value);
   const sw=$('sw');PK_DEFS.forEach(d=>{const o=document.createElement('option');o.value=d.k;o.textContent=d.n+' ('+d.t+')';if(d.k===ED.key)o.selected=true;sw.appendChild(o)});sw.onchange=()=>loadGun(sw.value);
   const wsl=()=>{const b=$('wsl');b.textContent='';[['frente (+ = longe)',0,.05,1],['lado (+ = direita)',1,-.8,.8],['altura (+ = acima)',2,-.8,.8]].forEach(([lab,i,mn,mx])=>{const row=document.createElement('div');row.className='row';const l=document.createElement('label');l.textContent=lab;const r=document.createElement('input');r.type='range';r.min=mn;r.max=mx;r.step=.005;r.value=PK_WATCH[ED.wm][i];const o=document.createElement('output');o.textContent=(+r.value).toFixed(3);r.oninput=()=>{PK_WATCH[ED.wm][i]=+r.value;o.textContent=(+r.value).toFixed(3);saveWatch()};row.append(l,r,o);b.appendChild(row)})};

@@ -57,8 +57,12 @@ function pkPoseFor(key,t,I){
 
 // Pose do relógio levantado (1ª pessoa): ponto da mão esquerda em relação à câmera [frente, direita, cima] em metros. pc = teclado/mouse · tc = celular.
 // Editor: pose.html > RELÓGIO (guarda em localStorage 'iod_watch'; para valer para todos, exporte e cole aqui).
-const PK_WATCH={pc:[0.2,0.025,0.02],tc:[0.135,0.02,-0.025],ar:{ep:[0.125,-1.649,0.926],sc:[-0.485,-0.342,0.034],sw:2.2,tw:0.91,hr:[1.2434,-0.6116,1.6034,1]}}; // ar = braço esquerdo, tudo no espaço da CÂMERA (igual no editor e no jogo): ep ponto do cotovelo · sc ombro · sw asa · tw torção · hr mão [rotX,rotY,rotZ,ligado]
-try{const w=JSON.parse(localStorage.getItem('iod_watch')||'null');if(w){if(Array.isArray(w.pc)&&w.pc.length===3)PK_WATCH.pc=w.pc.map(Number);if(Array.isArray(w.tc)&&w.tc.length===3)PK_WATCH.tc=w.tc.map(Number);if(w.ar&&Array.isArray(w.ar.ep)&&Array.isArray(w.ar.sc)&&Array.isArray(w.ar.hr))PK_WATCH.ar={ep:w.ar.ep.map(Number),sc:w.ar.sc.map(Number),sw:+w.ar.sw||0,tw:+w.ar.tw||0,hr:w.ar.hr.map(Number)}}}catch(e){}
+const PK_WATCH={pc:[0.2,0.125,0.02],tc:[0.135,0.1,-0.025],ar:{ep:[0.125,-1.649,0.926],sc:[-0.385,-0.342,0.034],sw:2.2,tw:0.91,hr:[1.2434,-0.6116,1.6034,1]}}; // ar = braço esquerdo, tudo no espaço da CÂMERA (igual no editor e no jogo): ep ponto do cotovelo · sc ombro · sw asa · tw torção · hr mão [rotX,rotY,rotZ,ligado]
+try{const w=JSON.parse(localStorage.getItem('iod_watch')||'null');if(w){if(Array.isArray(w.pc)&&w.pc.length===3)PK_WATCH.pc=w.pc.map(Number);if(Array.isArray(w.tc)&&w.tc.length===3)PK_WATCH.tc=w.tc.map(Number);if(w.ar&&Array.isArray(w.ar.ep)&&Array.isArray(w.ar.sc)&&Array.isArray(w.ar.hr))PK_WATCH.ar={ep:w.ar.ep.map(Number),sc:w.ar.sc.map(Number),sw:+w.ar.sw||0,tw:+w.ar.tw||0,hr:w.ar.hr.map(Number)}
+  // migração única: relógio mais para a direita da tela (centralizar): mão (PC +10 cm, celular +8 cm) e ombro +10 cm nos ajustes já salvos
+  if(w&&localStorage.getItem('iod_watch_dx')!=='1'){PK_WATCH.pc[1]+=.1;PK_WATCH.tc[1]+=.08;PK_WATCH.ar.sc[0]+=.1;localStorage.setItem('iod_watch',JSON.stringify(PK_WATCH))}
+  localStorage.setItem('iod_watch_dx','1');
+}}catch(e){}
 // compensação de proporção da tela: FOV vertical fixo (80°) → janela mais estreita que 16:9 tem FOV horizontal menor; os deslocamentos laterais do viewmodel são multiplicados por ax (igual no jogo e no editor)
 function vmAx(c){const a=(c&&c.aspect)||window.ED_ASP||16/9;return Math.min(1,a/(16/9))}
 function pkWatchCam(c){Object.defineProperty(PK_WATCH.ar,'cam',{value:c,writable:true,configurable:true,enumerable:false});Object.defineProperty(PK_WATCH.ar,'ax',{value:vmAx(c),writable:true,configurable:true,enumerable:false});return PK_WATCH.ar} // ax: janela mais estreita que 16:9 encolhe o FOV horizontal; o deslocamento lateral é reduzido igual para o relógio cair no mesmo lugar da tela que no editor // câmera de referência (não entra no JSON salvo/exportado)

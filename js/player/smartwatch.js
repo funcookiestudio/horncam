@@ -117,7 +117,7 @@ function wBuild(){
   fa.updateWorldMatrix(true,false);
   const M=watchModelBuild(fa,hd,WATCH.tex,(g,pos)=>wArmR(fa,hd,fa.localToWorld(pos.clone())));const g=M.g,face=M.face,len=M.len;WATCH.armR=M.Rw;
   fa.add(g);WATCH.g=g;WATCH.face=face;WATCH.bone=fa;WATCH.len=len;wSetRoll(WATCH.roll)}
-function wSetRoll(r){WATCH.roll=r;if(!WATCH.g)return;const q=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),r);WATCH.g.quaternion.copy(WATCH.g.userData.q).multiply(q)}
+function wSetRoll(r){WATCH.roll=r;if(!WATCH.g)return;const q=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),r);WATCH.g.quaternion.copy(WATCH.g.userData.q).multiply(q);WATCH.g.userData.q0=null}
 // ---------- levantar o pulso: alvo da mão esquerda (chamado de fp-body.js antes do IK) ----------
 const W_FW=new THREE.Vector3(),W_RT=new THREE.Vector3(),W_UP=new THREE.Vector3(),W_A0=new THREE.Vector3(),W_A1=new THREE.Vector3(),W_N=new THREE.Vector3(),W_T=new THREE.Vector3(),W_X=new THREE.Vector3();
 WATCH.arm=function(fp){
@@ -134,16 +134,20 @@ onFrame(dt=>{
   WATCH.g.visible=FB.g.visible;if(!FB.g.visible)return;
   const now=performance.now();if(now-WATCH.last>(WATCH.r>.1?110:1000)){WATCH.last=now;wDraw()}
   if(WATCH.r>.02&&WATCH.face){ // gira o antebraço em torno do próprio eixo até o mostrador olhar para a câmera
-    const fa=FB.bn.forearmL,hd=FB.bn.handL;fa.getWorldPosition(W_A0);hd.getWorldPosition(W_A1);W_A1.sub(W_A0).normalize();
-    WATCH.face.getWorldPosition(W_X);W_N.set(0,0,1).transformDirection(WATCH.face.matrixWorld);W_T.copy(camera.position).sub(W_X);
-    W_N.addScaledVector(W_A1,-W_N.dot(W_A1));W_T.addScaledVector(W_A1,-W_T.dot(W_A1));
-    if(W_N.lengthSq()>1e-6&&W_T.lengthSq()>1e-6){const ang=Math.atan2(W_A1.dot(W_N.clone().cross(W_T)),W_N.dot(W_T));FB_AX.copy(W_A1);fbBend(fa,ang*WATCH.r)}
+    const fa=FB.bn.forearmL,hd=FB.bn.handL;watchTilt(WATCH,camera.position,0); // tira a inclinação do quadro anterior antes de calcular o giro do antebraço
+    // o mostrador está fora do eixo do antebraço: girar muda a direção até a câmera, então uma única volta não chega; repete até convergir (o editor converge quadro a quadro, o jogo recomeça a pose a cada quadro)
+    for(let it=0;it<8;it++){fa.getWorldPosition(W_A0);hd.getWorldPosition(W_A1);W_A1.sub(W_A0).normalize();
+      WATCH.face.updateWorldMatrix(true,false);WATCH.face.getWorldPosition(W_X);W_N.set(0,0,1).transformDirection(WATCH.face.matrixWorld);W_T.copy(camera.position).sub(W_X);
+      W_N.addScaledVector(W_A1,-W_N.dot(W_A1));W_T.addScaledVector(W_A1,-W_T.dot(W_A1));
+      if(!(W_N.lengthSq()>1e-6&&W_T.lengthSq()>1e-6))break;
+      const ang=Math.atan2(W_A1.dot(W_N.clone().cross(W_T)),W_N.dot(W_T))*(it?1:WATCH.r);if(Math.abs(ang)<.002)break;FB_AX.copy(W_A1);fbBend(fa,ang)}
+    watchTilt(WATCH,camera.position,WATCH.r);
     // endireita o texto: gira só o mostrador em torno da própria normal até o "cima" do canvas coincidir com o "cima" da tela
     camera.updateMatrixWorld(true);const ce=camera.matrixWorld.elements;W_UP.set(ce[4],ce[5],ce[6]);
     WATCH.face.updateWorldMatrix(true,false);W_N.set(0,0,1).transformDirection(WATCH.face.matrixWorld);W_T.set(0,1,0).transformDirection(WATCH.face.matrixWorld);
     W_UP.addScaledVector(W_N,-W_UP.dot(W_N)).normalize();W_T.addScaledVector(W_N,-W_T.dot(W_N)).normalize();
     const er=Math.atan2(W_N.dot(W_T.clone().cross(W_UP)),W_T.dot(W_UP));WATCH.face.rotation.z+=er*Math.min(1,dt*14)}
-  else if(WATCH.face)WATCH.face.rotation.z*=.85});
+  else if(WATCH.face){WATCH.face.rotation.z*=.85;if(WATCH.g)watchTilt(WATCH,camera.position,0)}});
 // ---------- controles ----------
 addEventListener('keydown',e=>{if(e.code==='KeyT'&&!e.repeat&&typeof active!=='undefined'&&active&&GS.mode==='play')WATCH.tgt=1;
   if(WATCH.r>.3&&WATCH.tgt&&!(window.VEH&&VEH.cur)){

@@ -30,8 +30,8 @@ function rsIK(top,mid,end,T,pole,bm,sw){
 const RS_CURL={ax:'z',v:-1.0};
 const RS_QH=new THREE.Quaternion(),RS_QG=new THREE.Quaternion(),RS_E=new THREE.Euler(),RS_QD=new THREE.Quaternion(),RS_QT=new THREE.Quaternion(),RS_A=new THREE.Vector3(),RS_B=new THREE.Vector3();
 // mão girada em 3 eixos em relação à arma (base: dedos para a frente, -Z). O antebraço gira (torção) para acompanhar e o punho absorve o resto, como um braço de verdade.
-function rsHand(h,fore,rg,rx,ry,rz,side){
-  rg.getWorldQuaternion(RS_QG);RS_E.set(rx,ry+side*Math.PI/2,rz,'YXZ');RS_QH.setFromEuler(RS_E);const Qh=RS_QG.multiply(RS_QH).clone();
+function rsHand(h,fore,rg,rx,ry,rz,side,qx){
+  rg.getWorldQuaternion(RS_QG);RS_E.set(rx,ry+side*Math.PI/2,rz,'YXZ');RS_QH.setFromEuler(RS_E);const Qh=RS_QG.multiply(RS_QH).clone();if(qx)Qh.premultiply(qx); // qx: giro extra em espaço do mundo (teste MW)
   // torção do antebraço: parte da rotação desejada que gira em torno do eixo cotovelo→punho
   h.getWorldQuaternion(RS_QD);RS_QD.invert().premultiply(Qh);          // delta = Qh * Qc^-1 (mundo)
   h.getWorldPosition(RS_A);fore.getWorldPosition(RS_B);RS_A.sub(RS_B).normalize();
@@ -74,12 +74,12 @@ function rigHold(g,rg,bn,P,I,T,kick,rlp,fp){
   rsTwist(bn.forearmR,bn.handR,P.tw[0]);rsTwist(bn.forearmL,bn.handL,twL);
   RS_T[0]=TR;RS_T[1]=TL;
   RS_MISS[0]=bn.handR.getWorldPosition(RS_MV).distanceTo(TR);RS_MISS[1]=bn.handL.getWorldPosition(RS_MV).distanceTo(TL); // quanto cada mão ficou longe do ponto da pose (braço curto demais)
-  if(P.rh[6])rsHand(bn.handR,bn.forearmR,rg,P.rh[3],P.rh[4],P.rh[5],1);
-  if(wo&&wo.hr&&wo.hr[3]&&wk>.6)rsHand(bn.handL,bn.forearmL,rg,wo.hr[0],wo.hr[1],wo.hr[2],1);else if(P.lh[6])rsHand(bn.handL,bn.forearmL,rg,P.lh[3],P.lh[4],P.lh[5],1);
+  if(P.rh[6]||(fp&&fp.qr))rsHand(bn.handR,bn.forearmR,rg,P.rh[3],P.rh[4],P.rh[5],1,fp&&fp.qr);
+  if(wo&&wo.hr&&wo.hr[3]&&wk>.6)rsHand(bn.handL,bn.forearmL,rg,wo.hr[0],wo.hr[1],wo.hr[2],1);else if(P.lh[6]||(fp&&fp.ql))rsHand(bn.handL,bn.forearmL,rg,P.lh[3],P.lh[4],P.lh[5],1,fp&&fp.ql);
   // dedos: [polegar, demais] em rad (negativo fecha)
-  [[bn.handR,P.dr],[bn.handL,P.dl]].forEach(([h,d])=>h.traverse(f2=>{if(f2===h||!f2.isBone||!/Finger/.test(f2.name))return;
+  [[bn.handR,P.dr,fp&&fp.cr],[bn.handL,P.dl,fp&&fp.cl]].forEach(([h,d,c])=>h.traverse(f2=>{if(f2===h||!f2.isBone||!/Finger/.test(f2.name))return;
     if(f2.userData.rb===undefined)f2.userData.rb=f2.rotation[RS_CURL.ax];
-    f2.rotation[RS_CURL.ax]=f2.userData.rb+(/Finger0/.test(f2.name)?d[0]:d[1])}))}
+    const th=/Finger0/.test(f2.name);f2.rotation[RS_CURL.ax]=f2.userData.rb+(th?d[0]:d[1])+(c?(th?c[0]:c[1]):0)}))}
 
 // Capacete com a câmera no ombro direito (o mesmo da 1ª pessoa e dos outros jogadores): preso ao OSSO da cabeça do modelo 3D, então acompanha cada movimento dela.
 // Cria em metros para um adulto de 1,78 m (frente = -Z, câmera na lateral esquerda); helmAttach põe o capacete na cabeça do personagem e prende no osso.
