@@ -112,7 +112,7 @@ onFrame(dt=>{
       FB_M[0].decompose(gun.position,gun.quaternion,gun.scale);gun.updateMatrixWorld(true)}}
   {const ax=vmAx(camera);if(ax<.999&&gun.parent){gun.position.x*=ax;gun.updateMatrixWorld(true)}} // proporção da tela: arma (e as mãos presas a ela) no mesmo ponto da tela que no editor
   FB.dd=0;const fp=FB.fp;fp.w=0;fp.tl=null;
-  fp.fo=null;if(PK.rl&&PK.lhv&&PK.rp>.01&&!(typeof MWT!=='undefined'&&MWT.game&&MWT.anim)){fp.tl=gun.localToWorld(PK.lhv.clone());fp.w=PK.rp;fp.fo=PK.fore?gun.localToWorld(PK.fore.clone()):null}
+  fp.fo=null;if(PK.rl&&PK.lhv&&PK.rp>.01&&!PK.mwR){fp.tl=gun.localToWorld(PK.lhv.clone());fp.w=PK.rp;fp.fo=PK.fore?gun.localToWorld(PK.fore.clone()):null}
   if(typeof MWT!=='undefined'&&MWT.apply)MWT.apply(gun,fp); // teste das animações MW (mw-test.js)
   if(typeof WATCH!=='undefined'&&WATCH.arm)WATCH.arm(fp); // smartwatch (smartwatch.js): levantar o pulso leva a mão esquerda até a frente da câmera
   // Erro de alcance do editor: se a pose do editor pede uma mão fora do alcance do braço, no editor a mão fica onde o braço chega (não no ponto gravado).

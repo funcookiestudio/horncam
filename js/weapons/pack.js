@@ -31,6 +31,7 @@ function shoot(){
   if(!PK.on||(window.FIST&&FIST.on))return;
   const d=PK.d;if(PK.rl||PK.sw>=0||W.mag<=0)return;
   if(d.t==='minigun'&&PK.spin<.8)return;
+  if(typeof MWT!=='undefined'&&MWT.game&&PK.key==='AK47'&&!PK.rl)MWT.play('fire1'); // AK-47: movimento do disparo do MW
   W.mag--;W.cd=d.rate;W.rk+=d.rk*.8;W.rz+=d.rk*1.3;W.fl=PK_SIL[d.k]?0:.05;W.bs++;
   P.pitch=Math.min(1.45,P.pitch+d.rk*.3);P.yaw+=(Math.random()-.5)*d.rk*.25;
   sfxPK(d);pkAmmo();NET.send(PK_SIL[d.k]?{t:'sh',s:1}:{t:'sh'});
@@ -42,9 +43,9 @@ function shoot(){
 function reload(){
   if(!PK.on||(window.FIST&&FIST.on))return;
   const d=PK.d;if(PK.rl||PK.sw>=0||W.mag>=d.cap||W.res<=0||PH.dead)return;
-  PK.rl=true;PK.rt=0;PK.rA=false;W.trig=false;
+  PK.rl=true;PK.rt=0;PK.rA=false;W.trig=false;PK.mwR=false;
   PK.rT=d.t==='pistol'?1.5:d.t==='smg'?1.8:d.t==='lmg'?3.6:d.t==='sniper'?2.6:d.t==='minigun'?3.5:d.p0?2:(PK.p&&PK.p.mag?2.1:2.4);
-  if(typeof MWT!=='undefined'&&MWT.game&&MWT.data&&PK.key==='AK47'){const nm=W.mag<=0?'reload_empty':'reload';MWT.play(nm);PK.rT=MWT.data.a[nm].g.length/MWT.data.fps[nm]}} // AK-47: recarga com a animação do MW (tecla M liga/desliga)
+  if(typeof MWT!=='undefined'&&MWT.game&&MWT.data&&PK.key==='AK47'){const nm=W.mag<=0?'reload_empty':'reload';MWT.play(nm);PK.mwR=true;PK.mwE=MWT.data.a[nm].ev||{out:99,in:99};PK.rT=MWT.data.a[nm].g.length/MWT.data.fps[nm]}} // AK-47: recarga com a animação do MW (tecla M liga/desliga)
 function toggleMode(){if(!PK.on)return;if(!PK.d.auto){feed(PK.d.n+': SÓ TIRO SEMI');return}W.auto=!W.auto;{const l=document.getElementById('modeLbl');if(l)l.textContent=W.auto?'AUTO':'SEMI'}sfx('rel');PK.hudS='';pkAmmo()}
 eject=function(){_pk0.eject();if(PK.on){const s=shells[(shi-1+shells.length)%shells.length];s.m.scale.setScalar(PK.d.t==='shotgun'?2.6:PK.d.t==='sniper'?1.8:PK.d.t==='pistol'?.9:1.2)}};
 // ---- equipar ----
@@ -56,7 +57,7 @@ function pkApply(slot){
   pkPivot.add(p.grp);if(p.mag)p.mag.position.set(0,0,0);p.mag&&(p.mag.visible=true);
   const a=PK.ammo[key]||(PK.ammo[key]={mag:d.cap,res:d.res,auto:d.auto});
   if(window.FIST&&FIST.on)FIST.on=false;
-  PK.on=true;PK.slot=slot;PK.key=key;PK.d=d;PK.p=p;PK.rl=false;PK.spin=0;W.rl=false;
+  PK.on=true;PK.slot=slot;PK.key=key;PK.d=d;PK.p=p;PK.rl=false;PK.mwR=false;PK.spin=0;W.rl=false;if(typeof MWT!=='undefined'&&MWT.game&&key==='AK47')MWT.play('draw_first');else if(typeof MWT!=='undefined')MWT.anim=null;
   W.mag=a.mag;W.res=a.res;W.auto=d.auto?a.auto:false;
   pkPivot.visible=true;pkPivot.position.copy(PK_GRIP);
   {const f=pkPoseFor(key,d.t,p.info).fl,x=f[0]+PK_GRIP.x,y=f[1]+PK_GRIP.y+(d.oy||0),z=f[2]+PK_GRIP.z; // lanterna da arma (posição ajustada no editor de pose)
@@ -120,22 +121,22 @@ function pkUpdate(dt){
     const magPos=(I.magPos?I.magPos.clone():new THREE.Vector3(0,.02,0));magPos.y=I.magBottom||magPos.y;magPos.add(PK_GRIP);
     if(p.mag){
       const out=ss(.14,.4,u),inn=ss(.56,.8,u);
-      magVis=!(u>.42&&u<.54);magOff=u<.5?-.22*out:-.22*(1-inn);
+      magVis=!(u>.42&&u<.54)||(typeof MWT!=='undefined'&&!!PK.mwR);magOff=u<.5?-.22*out:-.22*(1-inn);
       const magH=magPos.clone();magH.y+=magOff;magH.z+=u<.5?.03*out:0; // a mão acompanha o pente ao sacar e ao encaixar
       lhv=fore.clone().lerp(magPos,ss(0,.16,u)).lerp(magH,ss(.14,.2,u)).lerp(d.t==='minigun'?PK_POUCH_MG:PK_POUCH,ss(.4,.52,u)).lerp(magH,ss(.52,.72,u)).lerp(fore,ss(.82,1,u));
-      p.mag.position.set(0,magOff,u<.5?.03*out:0);
-      if(u>=.42&&!PK.rA){PK.rA=true;sfx('rel')}}
+      if(!PK.mwR)p.mag.position.set(0,magOff,u<.5?.03*out:0);
+      if((PK.mwR?MWT.t>=PK.mwE.out:u>=.42)&&!PK.rA){PK.rA=true;sfx('rel')}}
     else{ // sem carregador separado: mão leva munição à câmara/janela, arma inclina
       lhv=fore.clone().lerp(d.t==='minigun'?PK_POUCH_MG:PK_POUCH,ss(0,.3,u)).lerp(fore.clone().add(d.t==='minigun'?new THREE.Vector3(.01,.02,.04):new THREE.Vector3(.01,-.03,.2)),ss(.35,.7,u)).lerp(fore,ss(.8,1,u));
       if(u>=.5&&!PK.rA){PK.rA=true;sfx('ins')}}
     if(p.mag)p.mag.visible=magVis;
-    if(u>=.78&&!PK.rB){PK.rB=true;const need=d.cap-W.mag,take=Math.min(need,W.res);W.mag+=take;W.res-=take;sfx('ins');pkAmmo()}
-    if(PK.rt>=PK.rT){PK.rl=false;PK.rB=false;if(p.mag){p.mag.position.set(0,0,0);p.mag.visible=true}pkAmmo()}
+    if((PK.mwR?MWT.t>=PK.mwE.in:u>=.78)&&!PK.rB){PK.rB=true;const need=d.cap-W.mag,take=Math.min(need,W.res);W.mag+=take;W.res-=take;sfx('ins');pkAmmo()}
+    if(PK.rt>=PK.rT){PK.rl=false;PK.mwR=false;PK.rB=false;if(p.mag){p.mag.position.set(0,0,0);p.mag.visible=true}pkAmmo()}
     rx=-.2;rz=-.28}
   else PK.rB=false;
   PK.rp+=((PK.rl?1:0)-PK.rp)*k(9);
   PK.lhv=lhv;pkLH(lhv||fore,rx*PK.rp,rz*PK.rp);
-  if(PK.rl&&!(typeof MWT!=='undefined'&&MWT.game&&MWT.anim)){gun.rotation.z+=-.3*PK.rp;gun.rotation.x+=.18*PK.rp;gun.position.x+=.02*PK.rp;gun.position.y+=.04*PK.rp}
+  if(PK.rl&&!PK.mwR){gun.rotation.z+=-.3*PK.rp;gun.rotation.x+=.18*PK.rp;gun.position.x+=.02*PK.rp;gun.position.y+=.04*PK.rp}
   // mira: leva a linha de mira para a altura da mira da MK4
   pkPivot.position.y=PK_GRIP.y+(d.oy||0);
   // pose do editor (pose.html) na 1ª pessoa: o quanto a posição da arma no corpo (p) foi mexida em relação à pose padrão do tipo desloca a arma na tela (some ao mirar)
