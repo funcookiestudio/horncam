@@ -30,17 +30,54 @@ for(const c of vchunks)spatialInsert(spatialVoxels,c,c.min.x,c.max.x,c.min.z,c.m
 const spatialStats={solidCells:spatialSolids.size,voxelCells:spatialVoxels.size,solidCandidates:0,voxelCandidates:0,raycasts:0,raycastObjects:0};
 function spatialRaycast(raycaster,objects,recursive=false){
   spatialStats.raycasts++;spatialStats.raycastObjects+=objects.length;
-  return raycaster.intersectObjects(objects,recursive);
+  if(recursive)return raycaster.intersectObjects(objects,true);
+  // Descarte rápido por esfera, limitado ao alcance do raio (o three só olha o alcance DEPOIS de testar os triângulos).
+  // Instanciados (árvores, postes): esferas das instâncias guardadas; só as que o raio toca são testadas. Terreno da ilha: pela altura do chão, não por triângulo.
+  const O=raycaster.ray.origin,D=raycaster.ray.direction,far=raycaster.far,out=[];let terr=null;
+  for(let k=0;k<objects.length;k++){const o=objects[k];
+    if(o.userData.terr){terr=o;continue}
+    if(srOwn(o)){raycaster.intersectObject(o,false,out);continue}
+    if(o.isInstancedMesh){const c=srInst(o);if(!c.n||!srHit(c.x,c.y,c.z,c.r,O,D,far))continue;
+      const S=c.S,g0=o.geometry,bs0=g0.boundingSphere;g0.boundingSphere=c.u; // lotes de decoração (instancing.js) guardam na geometria a esfera do lote; aqui vale a da peça
+      try{for(let i=0;i<c.n;i++){const j=i*4;if(S[j+3]<=0||!srHit(S[j],S[j+1],S[j+2],S[j+3],O,D,far))continue;
+        o.getMatrixAt(i,SR_M);SR_T.matrixWorld.multiplyMatrices(o.matrixWorld,SR_M);SR_T.geometry=o.geometry;SR_T.material=o.material;SR_L.length=0;SR_T.raycast(raycaster,SR_L);
+        for(const h of SR_L){h.instanceId=i;h.object=o;out.push(h)}}}finally{g0.boundingSphere=bs0}
+      continue}
+    srSphere(o,SR_S);if(srHit(SR_S[0],SR_S[1],SR_S[2],SR_S[3],O,D,far))raycaster.intersectObject(o,false,out)}
+  if(terr){const h=srGround(O,D,far,terr);if(h)out.push(h)}
+  if(out.length>1)out.sort((a,b)=>a.distance-b.distance);
+  return out;
 }
+const SR_M=new THREE.Matrix4(),SR_T=new THREE.Mesh(),SR_L=[],SR_S=new Float64Array(4),SR_V=new THREE.Vector3(),SR_C=new WeakMap();
+function srHit(x,y,z,r,O,D,far){const dx=x-O.x,dy=y-O.y,dz=z-O.z;let t=dx*D.x+dy*D.y+dz*D.z;t=t<0?0:t>far?far:t;const ex=dx-D.x*t,ey=dy-D.y*t,ez=dz-D.z*t;return ex*ex+ey*ey+ez*ez<=r*r}
+// objeto com teste próprio (voxels) ou sem esfera confiável: não passa pelo descarte rápido
+function srOwn(o){return !o.isMesh||o.isSkinnedMesh||!o.geometry||(o.isInstancedMesh?!o.userData.ib&&o.raycast!==THREE.InstancedMesh.prototype.raycast:o.raycast!==THREE.Mesh.prototype.raycast)}
+function srSphere(o,S){const g=o.geometry;if(!g.boundingSphere)g.computeBoundingSphere();const b=g.boundingSphere;SR_V.copy(b.center).applyMatrix4(o.matrixWorld);S[0]=SR_V.x;S[1]=SR_V.y;S[2]=SR_V.z;S[3]=b.radius*o.matrixWorld.getMaxScaleOnAxis()+1e-3}
+// refaz só quando a malha instanciada muda (instanceMatrix.version sobe quando uma árvore é cortada, por exemplo)
+function srInst(o){let c=SR_C.get(o);const v=o.instanceMatrix.version,e=o.matrixWorld.elements;
+  if(c&&c.v===v&&c.n===o.count&&c.g===o.geometry&&c.e0===e[0]&&c.e12===e[12]&&c.e13===e[13]&&c.e14===e[14])return c;
+  const n=o.count,g=o.geometry;if(!g.boundingSphere)g.computeBoundingSphere();const b=o.userData.ib?o.userData.ib.unit:g.boundingSphere,S=new Float64Array(n*4),bb=new THREE.Box3(),m=new THREE.Matrix4();
+  for(let i=0;i<n;i++){o.getMatrixAt(i,m);m.premultiply(o.matrixWorld);SR_V.copy(b.center).applyMatrix4(m);const s=m.getMaxScaleOnAxis(),r=s>1e-4?b.radius*s+1e-3:0,j=i*4;S[j]=SR_V.x;S[j+1]=SR_V.y;S[j+2]=SR_V.z;S[j+3]=r;
+    if(r){bb.expandByPoint(SR_V.addScalar(r));bb.expandByPoint(SR_V.addScalar(-2*r))}}
+  c={v,n,g,S,u:b,e0:e[0],e12:e[12],e13:e[13],e14:e[14],x:0,y:0,z:0,r:0};if(!bb.isEmpty()){const s=bb.getBoundingSphere(new THREE.Sphere());c.x=s.center.x;c.y=s.center.y;c.z=s.center.z;c.r=s.radius}
+  SR_C.set(o,c);return c}
+// terreno: anda pelo raio comparando com a altura do chão e refina o ponto por bisseção
+function srGround(O,D,far,obj){const gf=typeof ILHA!=='undefined'&&ILHA.rawGround;if(!gf)return null;
+  const L=Math.min(far,600),n=Math.max(1,Math.min(60,Math.ceil(L/6))),un=t=>{const y=O.y+D.y*t;return y<gf(O.x+D.x*t,O.z+D.z*t,y)};let a=0;
+  if(un(0))return null;
+  for(let i=1;i<=n;i++){let c=L*i/n;if(!un(c)){a=c;continue}
+    for(let k=0;k<10;k++){const m=(a+c)/2;if(un(m))c=m;else a=m}
+    return{distance:c,point:new THREE.Vector3(O.x+D.x*c,O.y+D.y*c,O.z+D.z*c),object:obj,face:{a:0,b:0,c:0,normal:new THREE.Vector3(0,1,0),materialIndex:0},faceIndex:0}}
+  return null}
 
 // geração da malha: greedy meshing (só faces expostas, fundidas em retângulos); faces recém-expostas ficam mais claras
 // Fila de reconstrução de malha: várias marteladas/explosões no mesmo chunk viram UM rebuild, e o trabalho é espalhado entre quadros
 // (orçamento por quadro, mais perto da câmera primeiro). Os dados de voxel/colisão já estão atualizados na hora; só a malha chega alguns quadros depois.
-const RBQ=new Set(),RB_BUDGET=5;
+const RBQ=new Set(),RB_BUDGET=5; // em rajada na mesma peça, a malha é refeita no máx. a cada 70 ms (140 no celular): antes era a cada bala
 function rebuildTick(){
   if(!RBQ.size)return;const t0=performance.now(),cp=camera.position;
-  do{let best=null,bd=1e18;for(const c of RBQ){const dx=(c.min.x+c.max.x)*.5-cp.x,dz=(c.min.z+c.max.z)*.5-cp.z,d=dx*dx+dz*dz;if(d<bd){bd=d;best=c}}
-    RBQ.delete(best);rebuild(best);lvDirty(best)}while(RBQ.size&&performance.now()-t0<RB_BUDGET)}
+  do{let best=null,bd=1e18;for(const c of RBQ){if(c.rbN>t0)continue;const dx=(c.min.x+c.max.x)*.5-cp.x,dz=(c.min.z+c.max.z)*.5-cp.z,d=dx*dx+dz*dz;if(d<bd){bd=d;best=c}}
+    if(!best)return;RBQ.delete(best);rebuild(best);best.rbN=t0+(isTouch?140:70);lvDirty(best)}while(RBQ.size&&performance.now()-t0<RB_BUDGET)}
 function rebuild(c){
   if(c.ib)hideVox(c);
   if(c.mesh){const i=hitMeshes.indexOf(c.mesh);if(i>=0)hitMeshes.splice(i,1);scene.remove(c.mesh);c.mesh.geometry.dispose();c.mesh=null}

@@ -2,9 +2,9 @@
 // ---------- Pré-aquecimento: compila shaders dos efeitos de tiro antes do 1º disparo ----------
 function warmup(){
   try{
-    const objs=[fl,...(typeof DOORWARM!=='undefined'?DOORWARM:[]),...((TRC||tracerInit(),TRC).map(t=>t.m)),...shells.map(q=>q.m),...decals,...sparks.map(q=>q.m)];
+    const objs=[fl,...(typeof DOORWARM!=='undefined'?DOORWARM:[]),...((TRC||tracerInit(),TRC).map(t=>t.m)),shellIM,...decals,sparkIM];
     const old=objs.map(o=>o.visible);
-    objs.forEach(o=>o.visible=true);
+    objs.forEach(o=>o.visible=true);shellIM.count=sparkIM.count=1;
     const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:PT,color:0x6a6c6a,transparent:true,opacity:.45,depthWrite:false}));
     sp.frustumCulled=false;scene.add(sp);
     decMat('m',0x808080);decMat('s',0x808080);bxInit(); // materiais de chunk de decor e marcas da explosão: criados sob demanda → compilavam no 1º tiro/explosão
@@ -19,7 +19,7 @@ function warmup(){
     if(renderer.compile)renderer.compile(scene,camera);
     renderer.render(scene,camera);
     renderer.setRenderTarget(null);
-    objs.forEach((o,i)=>o.visible=old[i]);bxo.forEach((o,i)=>o.visible=bxv[i]);
+    objs.forEach((o,i)=>o.visible=old[i]);shellIM.count=sparkIM.count=0;bxo.forEach((o,i)=>o.visible=bxv[i]);
     // a luz do clarão do tiro (fl) muda o nº de luzes pontuais (15 ↔ 14) e três recompila os programas por isso: compila as duas variantes agora
     renderer.setRenderTarget(rt);renderer.render(scene,camera);renderer.setRenderTarget(null);
     scene.remove(sp);sp.material.dispose();vw.forEach(m=>scene.remove(m));FXWARM=false;fxRender();

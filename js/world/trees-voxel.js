@@ -39,10 +39,16 @@ function convert(t){
   const grp=new THREE.Group();grp.position.set(t.x,t.y,t.z);
   cm.quaternion.setFromEuler(new THREE.Euler(t.tx,t.yaw,t.tz));cm.scale.set(t.sx,t.sy,t.sz);cm.receiveShadow=true;cm.castShadow=true;
   grp.add(cm);scene.add(grp);t.cm=cm;t.grp=grp;t.ch=c;return c}
-// ---- teste de tiro contra troncos ainda inteiros (instâncias não estão na lista de acertos): converte a árvore atingida ----
+// ---- teste de raio contra troncos ainda inteiros (instâncias não estão na lista de acertos) ----
+// Converter um tronco em voxels custa caro (travava ao atirar em rajada e até ao passar perto de uma árvore). Agora o tronco inteiro responde como um cilindro
+// (acerto barato: faísca e fumaça) e só vira voxel com bala, perto do jogador, a partir do 2º acerto (1º se for escopeta ou arma de precisão), e no máximo uma árvore a cada 200 ms.
+const CONV_R=isTouch?30:45,TOBJ=new THREE.Object3D();let convT=0;
+function mayConvert(t){const n=performance.now();t.hits=(t.hits||0)+1;if(n<convT)return false;
+  const k=typeof PK!=='undefined'&&PK.d?PK.d.t:'';if(t.hits<2&&k!=='shotgun'&&k!=='sniper')return false;
+  if(Math.hypot(t.x-P.pos.x,t.z-P.pos.z)>CONV_R)return false;convT=n+200;return true}
 const KEYS=new Set();
-function hitTrees(o,d,L,objs){
-  const grid=TR().grid;if(!grid)return;
+function hitTrees(o,d,L,objs,bullet){
+  const grid=TR().grid;if(!grid)return null;let best=null,bt=null;
   const n=Math.max(1,Math.ceil(L/6));KEYS.clear();
   for(let i=0;i<=n;i++){const t=L*i/n;KEYS.add(Math.floor((o.x+d.x*t)/8)+','+Math.floor((o.z+d.z*t)/8))}
   const dx=d.x,dz=d.z,a=dx*dx+dz*dz;
@@ -53,10 +59,17 @@ function hitTrees(o,d,L,objs){
       const qx=px+dx*tt,qz=pz+dz*tt,qy=o.y+d.y*tt-t.y;
       if(qy<-.1||qy>H)continue;
       if(qx*qx+qz*qz>Math.pow(rad(t,Math.min(1,Math.max(0,qy/H)))+.12,2))continue;
-      const c=convert(t);if(c.mesh&&objs.indexOf(c.mesh)<0)objs.push(c.mesh)}}}
+      // ponto de entrada no cilindro
+      const r=rad(t,Math.min(1,Math.max(0,qy/H)))+.02,b=px*dx+pz*dz,cc=px*px+pz*pz-r*r,q=b*b-a*cc;if(cc<=0||q<0||a<1e-8)continue;
+      const ti=(-b-Math.sqrt(q))/a;if(ti<0||ti>L||(best&&best.distance<=ti))continue;
+      const y=o.y+d.y*ti;if(y<t.y-.1||y>t.y+H)continue;
+      const p=new V(o.x+dx*ti,y,o.z+dz*ti);bt=t;best={distance:ti,point:p,object:TOBJ,face:{a:0,b:0,c:0,normal:new V((p.x-t.x)/r,0,(p.z-t.z)/r).normalize(),materialIndex:0},faceIndex:0}}}
+  if(best&&bullet&&mayConvert(bt)){const c=convert(bt);if(c.mesh&&objs.indexOf(c.mesh)<0)objs.push(c.mesh);return null}
+  return best}
 {const _sr=spatialRaycast;spatialRaycast=function(rc,objs,rec){
-  if(TR()&&isFinite(rc.far))hitTrees(rc.ray.origin,rc.ray.direction,Math.min(rc.far,90),objs);
-  return _sr(rc,objs,rec)}}
+  const th=TR()&&isFinite(rc.far)?hitTrees(rc.ray.origin,rc.ray.direction,Math.min(rc.far,90),objs,!!rc.bullet):null,hs=_sr(rc,objs,rec);
+  if(th){let i=0;while(i<hs.length&&hs[i].distance<=th.distance)i++;hs.splice(i,0,th)}
+  return hs}}
 // ---- quebra: se alguma fatia do tronco ficou sem voxel, a parte de cima tomba ----
 function sever(t){
   const c=t.ch;if(!c||t.fell||!c.a)return;

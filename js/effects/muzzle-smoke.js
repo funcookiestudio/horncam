@@ -11,10 +11,10 @@
     if(shot){smoke=Math.min(3.5,smoke+(W.cd>.5?1.7:1.2));acc=1}      // cada tiro estende a fumaça (máx. ~3,5 s)
     if(smoke<=0)return;smoke-=dt;
     // fluxo contínuo: muitas partículas pequenas, translúcidas e sobrepostas a cada quadro (forma uma coluna, não bolinhas separadas)
-    acc+=dt*(isTouch?32:58)*Math.min(1,smoke/1.6);
+    acc+=dt*(isTouch?16:40)*Math.min(1,smoke/1.6);
     fl.getWorldPosition(P3);camera.getWorldDirection(F3);
     for(let k=0;acc>=1&&k<3;k++,acc-=1){
       const n=F3.clone().multiplyScalar(.18).addScaledVector(UP,.12);
-      puff(P3.clone().addScaledVector(F3,R2(0,.03)),n,R2(.09,.16)*(shot?1.5:1),0xdcdcd8,R2(1.3,2),R2(.08,.14)*Math.min(1,.45+smoke/3),0)}
+      puff(P3.clone().addScaledVector(F3,R2(0,.03)),n,R2(.09,.16)*(shot?1.5:1),0xdcdcd8,R2(1.3,2),R2(.08,.14)*(isTouch?1.6:1.3)*Math.min(1,.45+smoke/3),0)}
   });
 })();

@@ -47,19 +47,29 @@ const bolt=bx(.006,.02,.05,.0265,.04,.01,MT(0x6b6f73,.4,.6));
 Object.assign(W,{bs:0,bt:0,bk:0,lock:false,st:0,lk:false,ex:0});
 // cartuchos
 const shells=[],sgm=new THREE.CylinderGeometry(.0045,.0045,.03,6),smm=MT(0xb08a3a,.35,.8);
-for(let i=0;i<14;i++){const m=new THREE.Mesh(sgm,smm);m.visible=false;scene.add(m);shells.push({m,v:new THREE.Vector3(),w:new THREE.Vector3(),life:0});}
+// desenho em lote: 1 draw call para todas (antes 1 por cápsula/faísca). `m` guarda posição/rotação/escala/visible e não vai para a cena
+const SHN=isTouch?32:48;
+for(let i=0;i<SHN;i++){const m=new THREE.Object3D();m.visible=false;shells.push({m,v:new THREE.Vector3(),w:new THREE.Vector3(),life:0,gy:0,hit:false,rest:false});}
+function mkLot(g,mt,n){const im=new THREE.InstancedMesh(g,mt,n);im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);im.frustumCulled=false;im.count=0;im.visible=false;scene.add(im);return im}
+function lotDraw(im,L){let n=0;for(const q of L)if(q.m.visible){q.m.updateMatrix();im.setMatrixAt(n++,q.m.matrix)}
+  im.count=n;im.visible=n>0;if(n){im.instanceMatrix.updateRange.offset=0;im.instanceMatrix.updateRange.count=n*16;im.instanceMatrix.needsUpdate=true}}
+const shellIM=mkLot(sgm,smm,SHN);
+// altura do chão embaixo da cápsula e se é piso duro (estrada/ponte) ou terra: [altura, duro]
+function shellFloor(x,z,y){const I=typeof ILHA!=='undefined'&&MAP.id==='ilha'?ILHA:null;if(I&&I.rawGround){const g=I.rawGround(x,z,y),t=I.dbg&&I.dbg.triY?I.dbg.triY(x,z):g;return[g,g>t+.01]}return[P.y||0,true]}
 let shi=0;const qq=new THREE.Quaternion(),vr=new THREE.Vector3(),vf=new THREE.Vector3();
-function eject(){const s=shells[shi++%shells.length];gun.updateMatrixWorld(true);
+function eject(){const s=shells[shi++%shells.length];s.hit=s.rest=false;gun.updateMatrixWorld(true);
   s.m.position.set(.034,.04,.02);gun.localToWorld(s.m.position);s.m.visible=true;s.life=7;
   camera.getWorldQuaternion(qq);vr.set(1,0,0).applyQuaternion(qq);vf.set(0,0,-1).applyQuaternion(qq);
   s.v.copy(vr).multiplyScalar(1.8+Math.random()*1.2).addScaledVector(vf,-.3+Math.random()*.6);s.v.y=1.2+Math.random()*1.2;
-  s.w.set((Math.random()-.5)*40,0,(Math.random()-.5)*40);s.m.rotation.set(Math.random()*3,Math.random()*3,Math.random()*3);}
+  s.w.set((Math.random()-.5)*40,0,(Math.random()-.5)*40);s.m.rotation.set(Math.random()*3,Math.random()*3,Math.random()*3);
+  const f=shellFloor(s.m.position.x+s.v.x*.6,s.m.position.z+s.v.z*.6,P.y+1);s.gy=f[0];s.hard=f[1];s.kind=typeof PK!=='undefined'&&PK.on&&PK.d?PK.d.t:'rifle'}
 // impactos
 const rc=new THREE.Raycaster();rc.far=60;
 const decals=[],sparks=[];let di=0,sk=0;
 // marcas de bala removidas: o sistema de destruição já mostra os danos
 const spm=new THREE.MeshBasicMaterial({color:0xffb050}),spg=new THREE.BoxGeometry(.012,.012,.012);
-for(let i=0;i<140;i++){const m=new THREE.Mesh(spg,spm);m.visible=false;scene.add(m);sparks.push({m,v:new THREE.Vector3(),life:0});}
+for(let i=0;i<140;i++){const m=new THREE.Object3D();m.visible=false;sparks.push({m,v:new THREE.Vector3(),life:0});}
+const sparkIM=mkLot(spg,spm,140);
 var TRC=null,tri=0;
 function tracerInit(){ // traçante realista: fita que sempre encara a câmera, afinada na cauda, cabeça quente e brilhante, brilho suave nas bordas
   const g=new THREE.BufferGeometry(),pos=[],idx=[];for(let k=0;k<=8;k++){const z=k/8;pos.push(-.5,0,z,.5,0,z);if(k)idx.push(2*k-2,2*k-1,2*k,2*k-1,2*k+1,2*k)}
@@ -143,8 +153,13 @@ function fxTick(dt,sprint,sp){
   W.ex+=((sprint?1:0)-W.ex)*k(sprint?.35:.12);
   // respiração removida (BR fica mudo)
   for(const s of shells){if(!s.m.visible)continue;s.life-=dt;if(s.life<=0){s.m.visible=false;continue;}
+    if(s.rest)continue;
     s.v.y-=9.8*dt;s.m.position.addScaledVector(s.v,dt);s.m.rotation.x+=s.w.x*dt;s.m.rotation.z+=s.w.z*dt;
-    if(s.m.position.y<.012){s.m.position.y=.012;if(Math.abs(s.v.y)>1.2)sndAt(s.m.position,()=>sfx('shell'));s.v.y*=-.35;s.v.x*=.5;s.v.z*=.5;s.w.multiplyScalar(.5);}}
+    const fy=s.gy+.012; // chão de verdade embaixo da cápsula (antes: altura 0 do mapa; na ilha elas afundavam no terreno e o som saía segundos depois)
+    if(s.m.position.y<fy){s.m.position.y=fy;if(!s.hit){s.hit=true;GSND.casing(s)} // um som por cápsula, no primeiro toque
+      if(Math.abs(s.v.y)<.5){s.rest=true;s.m.rotation.x=Math.PI/2}s.v.y*=-.35;s.v.x*=.5;s.v.z*=.5;s.w.multiplyScalar(.5);}}
+  lotDraw(shellIM,shells);
   for(const s of sparks){if(!s.m.visible)continue;s.life-=dt;if(s.life<=0){s.m.visible=false;continue;}s.v.y-=7*dt;s.m.position.addScaledVector(s.v,dt);s.m.scale.setScalar(Math.min(1,s.life/.35));}
+  lotDraw(sparkIM,sparks);
   const U=dust.material.uniforms;U.time.value=time;gun.updateMatrixWorld(true);flash.getWorldPosition(U.cp.value);U.cf.value.set(0,0,-1).transformDirection(gun.matrixWorld);U.fo.value=flashOn?1:0;U.uH.value=rt.height;beam.visible=flashOn;
 }

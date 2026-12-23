@@ -465,6 +465,7 @@ const deep=new THREE.Mesh(new THREE.PlaneGeometry(20000,20000),new THREE.MeshBas
 // o chão gigante do menu (y=0) não existe aqui: tiros acertam a malha do terreno (adicionada a hitMeshes depois do carregamento, sem projetar sombra)
 if(typeof floor!=='undefined'&&floor.isMesh){floor.visible=false;const i=hitMeshes.indexOf(floor);if(i>=0)hitMeshes.splice(i,1)}
 addEventListener('load',()=>{for(const m of chunks){m.castShadow=false;m.receiveShadow=SH_ON; // o terreno só RECEBE sombra (projetar custaria ~100 mil triângulos por quadro)
+    m.userData.terr=1; // raios usam a altura do chão em vez dos triângulos (spatial-manager.js)
     if(hitMeshes.indexOf(m)<0)hitMeshes.push(m)}});
 
 /* ===== Por quadro: céu/mar seguem a câmera, árvores só perto, ninguém entra no mar fundo ===== */

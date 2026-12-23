@@ -19,14 +19,7 @@ const _pk0={eject};
 const pkT0=hs=>hs;
 function pkAmmo(){const d=PK.d;if(!PK.on||!d)return;const t=(window.FIST&&FIST.on)?'PUNHOS | LUZ '+(flashOn?'ON':'OFF'):d.n+' '+W.mag+'/'+W.res+' | '+(d.auto?(W.auto?'AUTO':'SEMI'):'SEMI')+' | LUZ '+(flashOn?'ON':'OFF');if(PK.hudS!==t){PK.hudS=t;ammoEl.textContent=t}}
 const PK_SIL={Usp45:1,Kriss:1,VSS:1}; // armas silenciadas: sem clarão e com tiro abafado
-let sfxN=0;
-function sfxPK(d){
-  if(d.rate<.075&&(sfxN++%3)){tn(170,60,.07,.5);return} // cadência alta (minigun, SMG): o estouro completo a cada 3º tiro; nos outros, só o estalo
-  if(PK_SIL[d.k]){nz(.08,.6,1400,.3,3,.3);tn(240,90,.05,.35);return}
-  if(d.t==='shotgun'){nz(.42,1,1800,.7,2.4,.6);nz(.12,.9,5200,.8,3,.3);tn(120,30,.28,1);nz(.9,.5,500,.8,1.6,.8);return}
-  if(d.k==='Usp45'){sfx('shot',.3);return}
-  sfx('shot');
-  if(d.t==='sniper'||d.t==='lmg'||d.k==='Deagle'){nz(.3,1,900,.7,2,.5);tn(90,28,.2,1)}}
+const sfxPK=d=>GSND.shot(d.k,1); // sons prontos por arma (audio/gun-sounds.js): todo disparo soa igual, em qualquer cadência
 function shoot(){
   if(!PK.on||(window.FIST&&FIST.on))return;
   const d=PK.d;if(PK.rl||PK.sw>=0||W.mag<=0)return;
@@ -38,7 +31,7 @@ function shoot(){
   if(d.pel>1){const R=(d.t==='shotgun'&&d.k==='Spas12'?.15:.2)*(1-W.ads*.45),asp=innerHeight/innerWidth,a0=Math.random()*6.283,n=d.pel;
     for(let i=0;i<n;i++){if(i===0){hit(0,0);continue}const a=a0+(i-1)/(n-1)*6.283+(Math.random()-.5)*.5,r=R*(.45+.55*Math.random());hit(Math.cos(a)*r*asp,Math.sin(a)*r)}}
   else hit();
-  if(d.t!=='minigun'||(W.bs%3===0))eject();
+  eject();
   if(W.mag===0)W.lock=true}
 function reload(){
   if(!PK.on||(window.FIST&&FIST.on))return;
@@ -58,7 +51,7 @@ function pkApply(slot){
   const a=PK.ammo[key]||(PK.ammo[key]={mag:d.cap,res:d.res,auto:d.auto});
   if(window.FIST&&FIST.on)FIST.on=false;
   PK.on=true;PK.slot=slot;PK.key=key;PK.d=d;PK.p=p;PK.rl=false;PK.mwR=false;PK.spin=0;W.rl=false;if(typeof MWT!=='undefined'&&MWT.game&&key==='AK47')MWT.play('draw_first');else if(typeof MWT!=='undefined')MWT.anim=null;
-  W.mag=a.mag;W.res=a.res;W.auto=d.auto?a.auto:false;
+  W.mag=a.mag;W.res=a.res;W.auto=d.auto?a.auto:false;GSND.prep(key);
   pkPivot.visible=true;pkPivot.position.copy(PK_GRIP);
   {const f=pkPoseFor(key,d.t,p.info).fl,x=f[0]+PK_GRIP.x,y=f[1]+PK_GRIP.y+(d.oy||0),z=f[2]+PK_GRIP.z; // lanterna da arma (posição ajustada no editor de pose)
    flashlightAttachment.position.set(x,y,z);FL_LENS.set(x,y,z-.08);flash.position.copy(FL_LENS);flash.target.position.set(x,y,-8);if(typeof beam!=='undefined')beam.position.copy(FL_LENS)}
