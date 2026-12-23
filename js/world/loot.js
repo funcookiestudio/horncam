@@ -51,8 +51,9 @@ const hB=mkHud(88,'#f0a0a0'),hF=mkHud(44,'#ffc860');
 function hud(){hB.textContent='BANDAGENS '+'✚'.repeat(LOOT.band)+'  [V]';hB.style.display=LOOT.band?'block':'none';
   hF.textContent='FUSÍVEIS '+'▮'.repeat(LOOT.fuses);hF.style.display=LOOT.fuses?'block':'none'}
 function bandStart(){if(LOOT.b||LOOT.s||PH.dead)return;if(LOOT.band<=0)return;if(PH.hp>=100){msg('VIDA CHEIA');return}LOOT.b={t:0,hp:PH.hp};try{nz(.3,.25,1800,1,2,.2,'bandpass')}catch(e){}}
+LOOT.bandStart=bandStart; // usado pelo botão de toque e pelo relógio (bandStart é local deste arquivo)
 hB.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();bandStart()});
-addEventListener('keydown',e=>{if(!e.repeat&&e.code==='KeyV'&&typeof active!=='undefined'&&active&&GS.mode==='play')bandStart()});
+addEventListener('keydown',e=>{if(!e.repeat&&e.code==='KeyV'&&typeof active!=='undefined'&&active&&GS.mode==='play'&&!(window.VEH&&VEH.cur))bandStart()});
 // ---- segurar para revistar ----
 let touchHeld=false;
 function start(){const e=LOOT.tgt;if(!e||LOOT.s||LOOT.b||PH.dead)return;LOOT.s={e,t:0,hp:PH.hp,mag:W.mag};Z.noise(e.x,e.z,12);try{nz(.4,.2,900,1,2,.3,'bandpass')}catch(er){}}

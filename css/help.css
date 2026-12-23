@@ -9,3 +9,6 @@
 #help dd{margin:0;opacity:.88}
 #help .note{margin:16px 0 0;font-size:12px;opacity:.65;line-height:1.6;text-align:center}
 #helpclose{display:block;margin:20px auto 0;font:bold 13px "Courier New",monospace;letter-spacing:.3em;color:var(--fg);background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.5);border-radius:6px;padding:10px 26px;cursor:pointer}
+/* celular: mostra só a seção CELULAR; PC: só teclado e mouse */
+@media (pointer:coarse){#help .hpc{display:none}}
+@media not all and (pointer:coarse){#help .hmb{display:none}}

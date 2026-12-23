@@ -271,9 +271,9 @@ function mkBtn(){if(btn)return;btn=document.createElement('button');btn.id='horn
   btn.style.cssText='position:fixed;z-index:2147482999;top:4px;right:4px;font:700 10px monospace;padding:3px 6px;background:rgba(0,40,20,.7);color:#6f6;border:1px solid #4a8;border-radius:4px;opacity:.75';
   btn.addEventListener('click',e=>{e.stopPropagation();show(!D.on)});btn.addEventListener('pointerdown',e=>e.stopPropagation());document.body.appendChild(btn)}
 D.open=()=>show(true);D.report=snapshot;D.auto=()=>{start();runAuto()};D.spikes=spikes;D.stats=S;
-addEventListener('keydown',e=>{if(e.code==='F2'){e.preventDefault();show(!D.on)}});
+addEventListener('keydown',e=>{if(e.code==='F2'&&TEST.on){e.preventDefault();show(!D.on)}});
 // 5 toques rápidos no canto superior direito
-{let taps=[];addEventListener('pointerdown',e=>{if(e.clientX>innerWidth-70&&e.clientY<70){const t=now();taps=taps.filter(x=>t-x<2000);taps.push(t);if(taps.length>=5){taps=[];show(!D.on)}}},true)}
+{let taps=[];addEventListener('pointerdown',e=>{if(TEST.on&&e.clientX>innerWidth-70&&e.clientY<70){const t=now();taps=taps.filter(x=>t-x<2000);taps.push(t);if(taps.length>=5){taps=[];show(!D.on)}}},true)}
 let saved=false;try{saved=localStorage.getItem('horncam_dbg')==='1'}catch(e){}
-if(/[?&]dbg=1/.test(location.search)||saved){start();mkBtn();if(/[?&]dbg=1/.test(location.search))show(true)}
+if(/[?&]dbg=1/.test(location.search)||(saved&&TEST.on)){start();mkBtn();if(/[?&]dbg=1/.test(location.search))show(true)}
 })();

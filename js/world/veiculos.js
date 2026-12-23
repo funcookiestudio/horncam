@@ -81,10 +81,49 @@ async function spawn(k,here){
     {const F=v.wh.filter(q=>q.front),B=v.wh.filter(q=>!q.front);v.wbase=F.length&&B.length?Math.abs(F[0].z-B[0].z):v.l*.6;v.track=F.length?Math.abs(F[0].x)*2:v.w*.8}scene.add(root);V.list.push(v)}
   if(V.cur===v)exit(true);
   if(here){const yaw=P.yaw,fx=-Math.sin(yaw),fz=-Math.cos(yaw),x=P.pos.x+fx*(v.l*.5+3),z=P.pos.z+fz*(v.l*.5+3);place(v,x,z,yaw)}
-  else{const a=anchor(d.sx,d.sz);place(v,a.x,a.z,a.yaw)}
+  else if(!(v.placed&&mp())){const a=anchor(d.sx,d.sz);place(v,a.x,a.z,a.yaw)} // em sala, o veículo já posicionado não volta à origem
+  v.placed=true;if(mp()&&V.nst[k]&&!V.cur)setSt(v,V.nst[k],true);
   return v}
+// ---------- multiplayer: o anfitrião decide quem dirige; o motorista manda a posição 20x/s; os outros interpolam ----------
+// vq pedido para dirigir · vo motorista definido · vs posição (motorista) · vx saiu (posição final) · va todos os veículos (para quem entra) · zv atropelamento (convidado -> anfitrião)
+const mp=()=>typeof NET!=='undefined'&&NET.on,has=k=>Object.prototype.hasOwnProperty.call(D,k),veh=k=>V.list.find(q=>q.k===k),r2=(x,n)=>+x.toFixed(n);
+V.own={};V.nst={};let sndT=0,pend=0;
+const getSt=v=>[r2(v.x,2),r2(v.y,2),r2(v.z,2),r2(v.yaw,3),r2(v.pit,3),r2(v.rol,3),r2(v.st,2),r2(v.sp,1)];
+function setSt(v,s,now){v.tg=s;if(!now&&Math.hypot(s[0]-v.x,s[2]-v.z)<15)return;v.x=s[0];v.y=v.yp=s[1];v.z=s[2];v.yaw=s[3];v.pit=s[4];v.rol=s[5];v.st=s[6];v.sp=s[7];v.vx=v.vz=v.vy=0;apply(v)}
+function tagBack(id){const r=NET.rem[id];if(r&&r.vtag){r.vtag=null;r.g.add(r.tag);r.tag.position.y=2.1}}
+function setOwn(k,id){const o=V.own[k];if(o&&o!==id)tagBack(o);if(id)V.own[k]=id;else delete V.own[k]}
+V.snap=()=>({t:'va',f:NET.id,l:V.list.map(v=>[v.k,getSt(v),V.own[v.k]||null])});
+function ask(v){
+  if(!mp()){enter(v);return}
+  if(NET.host){if(V.own[v.k])return;setOwn(v.k,NET.id);NET.send({t:'vo',k:v.k,w:NET.id});enter(v);return}
+  const n=performance.now();if(pend>n)return;pend=n+800;NET.send({t:'vq',k:v.k})}
+V.net=m=>{
+  if(m.t==='va'){for(const q of m.l){if(!Array.isArray(q)||!has(q[0])||!vehSt(q[1]))continue;V.nst[q[0]]=q[1];setOwn(q[0],typeof q[2]==='string'?q[2]:null);const v=veh(q[0]);if(v)setSt(v,q[1],true)}return}
+  if(m.t==='zv'){if(!NET.host||!window.ZOM)return;const e=ZOM.map.get(m.i);if(!e||e.dead)return;
+    const k=Object.keys(V.own).find(q=>V.own[q]===m.f),v=k&&veh(k);if(!v||Math.hypot(v.x-e.x,v.z-e.z)>v.l+8)return;
+    const L=Math.hypot(m.dx,m.dz)||1;ZOM.kill(e,{x:m.dx/L,z:m.dz/L});return}
+  if(!has(m.k))return;const v=veh(m.k);
+  if(m.t==='vq'){if(!NET.host||!v||V.own[m.k])return;const r=NET.rem[m.f];if(!r||r.dead||Math.hypot(r.cur.x-v.x,r.cur.z-v.z)>14||Object.values(V.own).includes(m.f))return;
+    setOwn(m.k,m.f);NET.send({t:'vo',k:m.k,w:m.f})}
+  else if(m.t==='vo'){setOwn(m.k,typeof m.w==='string'?m.w:null);if(m.w===NET.id){pend=0;if(v&&!V.cur&&!PH.dead&&GS.mode==='play')enter(v);else{setOwn(m.k,null);NET.send({t:'vx',k:m.k,s:v?getSt(v):(V.nst[m.k]||[0,0,0,0,0,0,0,0])})}}}
+  else if(m.t==='vs'||m.t==='vx'){if(V.own[m.k]!==m.f)return;V.nst[m.k]=m.s;if(m.t==='vx'){m.s[7]=0;setOwn(m.k,null)}if(v)setSt(v,m.s)}};
+// quem cai ou sai da sala larga o veículo onde estava
+{const _r=removeRemote;removeRemote=function(id){for(const k in V.own)if(V.own[k]===id){setOwn(k,null);const v=veh(k);if(v&&v.tg)v.tg[7]=0}_r(id)}}
+let remV=null; // veículo de outro jogador mais perto (som do motor)
+onFrame(dt=>{
+  remV=null;
+  if(!mp()){for(const k in V.own)delete V.own[k];V.nst={};for(const v of V.list)v.tg=null;return}
+  const c=V.cur;
+  if(c){c.tg=null;sndT+=dt;if(sndT>=.05){sndT=0;const s=getSt(c);V.nst[c.k]=s;NET.send({t:'vs',k:c.k,s})}}
+  let bd=70;const q=1-Math.exp(-dt*12);
+  for(const v of V.list){if(v===c||!v.tg)continue;const s=v.tg,o=V.own[v.k];
+    v.x+=(s[0]-v.x)*q;v.y+=(s[1]-v.y)*q;v.z+=(s[2]-v.z)*q;v.yaw+=Math.atan2(Math.sin(s[3]-v.yaw),Math.cos(s[3]-v.yaw))*q;v.pit+=(s[4]-v.pit)*q;v.rol+=(s[5]-v.rol)*q;v.st+=(s[6]-v.st)*q;v.sp=s[7];v.yp=v.y;v.vx=v.vz=v.vy=0;
+    for(const w of v.wh)w.spin=(w.spin-v.sp*dt/Math.max(.2,w.r))%TAU;
+    apply(v);
+    if(o){const r=NET.rem[o];if(r){r.g.visible=false;if(r.vtag!==v){r.vtag=v;v.g.add(r.tag);r.tag.position.y=v.h+.6}} // motorista: esconde o boneco e põe o nome em cima do veículo
+      const d=Math.hypot(v.x-P.pos.x,v.z-P.pos.z);if(d<bd){bd=d;remV=v;v.rd=d}}}});
 V.spawn=spawn;
-V.spawnAll=async()=>{for(const k in D)await spawn(k).catch(e=>console.warn('[veh]',k,e));V.ready=true};
+V.spawnAll=async()=>{for(const k in D)if(!veh(k))await spawn(k).catch(e=>console.warn('[veh]',k,e));V.ready=true};
 // ---------- entrar / sair ----------
 const SAVE={};
 function enter(v){
@@ -99,13 +138,14 @@ function exit(quiet){
   const rx=Math.cos(v.yaw),rz=-Math.sin(v.yaw),off=v.w*.5+.9;let ok=false;
   for(const sg of[-1,1]){const x=v.x+rx*off*sg,z=v.z+rz*off*sg,g=gnd(x,z);if(g>-.4){P.pos.set(x,0,z);P.y=g;ok=true;break}}
   if(!ok){P.pos.set(v.x,0,v.z);P.y=v.y}
+  if(mp()){v.sp=0;v.vx=v.vz=0;setOwn(v.k,null);NET.send({t:'vx',k:v.k,s:V.nst[v.k]=getSt(v)})}
   P.vel.set(0,0,0);P.vy=0;P.onGround=true;P.yaw=P.camYaw=v.yaw;P.pitch=P.camPitch=0;
   gun.visible=true;if(typeof pkPivot!=='undefined')pkPivot.visible=!(window.FIST&&FIST.on);
   if(window.FIST)FIST.cd=.4;if(typeof pkAmmo==='function')pkAmmo();
   if(!quiet)try{feed(window.FIST&&FIST.on?'PUNHOS':(PK&&PK.d?PK.d.n+' EQUIPADA':''))}catch(e){}}
 V.exit=exit;
-function near(){let b=null,bd=4.2;for(const v of V.list){const d=Math.hypot(v.x-P.pos.x,v.z-P.pos.z)-v.l*.25;if(d<bd){bd=d;b=v}}return b}
-function toggle(){if(V.cur){exit();return true}const v=near();if(v){enter(v);return true}return false}
+function near(){let b=null,bd=4.2;for(const v of V.list){if(V.own[v.k])continue;const d=Math.hypot(v.x-P.pos.x,v.z-P.pos.z)-v.l*.25;if(d<bd){bd=d;b=v}}return b}
+function toggle(){if(V.cur){exit();return true}const v=near();if(v){ask(v);return true}return false}
 V.toggle=toggle;V.near=near; // usados pelos botões de toque (touch-extras.js)
 addEventListener('keydown',e=>{
   if(typeof active==='undefined'||!active||GS.mode!=='play')return;
@@ -193,7 +233,7 @@ function drive(v,dt,th,sd,br){
   if(window.ZOM&&Math.abs(v.sp)>3.5&&typeof ZOM.kill==='function'){
     const cx=v.x+fx2*v.l*.1,cz=v.z+fz2*v.l*.1,rr=v.l*.5+.4;
     for(const e of ZOM.list){if(e.dead)continue;const dx=e.x-cx,dz=e.z-cz;if(dx*dx+dz*dz>rr*rr)continue;
-      const lx=dx*fx2+dz*fz2,ly=dx*cy2-dz*sy2;if(Math.abs(lx)<v.l*.5+.2&&Math.abs(ly)<v.w*.5+.35){ZOM.kill(e,{x:fx2,z:fz2});v.vx*=.94;v.vz*=.94;try{nz(.12,.8,260,.5,3,.1)}catch(e2){}}}}
+      const lx=dx*fx2+dz*fz2,ly=dx*cy2-dz*sy2;if(Math.abs(lx)<v.l*.5+.2&&Math.abs(ly)<v.w*.5+.35){if(mp()&&!NET.host){const n=performance.now();if(e.zvT>n)continue;e.zvT=n+700;NET.send({t:'zv',i:e.id,dx:+fx2.toFixed(3),dz:+fz2.toFixed(3)})}else ZOM.kill(e,{x:fx2,z:fz2});v.vx*=.94;v.vz*=.94;try{nz(.12,.8,260,.5,3,.1)}catch(e2){}}}}
   engine(v,th)}
 // ---------- som do motor ----------
 let EN=null;
@@ -201,7 +241,7 @@ function engine(v,th){
   try{const A=ac();if(!A)return;
     if(!EN){const o=A.createOscillator(),o2=A.createOscillator(),g=A.createGain(),f=A.createBiquadFilter();o.type='sawtooth';o2.type='square';f.type='lowpass';f.frequency.value=380;g.gain.value=0;
       o.connect(f);o2.connect(f);f.connect(g);g.connect(A.destination);o.start();o2.start();EN={o,o2,g,f}}
-    const k=Math.abs(v.sp)/v.d.mx,vol=V.cur===v?(.05+.05*Math.abs(th)+.03*k):0;
+    const k=Math.abs(v.sp)/v.d.mx,vol=V.cur===v?(.05+.05*Math.abs(th)+.03*k):v===remV?(.05+.05*k)*Math.max(0,1-v.rd/70)**2:0;
     EN.o.frequency.value=38+k*95+Math.abs(th)*14;EN.o2.frequency.value=EN.o.frequency.value*.5;EN.f.frequency.value=260+k*520;
     EN.g.gain.value=vol*(typeof SV==='number'?SV:1)}catch(e){}}
 // ---------- câmera, corpo escondido, aviso ----------
@@ -211,7 +251,7 @@ const _cp=new THREE.Vector3(),_cq=new THREE.Vector3();
 onFrame(dt=>{
   if(typeof active==='undefined'||!active||GS.mode!=='play'){if(EN)EN.g.gain.value=0;return}
   const v=V.cur;
-  if(!v){if(EN)EN.g.gain.value=0;
+  if(!v){if(remV)engine(remV,0);else if(EN)EN.g.gain.value=0;
     const n=near();ui(n&&!PH.dead?(isTouch?'':'G — ')+'ENTRAR ('+n.d.n+')':'');return}
   if(PH.dead){exit(true);return}
   ui(isTouch?'SAIR  ·  CÂMERA':'G — SAIR   ·   V — CÂMERA');

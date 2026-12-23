@@ -11,7 +11,7 @@ function pickSpawn(){
 function respawn(){
   const best=pickSpawn();
   spawnAt(best);
-  aliveT=0;PH.hp=100;PH.dead=false;W.mag=30;W.res=120;W.rl=false;W.lock=false;W.bs=0;W.trig=false;updAmmo();
+  aliveT=0;PH.hp=100;PH.dead=false;W.mag=30;W.res=120;if(typeof PK!=='undefined'&&PK.on&&PK.d){PK.ammo={};PK.rl=false;PK.mwR=false;W.mag=PK.d.cap;W.res=PK.d.res}W.rl=false;W.lock=false;W.bs=0;W.trig=false;updAmmo();
   NET.inv=time+2.5;sendState();
 }
 NET.died=function(){

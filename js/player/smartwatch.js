@@ -35,8 +35,8 @@ WATCH.apps.push({n:'STATUS',draw(c){
 // app 1: ITENS (atadura, calmante, fusível). ↑/↓ escolhe, Enter usa; no celular, tocar na linha usa.
 const W_ROWS=()=>[['ATADURA',window.LOOT?LOOT.band:0,5,'#f0a0a0'],['CALMANTE',typeof PIL!=='undefined'?PIL.have:0,typeof PIL!=='undefined'?PIL.max:12,'#9ad0ff'],['FUSÍVEL',typeof FSP!=='undefined'?FSP.have:0,typeof FSP!=='undefined'?FSP.max:3,'#ffc860']];
 function wUse(i){
-  if(i===0){if(typeof bandStart==='function')bandStart()}
-  else if(i===1){if(window.MOD&&MOD.pillUse)MOD.pillUse()}
+  if(i===0){if(window.LOOT&&LOOT.bandStart)LOOT.bandStart()}
+  else if(i===1){if(typeof MOD!=='undefined'&&MOD.pillUse)MOD.pillUse()}
   else if(typeof feed==='function')feed('FUSÍVEL: USE NA CAIXA DE FUSÍVEIS ([G])')}
 WATCH.apps.push({n:'ITENS',
   draw(c){c.fillStyle='#04080a';c.fillRect(0,0,256,256);const R=W_ROWS();
@@ -127,6 +127,11 @@ WATCH.arm=function(fp){
   if(this.r>.01&&!(fp.tl&&fp.w>.01)){
     camera.updateMatrixWorld(true);const e=camera.matrixWorld.elements;W_RT.set(e[0],e[1],e[2]);W_UP.set(e[4],e[5],e[6]);W_FW.set(-e[8],-e[9],-e[10]);
     fp.wo=pkWatchCam(camera);fp.tl=camera.position.clone().addScaledVector(W_FW,this.k.fwd).addScaledVector(W_RT,this.k.right*(fp.wo.ax||1)).addScaledVector(W_UP,this.k.up);fp.w=this.r;fp.fo=null;fp.wo=pkWatchCam(camera)}};
+// celular: o mostrador (não a mão) fica num ponto fixo na frente da câmera: mede onde ele está e desloca o braço inteiro (a partir do ombro, fora da tela) o que faltar. Vale para qualquer personagem, arma e tela.
+const W_FP=new THREE.Vector3(0,-.035,-.13),W_FE=new THREE.Vector3(),W_FO=new THREE.Vector3();
+function wCenter(){if(!isTouch)return;const b=FB.bn.upperarmL,w=WATCH.r*WATCH.r;if(!b||!b.parent)return;
+  camera.updateMatrixWorld(true);WATCH.face.updateWorldMatrix(true,false);WATCH.face.getWorldPosition(W_FE);W_FO.copy(W_FP);camera.localToWorld(W_FO).sub(W_FE).multiplyScalar(w);
+  b.getWorldPosition(W_FE).add(W_FO);b.position.copy(b.parent.worldToLocal(W_FE));b.updateWorldMatrix(false,true)}
 onFrame(dt=>{
   if(!FB.bn||!FB.g||typeof FB.bn.forearmL==='undefined'){if(WATCH.g)WATCH.g.visible=false;return}
   if(WATCH.bone!==FB.bn.forearmL)wBuild();
@@ -134,14 +139,14 @@ onFrame(dt=>{
   WATCH.g.visible=FB.g.visible;if(!FB.g.visible)return;
   const now=performance.now();if(now-WATCH.last>(WATCH.r>.1?110:1000)){WATCH.last=now;wDraw()}
   if(WATCH.r>.02&&WATCH.face){ // gira o antebraço em torno do próprio eixo até o mostrador olhar para a câmera
-    const fa=FB.bn.forearmL,hd=FB.bn.handL;watchTilt(WATCH,camera.position,0); // tira a inclinação do quadro anterior antes de calcular o giro do antebraço
+    const fa=FB.bn.forearmL,hd=FB.bn.handL;wCenter();watchTilt(WATCH,camera.position,0); // tira a inclinação do quadro anterior antes de calcular o giro do antebraço
     // o mostrador está fora do eixo do antebraço: girar muda a direção até a câmera, então uma única volta não chega; repete até convergir (o editor converge quadro a quadro, o jogo recomeça a pose a cada quadro)
     for(let it=0;it<8;it++){fa.getWorldPosition(W_A0);hd.getWorldPosition(W_A1);W_A1.sub(W_A0).normalize();
       WATCH.face.updateWorldMatrix(true,false);WATCH.face.getWorldPosition(W_X);W_N.set(0,0,1).transformDirection(WATCH.face.matrixWorld);W_T.copy(camera.position).sub(W_X);
       W_N.addScaledVector(W_A1,-W_N.dot(W_A1));W_T.addScaledVector(W_A1,-W_T.dot(W_A1));
       if(!(W_N.lengthSq()>1e-6&&W_T.lengthSq()>1e-6))break;
       const ang=Math.atan2(W_A1.dot(W_N.clone().cross(W_T)),W_N.dot(W_T))*(it?1:WATCH.r);if(Math.abs(ang)<.002)break;FB_AX.copy(W_A1);fbBend(fa,ang)}
-    watchTilt(WATCH,camera.position,WATCH.r);
+    watchTilt(WATCH,camera.position,WATCH.r);wCenter();
     // endireita o texto: gira só o mostrador em torno da própria normal até o "cima" do canvas coincidir com o "cima" da tela
     camera.updateMatrixWorld(true);const ce=camera.matrixWorld.elements;W_UP.set(ce[4],ce[5],ce[6]);
     WATCH.face.updateWorldMatrix(true,false);W_N.set(0,0,1).transformDirection(WATCH.face.matrixWorld);W_T.set(0,1,0).transformDirection(WATCH.face.matrixWorld);

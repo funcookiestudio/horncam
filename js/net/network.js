@@ -6,18 +6,42 @@ const NET_LOG_MAX=1200; // teto do histórico de eventos reenviado a quem entra 
 function netLogPush(m){NET.log.push(m);if(NET.log.length>NET_LOG_MAX+100)NET.log.splice(0,NET.log.length-NET_LOG_MAX)}
 const NET_RATE_MAX=240; // mensagens por segundo aceitas de cada conexão
 const fin3=a=>Array.isArray(a)&&a.length===3&&Number.isFinite(a[0])&&Number.isFinite(a[1])&&Number.isFinite(a[2]);
-// valida o formato do que chega de outro jogador antes de usar (tipos, tamanhos, faixas)
-function netValid(m,relay){
-  if(!m||typeof m!=='object'||typeof m.t!=='string')return false;
+const idx=(v,n)=>Number.isInteger(v)&&v>=0&&v<(n||4096),cnt=v=>v===undefined||(Number.isFinite(v)&&v>=0&&v<=5000),str=(v,n)=>typeof v==='string'&&v.length<=n,num=Number.isFinite;
+const inMap=(x,z)=>Math.abs(x)<=6000&&Math.abs(z)<=6000;
+// formato de cada mensagem (tipos, tamanhos, faixas). Tipo que não está aqui é descartado: mensagem nova precisa entrar nesta tabela.
+const NET_FMT={
+  st:m=>num(m.x)&&num(m.y)&&num(m.z)&&inMap(m.x,m.z)&&Math.abs(m.y)<3000&&num(m.yw)&&num(m.pt),
+  sh:()=>true,
+  vi:m=>fin3(m.p)&&fin3(m.n)&&fin3(m.d)&&cnt(m.c)&&cnt(m.b),sr:m=>fin3(m.p)&&fin3(m.n)&&fin3(m.d),
+  di:m=>fin3(m.p)&&fin3(m.n)&&fin3(m.d)&&str(m.k,4)&&fin3(m.q)&&cnt(m.c),
+  dh:m=>idx(m.i)&&fin3(m.p)&&fin3(m.n),pi:m=>fin3(m.p)&&fin3(m.n),
+  bl:m=>fin3(m.p)&&fin3(m.n)&&num(m.r)&&m.r>0&&m.r<=12,
+  dm:m=>str(m.to,80)&&num(m.n)&&m.n>0&&m.n<=250,
+  kill:m=>str(m.v,80)&&(m.k==null||str(m.k,80)),
+  dr:m=>idx(m.i),mg:m=>idx(m.i),lp:m=>idx(m.i),sl:m=>idx(m.i),pl:m=>idx(m.i),sw:m=>idx(m.w)&&idx(m.c,64),fb:m=>idx(m.w)&&idx(m.j,8),
+  abq:m=>idx(m.i),ab:m=>idx(m.i)&&num(m.c),fzq:m=>idx(m.i),fz:m=>idx(m.i),fr:m=>idx(m.i),blk:m=>idx(m.wi)&&num(m.seed),
+  cy:()=>true,zs:m=>Array.isArray(m.l)&&m.l.length<=120,zc:()=>true,zk:()=>true,zh:()=>true,zd:()=>true,zlq:()=>true,zlr:()=>true,
+  join:m=>!!m.p&&str(m.p.id,80)&&str(m.p.n,12)&&idx(m.p.s,MAXP),leave:m=>str(m.id,80),
+  vq:m=>str(m.k,8),vo:m=>str(m.k,8),vx:m=>str(m.k,8)&&vehSt(m.s),vs:m=>str(m.k,8)&&vehSt(m.s),va:m=>Array.isArray(m.l)&&m.l.length<=12,zv:m=>num(m.i)&&num(m.dx)&&num(m.dz)};
+const vehSt=s=>Array.isArray(s)&&s.length===8&&s.every(num)&&inMap(s[0],s[2]); // veículo: x,y,z,direção,arfagem,rolagem,esterço,velocidade
+function netValid(m){return !!m&&typeof m==='object'&&typeof m.t==='string'&&Object.prototype.hasOwnProperty.call(NET_FMT,m.t)&&NET_FMT[m.t](m)}
+// quem pode mandar o quê (conferido pelo anfitrião ANTES de aplicar e repassar)
+const NET_HOST_ONLY=new Set(['cy','zs','zc','zk','zd','zlr','ab','fz','fr','blk','bl','join','leave','vo','va']); // decisões do anfitrião: um convidado não pode mandar
+const NET_TO_HOST=new Set(['abq','fzq','zlq','zh','zv','vq']);                                                    // pedidos ao anfitrião: não são repassados aos outros
+const NET_WK={}; // últimas 2 armas vistas na mão de cada jogador (o dano não pode passar do que elas causam)
+function netWeapon(id,k){if(typeof PK_BY==='undefined'||!Object.prototype.hasOwnProperty.call(PK_BY,k))return;const a=NET_WK[id]||(NET_WK[id]=[]);if(a[0]!==k){const i=a.indexOf(k);if(i>=0)a.splice(i,1);a.unshift(k);a.length=Math.min(a.length,2)}}
+function netMaxDmg(id){let mx=60;for(const k of NET_WK[id]||[]){const b=window.BAL&&BAL.B[k];if(b)mx=Math.max(mx,Math.ceil(b.d*(b.hm||2.1))+1)}return mx} // 60 = soco
+function netAllowed(m,from){
+  if(NET_HOST_ONLY.has(m.t))return false;
+  const r=NET.rem[from];
   switch(m.t){
-    case 'st':return Number.isFinite(m.x)&&Number.isFinite(m.y)&&Number.isFinite(m.z)&&Number.isFinite(m.yw)&&Number.isFinite(m.pt);
-    case 'vi':case 'di':case 'sr':return fin3(m.p)&&fin3(m.n)&&fin3(m.d);
-    case 'dh':case 'pi':return fin3(m.p)&&fin3(m.n);
-    case 'bl':return fin3(m.p)&&fin3(m.n)&&Number.isFinite(m.r)&&m.r>0&&m.r<=12;
-    case 'dm':return (relay||m.to===NET.id)&&typeof m.to==='string'&&Number.isFinite(m.n)&&m.n>0&&m.n<=200; // dano por arma/distância (ballistics.js)
-    default:return true;
+    case 'st':if(m.wk)netWeapon(from,m.wk);return true;
+    case 'dm':case 'zh':if(!r||r.dead)return false;if(m.t==='dm'&&(m.to===from||!NET.players[m.to]))return false;if(num(m.n))m.n=Math.min(m.n,netMaxDmg(from));return true;
+    case 'kill':return m.v===from&&(m.k==null||!!NET.players[m.k]);   // cada um só anuncia a própria morte
+    case 'sh':return !!r&&!r.dead;
+    case 'vs':case 'vx':return !!window.VEH&&VEH.own&&VEH.own[m.k]===from;   // só quem está dirigindo move o veículo
   }
-}
+  return true}
 NET.send=function(m){
   if(!NET.on)return;m.f=NET.id;
   if(NET.host){
@@ -57,6 +81,7 @@ function handleMsg(m){
     case 'dr':{const d=doors[m.i];if(d){SV=attn(d.hx,d.hz);setDoor(d,!!m.o);SV=1;}break;}
     case 'abq':{if(NET.host){const b=ABX[m.i];if(b&&abLeft(b)<=0){abOpen(m.i,false,AB_CD);NET.send({t:'ab',i:m.i,w:f,c:AB_CD});}}break;}
     case 'ab':{abOpen(m.i,m.w===NET.id,m.c);break;}
+    case 'vq':case 'vo':case 'vx':case 'vs':case 'va':case 'zv':{if(window.VEH&&VEH.net)VEH.net(m);break;} // veículos (veiculos.js)
     case 'dm':{if(m.to===NET.id){NET.lastBy=f;hurt(m.n);}break;}
     case 'kill':{
       const v=NET.players[m.v],k=(m.k&&m.k!==m.v)?NET.players[m.k]:null;
@@ -78,18 +103,20 @@ function onConnData(conn,m){
     const p={id:conn.peer,n:sanitize(m.n),s,k:0,d:0};
     NET.players[p.id]=p;NET.conns[p.id]=conn;
     try{conn.send({t:'init',you:s,pl:Object.values(NET.players),log:NET.log,dr:doors.map(d=>d.open?1:0),lm:lamps.map(L=>L.dead?1:0),sw:SW.map(a=>a.map(v=>v?1:0)),ab:ABX.map(b=>Math.ceil(abLeft(b))),pu:typeof PIL!=='undefined'?PIL.items.map(f=>f.got?1:0):[],fu:typeof FSP!=='undefined'?FSP.items.map(f=>f.got?1:0):[],fb:typeof FBX!=='undefined'?Object.keys(FBX.fz).map(k=>[+k,FBX.fz[k].slice()]):[]});}catch(e){netWarn(e)}
+    if(window.VEH&&VEH.snap)try{conn.send(VEH.snap())}catch(e){netWarn(e)} // onde está cada veículo e quem dirige
     for(const id in NET.conns)if(id!==p.id)try{NET.conns[id].send({t:'join',p});}catch(e){netWarn(e)}
     addRemote(p);feed(p.n+' entrou');refreshUI();return;
   }
   if(!NET.players[conn.peer])return;
-  if(!netValid(m,true))return; // o anfitrião também não retransmite mensagens inválidas
-  m.f=conn.peer;handle(m);
+  if(!netValid(m)||!netAllowed(m,conn.peer)){netWarn('descartada: '+m.t);return} // inválida ou sem permissão: não aplica nem retransmite
+  m.f=conn.peer;handle(m);if(NET_TO_HOST.has(m.t))return;
+  if(m.t==='dm'){const c=NET.conns[m.to];if(c&&c.open)try{c.send(m)}catch(e){netWarn(e)}return} // dano: só para quem levou
   if(m.t==='vi'||m.t==='bl'||m.t==='sr'||m.t==='di')netLogPush(m);
   for(const id in NET.conns)if(id!==conn.peer&&NET.conns[id].open)try{NET.conns[id].send(m);}catch(e){netWarn(e)}
 }
 function dropConn(conn){
   const id=conn.peer;if(!NET.conns[id]&&!NET.players[id])return;
-  delete NET.conns[id];
+  delete NET.conns[id];delete NET_WK[id];
   if(NET.players[id]){for(const o in NET.conns)try{NET.conns[o].send({t:'leave',id});}catch(e){netWarn(e)}removeRemote(id);}
 }
 // ---- cliente: estado inicial enviado pelo anfitrião ----

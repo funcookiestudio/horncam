@@ -1,11 +1,11 @@
 // [HORNCAM] js/weapons/mw-test.js — TESTE: animações de 1ª pessoa da AK-47 do pacote "MW19 Default Weapons" (Counter-Strike: Source), extraídas do .mdl para assets/anim/mw_ak47.json.
 // Não troca de esqueleto: a animação vira (1) movimento da arma em relação à câmera (diferença para o quadro parado) e (2) deslocamento extra das mãos (a mão de apoio sai da arma na recarga).
 // Teclas de teste (arma equipada, jogando): Y recarga · I inspecionar · O sacar · P disparo · U recarga com pente vazio. Só para avaliar; as animações do jogo continuam como estão.
-const MWT={data:null,anim:null,t:0,last:0,on:true,game:true,rot:true,fing:true,gain:.8}; // rot: giro do punho · fing: dedos (teclas B e N ligam/desligam para comparar)
+const MWT={data:null,anim:null,t:0,last:0,on:true,game:true,rot:true,fing:true,gain:.8}; // rot: giro do punho · fing: dedos
 fetch('assets/anim/mw_ak47.json').then(r=>r.json()).then(j=>{MWT.data=j}).catch(()=>{});
 MWT.play=function(n){if(!this.data||!this.data.a[n])return;this.anim=n;this.t=0;this.last=performance.now()};
 addEventListener('keydown',e=>{if(e.repeat||typeof active==='undefined'||!active||GS.mode!=='play'||(window.VEH&&VEH.cur))return;
-  if(e.code==='KeyM'){MWT.game=!MWT.game;return}if(e.code==='KeyB'){MWT.rot=!MWT.rot;return}if(e.code==='KeyN'){MWT.fing=!MWT.fing;return}
+  if(e.code==='KeyM'){MWT.game=!MWT.game;return}
   const k={KeyY:'reload',KeyU:'reload_empty',KeyI:'inspect',KeyO:'draw_first',KeyP:'fire1'}[e.code];if(k)MWT.play(k)});
 const MW_D0=new THREE.Matrix4(),MW_M=new THREE.Matrix4(),MW_I=new THREE.Matrix4(),MW_D=new THREE.Matrix4(),MW_W=new THREE.Matrix4(),MW_V=new THREE.Vector3(),MW_Q=new THREE.Quaternion(),MW_Q2=new THREE.Quaternion(),MW_S=new THREE.Vector3(1,1,1);
 function mwG(a,f,out){const g=a.g,i=Math.min(g.length-1,Math.floor(f)),j=Math.min(g.length-1,i+1),u=f-Math.floor(f);

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ISLAND OF THE DEAD</title>
-<meta name="description" content="Jogo de terror em primeira pessoa pela câmera de capacete: galpões destrutíveis, lanterna e silêncio.">
+<meta name="description" content="Jogo de terror em primeira pessoa pela câmera de capacete: uma ilha tomada por zumbis, 25 armas, veículos, dia e noite.">
 <meta name="theme-color" content="#090d0a">
 <meta name="color-scheme" content="dark">
 <link rel="manifest" href="manifest.webmanifest">
@@ -117,29 +117,38 @@
     <div class="row" id="pwarow" hidden><span>APP</span><button id="optinstall" type="button">INSTALAR</button></div>
     <p class="hint" id="pwahint" hidden>iPhone/iPad: toque em Compartilhar › Adicionar à Tela de Início.</p>
     <div class="row" id="edrow" hidden><span>CONTROLES</span><button id="opted" type="button">EDITAR LAYOUT</button></div>
-    <h3 class="sec" id="vehsec">VEÍCULOS (TESTE)</h3>
-    <div class="row vrow"><span>CARROS</span><button type="button" data-veh="carR">VERMELHO</button><button type="button" data-veh="carB">AZUL</button><button type="button" data-veh="carY">AMARELO</button></div>
-    <div class="row vrow"><span>OUTROS</span><button type="button" data-veh="pick">PICAPE</button><button type="button" data-veh="van">VAN</button><button type="button" data-veh="truck">CAMINHÃO</button></div>
-    <p class="hint">Cada botão leva o veículo ao ponto de origem dele no mapa e te teleporta até lá. G entra/sai; guarda a arma ao entrar.</p>
     <div class="row"><span>POSE ARMAS</span><button id="optpose" type="button" onclick="location.href='pose.html'">EDITOR</button></div>
     <div class="row"><span>AJUDA</span><button id="helpbtn" type="button">COMO JOGAR</button></div>
+    <h3 class="sec">DESENVOLVIMENTO</h3>
+    <div class="row"><span>MODO TESTE</span><button id="opttest" type="button">DESLIGADO</button></div>
+    <p class="hint tst">Teclas: K dano · L cura · U sanidade · Y O P animações da AK · M liga/desliga animações MW · N fusível · H apagão · J interferência · F2 painel DBG.</p>
+    <h3 class="sec tst" id="vehsec">VEÍCULOS</h3>
+    <div class="row vrow tst"><span>CARROS</span><button type="button" data-veh="carR">VERMELHO</button><button type="button" data-veh="carB">AZUL</button><button type="button" data-veh="carY">AMARELO</button></div>
+    <div class="row vrow tst"><span>OUTROS</span><button type="button" data-veh="pick">PICAPE</button><button type="button" data-veh="van">VAN</button><button type="button" data-veh="truck">CAMINHÃO</button></div>
+    <p class="hint tst">Cada botão leva o veículo ao ponto de origem dele no mapa e te teleporta até lá. G entra/sai; guarda a arma ao entrar.</p>
     <div class="opbtns"><button id="optclose" type="button">FECHAR</button><button id="opthome" type="button">INÍCIO</button></div>
   </div>
 </div>
 <div id="help">
   <div class="box">
     <h2>COMO JOGAR</h2>
+    <div class="hpc">
     <h3>MOVIMENTO</h3>
-    <dl><dt>WASD</dt><dd>mover</dd><dt>Shift</dt><dd>correr</dd><dt>Ctrl / C</dt><dd>agachar</dd><dt>Espaço</dt><dd>pular</dd><dt>Q / E</dt><dd>inclinar</dd></dl>
+    <dl><dt>WASD</dt><dd>mover</dd><dt>Shift</dt><dd>correr</dd><dt>C</dt><dd>agachar / levantar</dd><dt>Ctrl</dt><dd>agachar enquanto segura</dd><dt>Espaço</dt><dd>pular</dd><dt>Q / E</dt><dd>inclinar</dd></dl>
     <h3>COMBATE</h3>
-    <dl><dt>Mouse</dt><dd>olhar</dd><dt>Clique</dt><dd>atirar</dd><dt>Botão dir.</dt><dd>mirar</dd><dt>R</dt><dd>recarregar</dd><dt>B</dt><dd>modo de tiro</dd><dt>Shift (mirando)</dt><dd>segurar o fôlego</dd></dl>
-    <h3>EQUIPAMENTO</h3>
-    <dl><dt>1 / 2</dt><dd>trocar entre as 2 armas do loadout (ou roda do mouse)</dd><dt>F</dt><dd>lanterna</dd></dl>
-    <h3>INTERAÇÃO</h3>
-    <dl><dt>G</dt><dd>abrir porta / pegar munição</dd></dl>
-    <h3>TESTE</h3>
-    <dl><dt>K</dt><dd>sofrer dano</dd><dt>L</dt><dd>curar / reviver</dd></dl>
-    <p class="note">Paredes, pilares e teto são voxels destrutíveis.<br>No celular: joystick à esquerda, arraste à direita para olhar.</p>
+    <dl><dt>Mouse</dt><dd>olhar</dd><dt>Clique</dt><dd>atirar</dd><dt>Botão dir.</dt><dd>mirar</dd><dt>Shift (mirando)</dt><dd>segurar o fôlego</dd><dt>R</dt><dd>recarregar</dd><dt>B</dt><dd>automático / semi</dd><dt>1 / 2 ou roda</dt><dd>trocar de arma</dd><dt>3</dt><dd>punhos</dd><dt>Z</dt><dd>aumento da luneta (ou Shift + roda)</dd><dt>I</dt><dd>inspecionar a AK-47</dd></dl>
+    <h3>SOBREVIVÊNCIA</h3>
+    <dl><dt>Segurar G</dt><dd>revistar um zumbi morto</dd><dt>V</dt><dd>aplicar bandagem (3 s, +30 de vida)</dd><dt>X</dt><dd>tomar calmante</dd><dt>F</dt><dd>lanterna</dd></dl>
+    <h3>RELÓGIO</h3>
+    <dl><dt>Segurar T</dt><dd>levantar o relógio</dd><dt>← / → ou roda</dt><dd>trocar de tela</dd><dt>↑ / ↓ e Enter</dt><dd>escolher e usar um item</dd></dl>
+    <h3>MUNDO</h3>
+    <dl><dt>G</dt><dd>abrir porta, pegar munição, entrar ou sair de veículo</dd><dt>V (dirigindo)</dt><dd>trocar a câmera</dd><dt>Esc</dt><dd>opções</dd></dl>
+    </div>
+    <div class="hmb">
+    <h3>CELULAR</h3>
+    <dl><dt>Joystick</dt><dd>mover; empurre até a seta para correr</dd><dt>Arrastar à direita</dt><dd>olhar</dd><dt>FOGO</dt><dd>atirar; há um botão de cada lado</dd><dt>USE</dt><dd>abrir, pegar; segure para revistar um corpo</dd><dt>ATADURA / CALMANTE</dt><dd>usar o item</dd><dt>RELÓGIO</dt><dd>levantar ou baixar; toque nas bordas do mostrador para trocar de tela</dd><dt>ENTRAR / SAIR</dt><dd>veículo, quando estiver perto</dd><dt>OPÇÕES</dt><dd>em CONTROLES, mude o lugar e o tamanho dos botões</dd></dl>
+    </div>
+    <p class="note">Médicos carregam calmantes e bandagens; policiais, munição.<br>Tiros atraem zumbis de longe. Acerte a cabeça.</p>
     <button id="helpclose" type="button">FECHAR</button>
   </div>
 </div>

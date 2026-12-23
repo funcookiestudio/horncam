@@ -84,7 +84,7 @@ function rigHold(g,rg,bn,P,I,T,kick,rlp,fp){
 // Capacete com a câmera no ombro direito (o mesmo da 1ª pessoa e dos outros jogadores): preso ao OSSO da cabeça do modelo 3D, então acompanha cada movimento dela.
 // Cria em metros para um adulto de 1,78 m (frente = -Z, câmera na lateral esquerda); helmAttach põe o capacete na cabeça do personagem e prende no osso.
 // posição da câmera do capacete em relação ao centro do capacete (metros; X<0 = esquerda, Z<0 = frente); ajustada no editor de pose (localStorage 'iod_helm')
-const PK_HELM=[.1777,-.0623,.0031];try{const h=JSON.parse(localStorage.getItem('iod_helm')||'null');if(Array.isArray(h)&&h.length===3&&h.every(Number.isFinite))for(let i=0;i<3;i++)PK_HELM[i]=Math.max(-.5,Math.min(.5,h[i]))}catch(e){}
+const PK_HELM=[.1777,-.06,.0031];try{const h=JSON.parse(localStorage.getItem('iod_helm')||'null');if(Array.isArray(h)&&h.length===3&&h.every(Number.isFinite))for(let i=0;i<3;i++)PK_HELM[i]=Math.max(-.5,Math.min(.5,h[i]))}catch(e){}
 function helmUpdate(g){const u=g.userData,x=PK_HELM[0],y=PK_HELM[1],z=PK_HELM[2],sg=x<0?-1:1,w=Math.max(.02,Math.abs(x)-.1);
   u.arm.scale.x=w/.14;u.arm.position.set(sg*(.1+w/2),y,z+.02);u.cam.position.set(x,y,z);u.gl.position.set(x,y,z-.0256)}
 function mkHelmet(){

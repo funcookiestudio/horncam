@@ -502,9 +502,11 @@ function tick(dt){
     r.mx.update(dt*(w2>.05?cl(r.sp/(fast?1.4:.95),.5,1.5):.8));cutScales(r,e);
     if(e.cuts&&e.mv>.05&&((e.bt=(e.bt||0)-dt)<0)&&e.cuts.some(k=>/thigh|calf/.test(k))){e.bt=.45;GORE.pool(e.x,e.z,.2,.4,0,e.y)} // rastro de sangue
     // postura: curvado à frente, balançando; recua ao levar tiro
-    const fl=e.flin||0;if(fl>0)e.flin=Math.max(0,fl-dt*2.4);
+    const f0=e.flin||0;if(f0>0)e.flin=Math.max(0,f0-dt*2.4);
+    r.px1=(r.px1||0)+dt*(1.2+r.sp);r.pz1=(r.pz1||0)+dt*(.9+r.sp*.5); // fase acumulada: tempo×velocidade fazia o balanço saltar quando a velocidade mudava (tremor ao levar tiro)
+    r.fk=(r.fk||0)+(f0*f0-(r.fk||0))*(1-Math.exp(-dt*9)); // recuo entra e sai suave (entrava inteiro em 1 quadro: tremor ao levar tiro)
     r.grp.position.set(e.x,e.y,e.z);r.grp.rotation.set(0,e.h,0);
-    r.w.rotation.x=.08+Math.sin(r.t*(1.2+r.sp))*.025-fl*fl*.16;r.w.rotation.z=Math.sin(r.t*(.9+r.sp*.5))*.045*(.3+w2);
+    r.w.rotation.x=.08+Math.sin(r.px1)*.025-r.fk*.16;r.w.rotation.z=Math.sin(r.pz1)*.045*(.3+w2);
     // sem perna: cai de bruços e se arrasta (as caixas de acerto deitam junto)
     {const lg=e.cuts&&e.cuts.some(k=>/thigh|calf/.test(k));e.crl=cl((e.crl||0)+(lg?dt*2.2:-dt*3),0,1);
       if(r.wy0===undefined)r.wy0=r.w.position.y;

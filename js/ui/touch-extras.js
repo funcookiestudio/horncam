@@ -10,8 +10,8 @@ tap(bveh,()=>{if(window.VEH&&VEH.toggle)VEH.toggle()});
 tap(bcam,()=>{if(window.VEH&&VEH.cur)VEH.cam^=1});
 tap(zin,()=>{if(typeof SCOPE!=='undefined'&&SCOPE.cur)scZoom(1)});
 tap(zout,()=>{if(typeof SCOPE!=='undefined'&&SCOPE.cur)scZoom(-1)});
-tap(band,()=>{if(window.VEH&&VEH.cur)return;if(typeof bandStart==='function')bandStart()});
-tap(pill,()=>{if(window.VEH&&VEH.cur)return;if(window.MOD&&MOD.pillUse)MOD.pillUse()});
+tap(band,()=>{if(window.VEH&&VEH.cur)return;if(window.LOOT&&LOOT.bandStart)LOOT.bandStart()});
+tap(pill,()=>{if(window.VEH&&VEH.cur)return;if(typeof MOD!=='undefined'&&MOD.pillUse)MOD.pillUse()});
 const st={};const setShow=(b,k,on)=>{if(st[k]!==on){st[k]=on;b.classList.toggle('show',on)}};
 onFrame(()=>{
   if(typeof active==='undefined'||!active||GS.mode!=='play')return;
